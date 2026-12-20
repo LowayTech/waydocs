@@ -78,13 +78,16 @@ zsh "$repo/web/build.sh" "$out"
 
 # ---- 3. frontend do Waydocs ----------------------------------------------------------------------
 log "3/5 Frontend do Waydocs"
-for f in loway.js loway-config.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html; do
+for f in loway.js loway-config.js loway-sheets.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html; do
   [ -f "web/$f" ] || die "web/$f nao existe"
   cp "web/$f" "$out/$f"
 done
 stamp=$( (git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S) | head -n1)
 sed -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"waydocs-$stamp\";/" web/loway-sw.js > "$out/loway-sw.js"
 grep -q "waydocs-$stamp" "$out/loway-sw.js" || die "nao consegui carimbar a versao do service worker"
+for f in index.html loway.js; do
+  sed "s/__BUILD__/$stamp/g" "web/$f" > "$out/$f"
+done
 echo "service worker: waydocs-$stamp"
 
 # ---- 4. biblioteca --------------------------------------------------------------------------------
@@ -113,7 +116,7 @@ cat > "$out/_headers" <<'EOF'
 EOF
 
 fail=0
-for f in index.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin; do
+for f in index.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-sheets.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin; do
   [ -e "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }
 done
 if grep -q "COLE" "$out/loway-config.js"; then echo "loway-config.js ainda tem valor de exemplo (COLE...)" >&2; fail=1; fi

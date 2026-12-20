@@ -9,8 +9,8 @@
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="modulepreload" href="./quiet_md.js">
-<link rel="preload" as="fetch" crossorigin href="./quiet_md_bg.wasm" type="application/wasm">
+<link rel="modulepreload" href="./quiet_md.js?v=__BUILD__">
+<link rel="preload" as="fetch" crossorigin href="./quiet_md_bg.wasm?v=__BUILD__" type="application/wasm">
 <script>
   // What src/web.rs fetches before the first frame, started now, alongside the wasm.
   for (const f of ["Inter-Regular", "Inter-Medium", "Inter-SemiBold", "Inter-Bold", "JetBrainsMono-Regular"]) preload(`fonts/${f}.ttf`);
@@ -22,11 +22,27 @@
   canvas { display: block; width: 100%; height: 100%; outline: none; }
   #status { position: fixed; inset: 0; display: grid; place-items: center; font: 500 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color: #8b8b92; pointer-events: none; }
   #status:empty { display: none; }
+  #startup-error { position: fixed; inset: 0; z-index: 29; background: #0b0b0c; color: white; font: 16px system-ui; text-align: center; padding: 30vh 24px 0; }
+  #startup-error button { border: 0; border-radius: 24px; padding: 12px 22px; font: inherit; cursor: pointer; }
 </style>
 </head>
 <body>
 <div id="status">Loading Waydocs…</div>
 <script>
+  window.waydocsFailure = (message, error) => {
+    console.error(message, error);
+    if (document.getElementById("startup-error")) return;
+    const box = document.createElement("div");
+    box.id = "startup-error";
+    box.setAttribute("role", "alert");
+    const text = document.createElement("p");
+    text.textContent = message;
+    const retry = document.createElement("button");
+    retry.textContent = "Tentar novamente";
+    retry.onclick = () => location.reload();
+    box.append(text, retry);
+    document.body.append(box);
+  };
   // The first panic of this page load (later ones are its fallout), for debugging.
   window.quietErrors = [];
   const err = console.error.bind(console);
@@ -34,11 +50,17 @@
 </script>
 <script type="module">
   // The parts fetched when first needed (src/web_parts.rs): KaTeX, Mermaid.
-  window.quietPart = (name) => import(`./quiet_${name}.js`).then(async (m) => { await m.default({ module_or_path: `./quiet_${name}_bg.wasm` }); return m; });
-  import init from "./quiet_md.js";
-  import("./loway.js").catch((e) => console.warn("loway panel", e));
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./loway-sw.js").catch(() => {});
-  init().catch(e => { document.getElementById("status").textContent = "This browser could not start the demo (" + e + ")."; console.error(e); });
+  const version = "?v=__BUILD__";
+  window.quietPart = (name) => import(`./quiet_${name}.js${version}`).then(async (m) => {
+    await m.default({ module_or_path: `./quiet_${name}_bg.wasm${version}` });
+    return m;
+  });
+  // Keep the login independent of the editor module and GPU initialization.
+  import("./loway.js" + version).catch(e => window.waydocsFailure("Não foi possível carregar o login.", e));
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./loway-sw.js", { updateViaCache: "none" }).catch(console.warn);
+  import("./quiet_md.js" + version)
+    .then(m => m.default({ module_or_path: "./quiet_md_bg.wasm" + version }))
+    .catch(e => window.waydocsFailure("Não foi possível iniciar o editor.", e));
 </script>
 </body>
 </html>

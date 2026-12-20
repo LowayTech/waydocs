@@ -2,7 +2,7 @@
 // library's notes and folders shared in real time, over Firebase (anonymous auth + Firestore).
 // The editor is the wasm app; it publishes the open page on window.LOWAY_NOW, opens
 // window.LOWAY_OPEN, and trades files through window.LOWAY_SYNC (src/app/loway.rs).
-import { firebaseConfig } from "./loway-config.js";
+import { firebaseConfig } from "./loway-config.js?v=__BUILD__";
 
 const V = "10.14.1", CDN = `https://www.gstatic.com/firebasejs/${V}`;
 const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -306,7 +306,7 @@ function card(t) {
 let api = {};
 async function start() {
   render();
-  if (!configured) return;
+  if (!configured) throw new Error("Missing Firebase configuration");
   const [{ initializeApp, deleteApp }, { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, createUserWithEmailAndPassword }, fs] = await Promise.all([
     import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-firestore.js`)]);
   const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot, query, orderBy, serverTimestamp } = fs;
@@ -362,7 +362,7 @@ async function start() {
   // spreadsheets: the editor is a separate module, loaded the first time someone opens it
   let sheets = null;
   sbtn.hidden = false;
-  sbtn.onclick = async () => { try { sheets ??= (await import("./loway-sheets.js")).init({ db, fs, me, nick }); sheets.open(); } catch (e) { fail(e); } };
+  sbtn.onclick = async () => { try { sheets ??= (await import("./loway-sheets.js?v=__BUILD__")).init({ db, fs, me, nick }); sheets.open(); } catch (e) { fail(e); } };
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
@@ -458,5 +458,5 @@ async function start() {
   document.addEventListener("visibilitychange", () => !document.hidden && beat(true));
   render();
 }
-start().catch((e) => { status = "fail"; err = e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); });
+start().catch((e) => { window.waydocsFailure("Não foi possível conectar ao Waydocs. Confira a conexão.", e); status = "fail"; err = e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); });
 setInterval(() => { const a = document.activeElement; if (panel.classList.contains("open") && !(main.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) render(); }, 30000);
