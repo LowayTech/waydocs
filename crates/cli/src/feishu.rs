@@ -77,7 +77,7 @@ fn err(e: Error) -> Fail {
         Error::Offline(m) => fail("offline", format!("can't reach Feishu: {m}")).hint("check the network; edits stay here and go up on the next sync"),
         Error::NotFound(m) => fail("not_found", format!("Feishu: {m}")).hint("check the address, and that this account can open it"),
         Error::RateLimited { .. } => fail("rate_limited", "Feishu is limiting requests just now").hint("try again in a minute"),
-        Error::Upgrade => fail("upgrade", "Feishu needs a newer Quiet").hint("update Quiet"),
+        Error::Upgrade => fail("upgrade", "Feishu needs a newer Waydocs").hint("update Waydocs"),
         Error::Local(m) => fail("io", m),
         e => fail("feishu", e.to_string()),
     }
@@ -115,7 +115,7 @@ fn tops(a: &Args) -> R<Vec<TopFolderEntry>> {
         Some(d) => vec![TopFolderEntry { key: "library".into(), path: PathBuf::from(d), bookmark: None, added: 0 }],
         None => TopFolders::entries().0,
     };
-    if t.is_empty() { return Err(fail("no_library", "Quiet has no folders open on this computer").hint("`quiet folders add PATH`, or pass --library DIR")) }
+    if t.is_empty() { return Err(fail("no_library", "Waydocs has no folders open on this computer").hint("`quiet folders add PATH`, or pass --library DIR")) }
     Ok(t)
 }
 
@@ -254,7 +254,7 @@ fn reason(r: &Reason) -> String {
         Reason::ReadOnly => "this account may only read it: changes come down, none go up".into(),
         Reason::Gone => "it is gone from Feishu, or hidden from this account".into(),
         Reason::Unsyncable { items } => format!("Feishu refused: {}", items.join("; ")),
-        Reason::Upgrade => "update Quiet".into(),
+        Reason::Upgrade => "update Waydocs".into(),
         Reason::Local { message } | Reason::Other { message } => message.clone(),
     }
 }
@@ -291,7 +291,7 @@ fn sync_one(home: &Home, f: &dyn Remote, lib: &Lib, l: &Linked, tell: Tell) -> R
     let name = shown(lib, &l.rel);
     // The app takes the same lock: the two never sync it at once.
     let Some(_lock) = home.lock(&format!("{}-{}", lib.top.key, l.key), false).map_err(err)? else {
-        return Ok(json!({ "folder": name, "skipped": "Quiet is syncing it right now" }));
+        return Ok(json!({ "folder": name, "skipped": "Waydocs is syncing it right now" }));
     };
     let dir = local::state_dir(&lib.store(), &l.key);
     let assets_dir = FolderAssets { root: lib.top.path.clone() };
@@ -354,12 +354,12 @@ fn linked_docs(a: &Args) -> Vec<(String, u128)> {
 fn sync_text(v: &Value) -> String {
     if let Some(s) = v["skipped"].as_str() { return format!("{}\tskipped: {s}\n", v["folder"].as_str().unwrap_or("")) }
     let mut parts = vec![];
-    for (k, label) in [("pulled", "new here"), ("pushed", "new on Feishu"), ("docs", "changed"), ("renamed", "renamed"), ("moved", "moved"), ("trashed_here", "to Quiet's trash"), ("trashed_there", "to 从 Quiet 删除"), ("pushed_ops", "")] {
+    for (k, label) in [("pulled", "new here"), ("pushed", "new on Feishu"), ("docs", "changed"), ("renamed", "renamed"), ("moved", "moved"), ("trashed_here", "to Waydocs's trash"), ("trashed_there", "to 从 Waydocs 删除"), ("pushed_ops", "")] {
         if let Some(n) = v[k].as_u64().filter(|n| *n > 0) && !label.is_empty() { parts.push(format!("{n} {label}")) }
     }
     if v["wrote"] == true { parts.push("took Feishu's changes".into()) }
     if v["pushed"].is_u64() && v["document"].is_string() && v["pushed"].as_u64() > Some(0) { parts.retain(|p| !p.ends_with("new on Feishu")); parts.push("sent changes".into()) }
-    if let Some(n) = v["conflicts"].as_u64().filter(|n| *n > 0) { parts.push(format!("{n} conflict(s) kept for you to pick in Quiet")) }
+    if let Some(n) = v["conflicts"].as_u64().filter(|n| *n > 0) { parts.push(format!("{n} conflict(s) kept for you to pick in Waydocs")) }
     if let Some(n) = v["failed"].as_array().map(Vec::len).filter(|n| *n > 0) { parts.push(format!("{n} failed")) }
     let mut s = format!("{}\tsynced{}\n", v["folder"].as_str().unwrap_or(""), if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) });
     for x in v["failed"].as_array().into_iter().flatten() { s += &format!("  {}: {}\n", x["path"].as_str().unwrap_or(""), x["error"].as_str().unwrap_or("")) }
@@ -423,7 +423,7 @@ fn login(home: &Home, a: &Args, json_out: bool) -> R<Link> {
         }
         None => {
             let mut reg = Registration::begin(&*http, brand).map_err(err)?;
-            show("Make Quiet's app in your Feishu", &reg.shown.url, &reg.shown.user_code, json_out);
+            show("Make Waydocs's app in your Feishu", &reg.shown.url, &reg.shown.user_code, json_out);
             let expires = reg.shown.expires_in;
             let done = auth::wait(&clock, expires, &never, || { let p = reg.poll(&*http)?; Ok((p, reg.interval)) }).map_err(err)?;
             auth::keep_app(&*secrets, &done.app).map_err(err)?;
@@ -440,7 +440,7 @@ fn login(home: &Home, a: &Args, json_out: bool) -> R<Link> {
         b.wait(&*http, &clock, &never).map_err(err)?
     } else {
         let mut d = DeviceFlow::begin(&*http, &app, auth::SCOPES).map_err(err)?;
-        show("Allow Quiet to use your Feishu docs", &d.shown.url, &d.shown.user_code, json_out);
+        show("Allow Waydocs to use your Feishu docs", &d.shown.url, &d.shown.user_code, json_out);
         let expires = d.shown.expires_in;
         auth::wait(&clock, expires, &never, || { let p = d.poll(&*http, fdl_core::api::sync::cloud::now() / 1000)?; Ok((p, d.interval)) }).map_err(err)?
     };
@@ -743,7 +743,7 @@ fn pull(home: &Home, f: &dyn Remote, a: &Args, url: &str, dest: Option<&str>) ->
         Target::Doc(d) => (d.clone(), String::new(), if url.starts_with("http") { url.split(['?', '#']).next().unwrap_or(url).to_string() } else { local::doc_url(f.brand(), &d) }),
         Target::Node(n) | Target::Token(n) => {
             let (_, node) = f.wiki_node(&n).map_err(err)?;
-            if node.kind != NodeKind::Docx { return Err(fail("bad_args", format!("{} is a {} on Feishu; Quiet syncs documents", node.title, kind_name(&node.kind)))) }
+            if node.kind != NodeKind::Docx { return Err(fail("bad_args", format!("{} is a {} on Feishu; Waydocs syncs documents", node.title, kind_name(&node.kind)))) }
             let u = if node.url.is_empty() { format!("{}/wiki/{}", web(f.brand()), node.token) } else { node.url.clone() };
             (node.obj.clone(), node.token.clone(), u)
         }

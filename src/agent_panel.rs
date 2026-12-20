@@ -260,9 +260,9 @@ mod tests {
         let two = Picked { text: "x".into(), refs: vec!["#3~k7f2".into(), "#4~abcd".into()] };
         assert_eq!(quoted(Lang::Zh, &doc, &two).title.as_deref(), Some("x"));
         let c = context_in(Lang::Zh, Some(&doc));
-        assert_eq!(c.title.as_deref(), Some("Quiet：周报"));
-        assert_eq!(c.text, "正在 Quiet 里看《周报》\n文档（quiet CLI 路径）：工作/周报");
-        assert_eq!(context_in(Lang::En, Some(&doc)).title.as_deref(), Some("Quiet: 周报"));
+        assert_eq!(c.title.as_deref(), Some("Waydocs：周报"));
+        assert_eq!(c.text, "正在 Waydocs 里看《周报》\n文档（quiet CLI 路径）：工作/周报");
+        assert_eq!(context_in(Lang::En, Some(&doc)).title.as_deref(), Some("Waydocs: 周报"));
         assert_eq!(super::blocks_json(&ask), r#"[{"text":"《周报》中的这段：\n\n> 第一行\n>\n> 第二行\n\n位置：工作/周报#3~k7f2","title":"第一行 第二行"}]"#);
         assert_eq!(cut(&"字".repeat(5), 3), "字字字…");
         // a long selection: its start on one line; a picture (no words): its block

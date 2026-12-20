@@ -287,7 +287,7 @@ pub(crate) fn localize(text: &str, english: bool) -> &str {
         "重试" => "Retry",
         "不再提示" => "Do not ask again",
         "放弃修改" => "Discard changes",
-        "Quiet · 快速笔记" => "Quiet · Quick note",
+        "Waydocs · 快速笔记" => "Waydocs · Quick note",
         "没有匹配结果，换个关键词试试吧" => "No results. Try another search term.",
         "本文被以下文档所引用" => "Referenced by these documents",
         "隐藏引用列表" => "Hide references",
@@ -745,7 +745,7 @@ pub(crate) fn localize(text: &str, english: bool) -> &str {
         "文档不存在" => "Document not found",
         "文档文件已不在原处，可能已被移动或删除" => "The document's file is no longer where it was. It may have been moved or deleted.",
         "文档已被另一个实例修改，未覆盖磁盘内容。请另存副本或重新载入磁盘版本" => "Another instance modified this document. The file was not overwritten. Save a copy or reload the version on disk.",
-        "这个文档库由更新版本的 Quiet 创建，部分内容可能无法正确显示，请升级后再编辑" => "These documents were created by a newer version of Quiet. Update the app before editing them.",
+        "这个文档库由更新版本的 Waydocs 创建，部分内容可能无法正确显示，请升级后再编辑" => "These documents were created by a newer version of Waydocs. Update the app before editing them.",
         _ => text,
     }
 }

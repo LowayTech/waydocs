@@ -15,7 +15,7 @@ const GUIDE: &str = "https://github.com/s1dashu/quiet-md/blob/main/docs/AGENT_IN
 
 /// The sentence to paste to the agent.
 pub(crate) fn prompt() -> String {
-    crate::localized_format!("按照 {} 安装 Quiet 的 skill 和 CLI。", "Install the Quiet skill and CLI by following {}", GUIDE)
+    crate::localized_format!("按照 {} 安装 Waydocs 的 skill 和 CLI。", "Install the Waydocs skill and CLI by following {}", GUIDE)
 }
 
 /// The skill's install line (Vercel's `skills` CLI, the agents' common installer).

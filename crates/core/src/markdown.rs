@@ -4080,7 +4080,7 @@ mod tests {
         let from = v.join("notes/Here.md");
         let r = |name: &str| resolve_wiki_page(name, &from, &v).map(|p| p.strip_prefix(&v).unwrap().to_string_lossy().replace('\\', "/"));
         assert_eq!(r("Plain").as_deref(), Some("notes/Plain.md"), ".md embeds .md");
-        assert_eq!(r("Doc").as_deref(), Some("Doc.xml"), ".md embeds a Quiet document");
+        assert_eq!(r("Doc").as_deref(), Some("Doc.xml"), ".md embeds a Waydocs document");
         assert_eq!(r("周报").as_deref(), Some("work/周报.xml"));
         assert_eq!(r("Both").as_deref(), Some("Both.md"), "Markdown first, as Obsidian");
         assert_eq!(r("Board").as_deref(), Some("Board.excalidraw"));

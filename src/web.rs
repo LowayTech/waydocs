@@ -27,7 +27,7 @@ fn library_url() -> String {
     let from_query = window.and_then(|w| w.location().search().ok())
         .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok()).and_then(|p| p.get("lib"))
         .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
-    let name = from_query.or(from_global).unwrap_or_else(|| "han-meimei".into());
+    let name = from_query.or(from_global).unwrap_or_else(|| "loway".into());
     format!("libraries/{name}.qmdb")
 }
 
@@ -348,6 +348,7 @@ fn run(fonts: Vec<Cow<'static, [u8]>>) {
             if crate::web_boot::DRAWN.load(std::sync::atomic::Ordering::Relaxed) { crate::web_boot::skeleton_off() }
             if ARRIVED.swap(false, std::sync::atomic::Ordering::Relaxed) | crate::web_panel::CHANGED.swap(false, std::sync::atomic::Ordering::Relaxed) { cx.update(|cx| cx.refresh_windows()) }
             save_tick();
+            cx.update(crate::app::loway::tick);
             if crate::platform::web_client() { cx.update(crate::cloud::web::pump); cx.update(crate::web_boot::snap_tick); cx.update(crate::app::web_state::tick); }
         }).detach();
         // italics and the rest of the monospace family: after the first frame

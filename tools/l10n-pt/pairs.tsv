@@ -1,0 +1,1329 @@
+0	关于 Quiet	About Quiet
+1	检查更新…	Check for Updates…
+2	设置…	Settings…
+3	服务	Services
+4	隐藏 Quiet	Hide Quiet
+5	隐藏其他	Hide Others
+6	全部显示	Show All
+7	退出 Quiet	Quit Quiet
+8	文件	File
+9	新建文档	New document
+10	新建笔记窗口	New Note Window
+11	打开 Markdown 文件…	Open Markdown File…
+12	添加文件夹…	Add folder…
+13	导入为文档…	Import as Document…
+14	导入文件夹…	Import Folder…
+15	从其他应用导入…	Import from Another App…
+16	新建标签页	New Tab
+17	重新打开关闭的标签页	Reopen Closed Tab
+18	关闭标签页	Close Tab
+19	关闭窗口	Close Window
+20	编辑	Edit
+21	撤销	Undo
+22	重做	Redo
+23	剪切	Cut
+24	拷贝	Copy
+25	拷贝为 Markdown	Copy as Markdown
+26	粘贴	Paste
+27	全选	Select All
+28	整理本文空格	Add Spaces Between Chinese and English
+29	格式化 JSON	Format JSON
+30	压缩 JSON	Compact JSON
+31	插入	Insert
+32	链接	Link
+33	表格	Table
+34	分隔线	Divider
+35	提醒	Reminder
+36	格式	Format
+37	粗体	Bold
+38	斜体	Italic
+39	下划线	Underline
+40	删除线	Strikethrough
+41	行内代码	Inline code
+42	转换为	Turn into
+43	正文	Text
+44	一级标题	Heading 1
+45	二级标题	Heading 2
+46	三级标题	Heading 3
+47	无序列表	Bulleted list
+48	有序列表	Numbered list
+49	任务	Task
+50	引用	Quote
+51	代码块	Code blocks
+52	对齐	Align
+53	左对齐	Align left
+54	居中对齐	Align center
+55	右对齐	Align right
+56	放大	Zoom in
+57	缩小	Zoom out
+58	实际大小	Actual Size
+59	切换深色 / 浅色	Toggle Dark Mode
+60	在侧栏中显示	Reveal in Sidebar
+61	窗口	Window
+62	最小化	Minimize
+63	缩放	Zoom
+64	显示上一个标签页	Show Previous Tab
+65	显示下一个标签页	Show Next Tab
+66	向右分屏	Split Right
+67	向下分屏	Split Down
+68	进入 / 退出全屏幕	Enter / Exit Full Screen
+69	；	; 
+70	文档库还在载入，稍后再试	The library is still loading; try again in a moment
+71	正在从 iCloud 下载…	Downloading from iCloud…
+72	这篇文档仍在从 iCloud 下载	This document is still downloading from iCloud
+73	从 iCloud 下载失败	Downloading from iCloud failed
+74	正在打开…	Opening…
+75	正在打开	Opening
+76	打开文档失败	Opening the document failed
+77	删除	Delete
+78	已在文件夹内置顶	Pinned in its folder
+79	已取消在文件夹内置顶	Unpinned in its folder
+80	改为真实文件夹失败	Moving to real folders failed
+81	（恢复副本）	 (recovered copy)
+82	画板	Board
+83	数据库	Database
+84	展开侧栏	Show sidebar
+85	在浏览器中打开	Open in Browser
+86	返回预览	Back to preview
+87	查看源码	View source
+88	新建	New
+89	更多	More
+90	全部	All
+91	图片	Pictures
+92	附件	Files
+93	未被引用	Unused
+94	图片与附件	Pictures & files
+95	正在读取…	Reading…
+96	正在检查哪些文件没有被引用…	Checking what nothing uses…
+97	这次没能检查完：文件夹里有读不了的文件（比如还没从 iCloud 下载）。文件都保持原样。	The check couldn't finish: something in the folder can't be read (not downloaded from iCloud, say). Every file stays as it was.
+98	所有文件都在使用中	Everything here is in use
+99	还没有图片。粘贴、拖入或插入到文档里的图片会出现在这里。	No pictures yet. Pictures pasted, dropped or inserted into documents show here.
+100	还没有附件	No files attached yet
+101	还没有图片或附件。粘贴、拖入或插入到文档里的图片和文件会出现在这里。	No pictures or files yet. What you paste, drop or insert into documents shows here.
+102	文件保存在这个文件夹的 .assets 里，或文档旁的「文档名.assets」里，跟着文件夹走。	The files are kept in this folder's .assets, or in a “name.assets” beside their document, and travel with it.
+103	历史、回收站等处在用	Used by history, Trash…
+104	文档里没有直接引用	No document mentions it
+105	文档库已改为真实文件夹	Your library now uses real folders
+106	查看完整更新日志	See the full changelog
+107	未解决	Open
+108	已解决	Resolved
+109	所有评论	All comments
+110	没有未解决的评论	No open comments
+111	没有已解决的评论	No resolved comments
+112	还没有评论	No comments yet
+113	全文评论	Comments on the page
+114	原文已删除	Text deleted
+115	已复制相对路径	Relative path copied
+116	已复制路径	Path copied
+117	复制路径	Copy Path
+118	复制相对路径	Copy Relative Path
+119	文档信息	Document info
+120	存储位置	Location
+121	单独打开的文件：在原位置编辑，改动直接写回这个文件	Opened on its own: edited where it is, changes go straight back to this file
+122	文档图标和封面	document icon and cover
+123	文字颜色和背景色	text and background colors
+124	段内换行	line breaks within a paragraph
+125	对齐方式	alignment
+126	缩进	indentation
+127	标题自动编号	heading numbering
+128	七到九级标题	headings below level 6
+129	代码块名称和自动换行	code block names and wrapping
+130	高亮块	callouts
+131	分栏	columns
+132	表格的合并单元格、单元格背景和格内排版	merged cells, cell colors and layout inside table cells
+133	图片尺寸和裁剪	image sizes and cropping
+134	文件和视频卡片	file and video cards
+135	嵌入文档的卡片视图和高度	embedded pages' card view and height
+136	提及、日期提醒和按钮	mentions, date reminders and buttons
+137	数据表	data tables
+138	倒计时	countdowns
+139	子页面列表	subpage lists
+140	无法识别的内容（如书签、电子表格）	content Quiet doesn't recognize (bookmarks, sheets …)
+141	文件开头的 YAML 信息（front matter）	the YAML front matter at the top of the file
+142	打印和导出 PDF 需要 macOS 或 Windows	Printing and PDF export need macOS or Windows
+143	文档	Document
+144	文件夹	Folder
+145	从模板新建	New from template
+146	导入	Import
+147	新标签页	New Tab
+148	搜索文档	Search documents
+149	显示	View
+150	完成	Done
+151	重新查找	Look again
+152	新建文件夹	New folder
+153	全部折叠	Collapse all
+154	在新标签页中打开	Open in New Tab
+155	在右侧打开	Open to the Side
+156	查看评论	Comments
+157	版本历史	Version history
+158	重命名	Rename
+159	改的是磁盘上的文件夹	Renames the folder on disk
+160	这个文件夹保持原名	This folder keeps its name
+161	从侧栏移除	Remove from sidebar
+162	还没有打开任何文件夹。笔记就是文件夹里的文件。	No folder is open yet. Your notes are the files in a folder.
+163	导出为压缩包…	Export as .zip…
+164	正在导出压缩包…	Exporting .zip…
+165	黑体	Chinese sans
+166	宋体	Chinese serif
+167	楷体·手写	Kai & handwriting
+168	圆体	Rounded
+169	等宽	Monospace
+170	西文衬线	Serif
+171	西文无衬线	Sans serif
+172	其他	Other
+173	今天	Today
+174	昨天	Yesterday
+175	最早的一份	Earliest
+176	与上一份同行数	Same length
+177	你	You
+178	命令行	the command line
+179	同步	Sync
+180	其他程序	Another app
+181	、	, 
+182	图片不可用	Image unavailable
+183	原位打开（推荐）	Open where it is (recommended)
+184	和 Obsidian 共用同一份文件	Shared with Obsidian
+185	导入一份副本	Import a copy
+186	在这台电脑上找到	Found on this computer
+187	从其他应用导入	Import from Another App
+188	思源笔记	SiYuan
+189	其他 Markdown 文件夹	Other Markdown Folder
+190	选择库文件夹	Choose the vault folder
+191	选择工作空间、笔记本文件夹或 .sy.zip	Choose a workspace, a notebook folder or a .sy.zip
+192	选择放 Markdown 的文件夹	Choose the folder of your Markdown files
+193	选择文件夹	Choose a folder
+194	iCloud 云盘	iCloud Drive
+195	文稿	Documents
+196	桌面	Desktop
+197	下载	Download
+198	正在从云端下载…	Downloading from the cloud…
+199	马上就好…	Almost done…
+200	正在载入文档库	Loading the library
+201	打开	Open
+202	在“文件”中打开	Open in Files
+203	在访达中显示	Show in Finder
+204	在文件资源管理器中显示	Show in File Explorer
+205	在文件管理器中显示	Show in File Manager
+206	添加到侧栏	Add to Sidebar
+207	新建文件夹…	New Folder…
+208	导入文件夹副本…	Import a folder copy…
+209	解锁	Unlock
+210	锁定	Lock
+211	随所在的文件夹锁定	Locked with its folder
+212	解锁后才能编辑、重命名、移动或删除	Unlock it to edit, rename, move or delete it
+213	所在的文件夹已锁定，解锁文件夹后才能修改	Its folder is locked. Unlock the folder to change it
+214	解锁文件夹	Unlock Folder
+215	已锁定	Locked
+216	已锁定，点击解锁	Locked — click to unlock
+217	图表还是空的	The diagram is empty
+218	图表文字太多	The diagram has too much text
+219	图表没有尺寸	The diagram has no size
+220	暂不支持这种图表	This kind of diagram isn't supported yet
+221	不是 Mermaid 图表	Not a Mermaid diagram
+222	缺少 }	Missing }
+223	缺少 end	Missing end
+224	这一行没写完	This line is unfinished
+225	远端分支上有不是从这里推的提交。可以换一个分支，或者覆盖它。	The remote branch has commits that weren’t pushed from here. Use another branch, or overwrite it.
+226	这个文件夹的历史和上次镜像的对不上了。可以换一个分支，或者覆盖远端分支重新推。	This folder’s history no longer matches what was mirrored. Use another branch, or overwrite the remote branch and start over.
+227	仓库拒绝了这个令牌。检查令牌有没有过期、能不能写这个仓库。	The repository refused the token. Check that it hasn’t expired and can write to this repository.
+228	找不到这个仓库：地址不对，或者令牌看不到它。	Repository not found: the address is wrong, or the token can’t see it.
+229	立即推送	Push Now
+230	重试	Retry
+231	覆盖远端分支	Overwrite Remote Branch
+232	快捷键	Shortcuts
+233	在后台标签页中打开	Open in background tab
+234	⌘ + 点击 / 中键点击	⌘ + Click / Middle-click
+235	在新标签页中打开搜索结果	Open search result in new tab
+236	Vim 编辑模式	Vim mode
+237	前往	Go
+238	后退	Back
+239	前进	Forward
+240	上层文件夹	Enclosing Folder
+241	手动排序	Manual order
+242	无法确认这个版本能否打开当前文档库	Can't tell whether this version can open your library
+243	这个版本无法打开当前文档库	This version can't open your current library
+244	文档、文件夹和设置都会保留。	Your documents, folders and settings stay.
+245	当前版本	Current
+246	回到上一版	Previous version
+247	所有版本	All versions
+248	更早的版本	Older versions
+249	通用	General
+250	外观	Appearance
+251	网络与隐私	Network & Privacy
+252	Agent	Agent
+253	更新日志	Changelog
+254	关于	About
+255	跟随主题	Theme default
+256	跟随系统	System
+257	跟随系统字体	System font
+258	收藏	Favorites
+259	最近使用	Recently used
+260	按下新的组合键…	Press keys…
+261	未设置	Not set
+262	Quiet 是一款	Quiet is a 
+263	安静的本地笔记应用	quiet, local notes app
+264	，	, 
+265	文档就是电脑上的文件。	your notes are files. 
+266	输入 	Type 
+267	 插入内容，	 to insert, 
+268	详见	see 
+269	写作基础	Writing basics
+270	。	.
+271	好的阅读字体让长文不累眼：字距匀称，标点端正，笔画在小字号下依然清楚。正文用文档字体排版，标题跟着一起变；代码块仍然用主题的等宽字体，不受影响。写得久了你会发现，安静的页面最适合思考，也最适合把一件事慢慢想清楚。	A good reading face keeps long text easy on the eyes: even spacing, upright punctuation, strokes that stay clear at small sizes. Body text uses the document font and headings follow; code blocks keep the theme's monospace face. Write for a while and you'll find a quiet page is the best place to think a thing through.
+272	文档字体	Document font
+273	代码块仍然用主题的等宽字体	code blocks keep the theme's monospace face
+274	笔记存成 Markdown（.md）和 DocxXML 文件，同步交给 iCloud、Git 或 Syncthing。中文与 English 混排时，引号写作“这样”，书名写作《瓦尔登湖》（Walden, 1854），数字 0123456789 也排得整齐。	Notes are stored as Markdown (.md) and DocxXML files; syncing is left to iCloud, Git or Syncthing. Mixed text keeps its own punctuation — “quotes”, (parentheses), Walden (1854) — and the figures 0123456789 line up.
+275	Walden, 1854	Walden
+276	每一篇指南都是用 Quiet 写成的，放心修改。	Every guide is written in Quiet. Edit them freely.
+277	一边读一边动手试，记得最快。	Try things as you read; it sticks faster.
+278	按键	Keys
+279	作用	Does
+280	搜索所有文档	Search documents
+281	备份文档库	back up your documents
+282	开始指南	Getting started
+283	五分钟上手	Five minutes
+284	打开这份指南	Open this guide
+285	按 ⌘ N 新建一篇文档	Press ⌘ N for a new document
+286	三种输入方式	Three ways to write
+287	斜杠菜单：输入 / 插入任意内容块	Slash menu: type / to insert any block
+288	Markdown：# 加空格变标题	Markdown: # and a space make a heading
+289	先读「写作基础」	Read Writing basics first
+290	再看「内容块」	Then Content blocks
+291	中英混排	Mixed scripts
+292	最常用的快捷键	Shortcuts to know
+293	已修改	Edited
+294	自定义	Custom
+295	打开链接	Open links
+296	快捷新建默认类型	Quick new (⌘N)
+297	网页搜索	Web search
+298	快速笔记保存到	Quick notes go to
+299	还没有打开任何文件夹	No folder is open yet
+300	文件夹不在原来的位置了	The folder is no longer where it was
+301	暂不支持在文件夹之间移动	Moving between folders isn't supported yet
+302	第一组请包含 Ctrl 或 Alt	Start with Ctrl or Alt
+303	第一组请包含 ⌘、⌃ 或 ⌥	Start with ⌘, ⌃ or ⌥
+304	全局快速新建笔记窗口	Quick note from anywhere
+305	打开上次使用的文档	Open last used document
+306	显示 / 隐藏 Quiet	Show / hide Quiet
+307	移除	Remove
+308	应用快捷键最多四组，全局快捷键只支持一组	Use up to four strokes, or one for a global shortcut
+309	与全局快速新建快捷键冲突，请先修改全局快捷键	Change the global quick note shortcut first
+310	与全局打开上次文档的快捷键冲突，请先修改那一项	Change the shortcut for opening the last document first
+311	与全局显示 / 隐藏 Quiet 的快捷键冲突，请先修改那一项	Change the shortcut for showing and hiding Quiet first
+312	思源笔记属性	SiYuan attributes
+313	块	Block
+314	属性	Properties
+315	值	Value
+316	思源笔记嵌入块（查询结果没有导入）：	SiYuan embed (its query results were not imported):
+317	（结束）	 (end)
+318	（链接）	 (links)
+319	键盘按键（kbd）→ 行内代码	Keyboard keys (kbd) → inline code
+320	上标、下标 → 普通文字	Superscript, subscript → plain text
+321	行内备注 → 文字后的灰色括注	Inline memos → gray note after the text
+322	PDF 标注引用 → 普通文字	PDF annotation references → plain text
+323	标签页 → 加粗的页名和缩进的内容	Tabs → bold tab name with its content indented
+324	思维导图 → 无序列表	Mind maps → bulleted list
+325	HTML 块 → HTML 代码块	HTML blocks → HTML code blocks
+326	iframe → 链接	iframes → links
+327	挂件 → 链接	Widgets → links
+328	没有找到文件的视频、音频 → 链接	Video and audio without their file → links
+329	分栏里的分栏 → 依次排列	Columns inside columns → one after another
+330	没有找到数据的数据库 → 数据库 ID	Databases without their data → database ID
+331	脚注 → [^n] 文字	Footnotes → [^n] text
+332	行内 HTML → 文字	Inline HTML → text
+333	自定义表情 → 文字	Custom emoji → text
+334	模板列 → 导入时算出的文字	Template fields → the text they showed at import
+335	位置列 → 文字	Location fields → text
+336	带结束时间的日期 → 日期列和后面的「（结束）」列	Dates with an end → the date and an “(end)” field after it
+337	资源列里的网址 → 后面的「（链接）」列	Web links in asset fields → a “(links)” field after it
+338	绑定到普通块的行 → 只保留行的文字	Rows bound to a block that is not a document → their text only
+339	关联到没有导入的数据库 → 文字	Relations to a database not imported → text
+340	经由这种关联的汇总 → 文字	Rollups through such a relation → text
+341	混用「且」「或」的筛选组 → 只保留外层	Filter groups mixing and/or → the outer group only
+342	按区间或日期分组 → 按值分组	Grouping by range or date → by value
+343	条件着色 → 未保留	Conditional colors → not kept
+344	画廊视图 → 高行表格视图	Gallery views → grid views with tall rows
+345	列表视图 → 表格视图	List views → grid views
+346	没有按单选分组的看板 → 表格视图	Kanban views not grouped by a single select → grid views
+347	没有日期列的日历 → 表格视图	Calendar views without a date field → grid views
+348	换成相近格式的内容	Content in the nearest form
+349	这些内容 Quiet 没有对应的格式，换成了最接近的写法，文字都还在。	Quiet has no form for these, so they use the nearest one; their text is all there.
+350	：	: 
+351	改为链接到标题或文档的块引用	Block references now linking to a heading or document
+352	这些引用指向文档里的某一块。Quiet 只能链接到文档或标题，所以改为链接到块上方最近的标题，没有标题时链接到块所在的文档，引用的文字不变；同一文档里又没有标题可链的保留为文字。	These referenced one block in a document. Quiet links to documents and headings only, so they link to the nearest heading above the block, or to its document when there is none, and keep their text; those within the same document with no heading to link to stay text.
+353	找不到目标的引用	References without a target
+354	引用的块不在这次导入的内容里，保留了引用的文字。	The block they referenced was not in what was imported; their text stays.
+355	导入成数据表的数据库	Databases now data tables
+356	数据库成了数据表文件，放在所在笔记本的文件夹里；原来的位置嵌入了对应的表和视图。字段、选项、关联、汇总、视图的筛选排序分组都已带过来。	Each database is now a data table file in its notebook’s folder, embedded where it was with its table and view. Fields, options, relations, rollups and each view’s filters, sorts and groups came along.
+357	这些设置数据表没有对应的做法，换成了最接近的：	Data tables have no counterpart for these, so they use the nearest one:
+358	转成静态表格的数据库	Databases turned into static tables
+359	这些数据库没能做成数据表文件，在原来的位置成了普通表格，内容是导入时视图里显示的样子，不会再随数据更新。	These databases could not become data table files, so each is an ordinary table where it was, showing what its view showed at import; it no longer updates.
+360	嵌入块	Embeds
+361	没有找到的图片和附件	Images and files not found
+362	未能导入的文档	Documents not imported
+363	闪卡	Flashcards
+364	思源笔记导入报告	SiYuan Import Report
+365	模板	Templates
+366	打开模板文件夹	Open Templates Folder
+367	还没有模板，先把文档存为模板	No templates yet
+368	存为模板	Save as Template
+369	已存为模板，在「新建 › 从模板新建」里使用	Saved as a template: find it under New › From Template
+370	深色效果由浅色配色推算，主题不能单独写深色值	the dark look is worked out from the light colours; a theme can't set its own
+371	飞书基础样式不使用	unused by the feishu base
+372	副本	copy
+373	导入 Markdown 文件…	Import Markdown Files…
+374	复制一份进来，原文件夹保持原样	Copies it in; the original stays put
+375	导入 DocxXML…	Import DocxXML…
+376	从 CSV 新建数据库…	New Database from CSV…
+377	Quiet 仍在后台运行	Quiet is still running
+378	可在系统托盘中找到。	You can find it in the system tray.
+379	打开 Quiet	Open Quiet
+380	重启以更新	Restart to Update
+381	打字机模式已打开	Typewriter mode on
+382	打字机模式已关闭	Typewriter mode off
+383	段落聚焦已打开	Paragraph focus on
+384	段落聚焦已关闭	Paragraph focus off
+385	设置保存失败	Saving the setting failed
+386	还原	Restore
+387	最大化	Maximize
+388	关闭	Off
+389	刚刚	just now
+390	前天	Two days ago
+391	内部存储 › Documents › Quiet	Internal storage › Documents › Quiet
+392	「文件」› Quiet	Files › Quiet
+393	这种链接不能直接打开	This kind of link can't be opened directly
+394	没能载入 Mermaid	Couldn't load Mermaid
+395	之后会检查哪些图片和附件不再被使用，由你决定是否移除。	Afterwards, the pictures and attachments nothing uses any more are listed for you to remove.
+396	清空	Empty
+397	不再在这台设备上保存历史版本？	Stop keeping versions on this device?
+398	不再保存本机历史版本？	Stop keeping versions on this computer?
+399	以后改文档时，这台设备不再记录旧版本。已经保存的版本会留着，可以在这里手动清除。云同步的历史版本照常保存，不受影响。	From now on, this device won't keep earlier versions of your documents. The versions already kept stay, and you can clear them here. Cloud sync keeps its own history as before.
+400	以后改文档时，这台电脑不再记录旧版本。已经保存的版本会留着，可以在这里手动清除。云同步的历史版本照常保存，不受影响。	From now on, this computer won't keep earlier versions of your documents. The versions already kept stay, and you can clear them here. Cloud sync keeps its own history as before.
+401	不再保存	Stop keeping
+402	清除这台设备上的历史版本？	Clear the versions on this device?
+403	清除本机历史版本？	Clear the versions on this computer?
+404	文档本身和云同步的历史版本不变。	Your documents and the cloud's history stay.
+405	清除	Clear
+406	文档、文件夹和设置都不会丢；这个版本之后才有的功能用不了，用它们记下的内容会留着。	Your documents, folders and settings stay. Features added after it won't be there, but what you made with them stays.
+407	自动检查更新会关闭，免得马上又升回来；想再更新时，到「设置 › 关于」打开它。	Automatic updates are turned off so it doesn't update straight back. To update again, turn them on in Settings › About.
+408	回滚并重启	Roll back and restart
+409	恢复到此版本？	Restore this version?
+410	改过的文件会回到那时的样子，之后新建的文件会留着。这次恢复会记成一次新的改动，可以撤回。	Changed files go back to how they were. Files made since stay. The restore is kept as a new change you can undo.
+411	恢复到此版本	Restore this version
+412	文档库在 iCloud 云盘里。	The library is in iCloud Drive. 
+413	你之前把文档库恢复成了原来的存放方式。	You went back to the old layout before. 
+414	把文档库改为真实文件夹？	Move the library to real folders?
+415	改用文件夹	Move
+416	它会从列表里去掉，文件不会删除，仍可以在「文件」App 的「我的 iPhone › Quiet」里找到。	It leaves the list; nothing is deleted, and its files stay in the Files app under On My iPhone › Quiet.
+417	只是从侧栏去掉，文件夹里的文件不会删除。以后重新打开这个文件夹，置顶、历史版本和回收站都还在。	It only leaves the sidebar; nothing in the folder is deleted. Open the folder again later and its pins, history and Trash are still there.
+418	云端的这个文件夹会删除，所有设备都不再同步它，这个浏览器里的副本也会移除；其他设备上已有的文件会保留。30 天内可以在 设置 › 同步 里找回。	The folder is removed from the cloud and stops syncing on all your devices; the copy in this browser goes too, and files already on your other devices stay. You can restore it in Settings › Sync for 30 days.
+419	从云端删除	Remove from Cloud
+420	云端的这个文件夹会删除，所有设备都不再同步它，这台设备上的副本也会移除；其他设备上已有的文件会保留。30 天内可以在 设置 › 同步 里找回。	The folder is removed from the cloud and stops syncing on all your devices; the copy on this device goes too, and files already on your other devices stay. You can restore it in Settings › Sync for 30 days.
+421	云端的这个文件夹会删除，别的电脑不再收到它的改动；这台电脑上的文件都会保留。30 天内可以在 设置 › 同步 里找回。	The folder is removed from the cloud and your other computers stop getting its changes; the files on this computer stay. You can restore it in Settings › Sync for 30 days.
+422	登录已失效	You’ve been signed out
+423	重新登录	Sign in again
+424	注销账号？	Delete your account?
+425	注销账号	Delete Account
+426	更换服务器密钥？	Change the server key?
+427	旧的连接链接会立即失效，已经连接的设备不受影响。新的链接只显示一次。	The old connection link stops working at once; devices already connected stay connected. The new link is shown only once.
+428	更换密钥	Change Key
+429	转换为 Markdown？	Convert to Markdown?
+430	转换为 Quiet 文档？	Convert to a Quiet document?
+431	转换	Convert
+432	会复制一份到文档库里，原文件不会改动。	A copy goes into the library; the original file is left as it is.
+433	Quiet 只显示其中的 Markdown 文件和 Quiet 文档，不进入依赖、构建产物和 .gitignore 忽略的文件夹；添加后，文件夹里会多一个隐藏的 .quiet 文件夹。	Quiet shows only its Markdown files and Quiet documents, and skips dependencies, build output and what .gitignore leaves out. Adding it puts a hidden .quiet folder inside.
+434	添加	Add
+435	文件夹在云端，登录这个账号的设备都会同步它。	The folder is in the cloud; every device signed in to this account syncs it.
+436	文件夹只保存在这个浏览器里。	The folder is kept in this browser only.
+437	无法创建文档库	Couldn't create your library
+438	没有写入权限。可以把文档库放到别的位置。	There's no permission to write there. You can keep your library somewhere else.
+439	可以把文档库放到别的位置。	You can keep your library somewhere else.
+440	选择其他位置…	Choose Another Location…
+441	这是一个程序、脚本或安装包，打开它会在这台电脑上运行。只打开来源可信的文件。	This is a program, script or installer: opening it runs it on this computer. Only open files from a source you trust.
+442	运行	Run
+443	用其他应用打开链接？	Open the link in another app?
+444	稍后	Later
+445	下载这些文件	Download these files
+446	另存副本	Save as copy
+447	重新载入	Reload
+448	退出专注模式	Exit Focus Mode
+449	打开文件失败	Opening the file failed
+450	找不到这篇文档：它可能已被移走或删除，或者所在的文件夹不在侧栏里	Document not found: it may have been moved or deleted, or its folder isn't in the sidebar
+451	已打开文档，但找不到那条评论：它可能已被删除	Opened the document, but the comment wasn't found: it may have been deleted
+452	已打开文档，但找不到链接的对象：它可能已被删除	Opened the document, but the linked object wasn't found: it may have been deleted
+453	已打开文档，但找不到那个块：文档可能已经改过	Opened the document, but the block wasn't found: the document may have changed
+454	找不到这个文件夹：它不在侧栏里	Folder not found: it isn't in the sidebar
+455	找不到这个文件夹：它可能已被移走或删除	Folder not found: it may have been moved or deleted
+456	文件已移走或删除	The file was moved or deleted
+457	HTML 文件只能阅读	HTML files are read-only
+458	已解锁	Unlocked
+459	全局快捷键请使用字母、数字或空格	Use a letter, digit or Space for the global shortcut
+460	无法注册这个组合键，可能已被系统或其他应用占用	This shortcut is taken by macOS or another app
+461	当前系统暂不支持全局快捷键	Global shortcuts are not supported on this platform yet
+462	搜索快捷键	Search shortcuts
+463	回收站	Trash
+464	返回	Back
+465	设置	Settings
+466	收起侧栏	Hide sidebar
+467	未找到	Not found
+468	取消固定	Unpin
+469	关闭其他标签页	Close Other Tabs
+470	关闭右侧标签页	Close Tabs to the Right
+471	固定	Pin
+472	在新窗口中打开	Open in New Window
+473	这篇在别处改过，已载入	Changed elsewhere, reloaded
+474	已撤销那次改动	Undid that change
+475	已恢复到所选版本	Restored that version
+476	恢复失败	Restore failed
+477	当前版本保持原样	The current version stays as it was
+478	创建副本	Duplicate
+479	请先关闭正在编辑这篇文档的其他窗口，再转换	Close the other windows editing this document first, then convert it
+480	已转换为 Markdown	Converted to Markdown
+481	已转换为 Quiet 文档	Converted to a Quiet document
+482	新建画板	New board
+483	新建数据库	New database
+484	未命名文件夹	Untitled folder
+485	已重做：	Redone: 
+486	已撤销：	Undone: 
+487	请先关闭正在编辑这些文档的其他窗口	Close other windows editing these documents first
+488	这个文件已经不在了	This file isn’t here any more
+489	之后又改过同一段，没能自动撤回	Edited again since; couldn’t undo it on its own
+490	文件已经是撤回后的样子	The files already read as they did before
+491	已撤回这次改动	Undid this change
+492	文件已经是那时的样子	The files already read as they did then
+493	导出到这里	Export Here
+494	这个文件夹还是空的	This folder is empty
+495	这个文件夹不在文档库里，不能在这里新建、改名或删除页面	This folder isn't in the library: pages can't be added, renamed or deleted here
+496	初始化手动排序	Initialize manual order
+497	所在文件夹设了自己的排序，在它的「排序」里选「跟随全局」后可以拖动	Its folder sorts on its own. Choose Follow global in that folder's Sort menu to drag them
+498	在文件夹页的「显示」里选「手动排序」后可以拖动	Choose Manual order in a folder's View menu to drag them
+499	当前按自动顺序排列	Pages are sorted automatically
+500	正在导入…	Importing…
+501	请选含有 Markdown 或 XML 文件的文件夹	Pick a folder with Markdown or XML files
+502	原文件保持原样	The originals stay as they were
+503	请选择思源笔记的工作空间、笔记本文件夹或 .sy.zip 文件	Pick a SiYuan workspace, notebook folder or .sy.zip file
+504	导入思源笔记	Import from SiYuan
+505	导入中断	Import stopped
+506	Quiet 指南	Quiet Guide
+507	导入开始指南	Import the guide
+508	已有的指南和文档保持原样	Your existing guides and documents stay as they were
+509	未能导入开始指南	Couldn’t import the guide
+510	导入文件夹	Import folder
+511	原文件夹保持原样	The original folder stays as it was
+512	拖拽移动	Drag move
+513	批量创建副本	Duplicate selection
+514	支持导入 Markdown、DocxXML 文件和文件夹	Markdown and DocxXML files and folders can be imported
+515	添加文件夹	Add a folder
+516	有改动待确认	Edits to review
+517	在这里创建文档库	Create Library Here
+518	文件夹名称	Folder name
+519	请分别添加文稿、桌面等文件夹	Add Documents, Desktop and other folders one at a time
+520	请添加存放笔记的文件夹	Add the folder your notes are in
+521	添加文件夹失败	Adding the folder failed
+522	这个文件夹还有改动没同步完，等同步好了再删除	This folder still has changes to sync; remove it once they’re up
+523	请输入文件夹名	Enter a folder name
+524	改名需要这个文件夹的写入权限	Renaming needs write access to this folder
+525	这个文件夹的名字是固定的	This folder's name is fixed
+526	从云端删除…	Remove from the cloud…
+527	停止同步（本机文件保留）	Stop syncing (files stay on this computer)
+528	同步到云端	Sync to the cloud
+529	新建一个文件夹开始写。它会同步到云端，在电脑上的 Quiet 里也能打开。	Make a folder to start writing. It syncs to the cloud, and opens in Quiet on your computer too.
+530	你的文件夹会自动同步到这台设备，到了就出现在这里。	Your folders sync to this device by themselves and show up here once they arrive.
+531	我的文档	My documents
+532	原位置已删除的文档放在了“我的文档”	Pages whose folder is gone are in My documents
+533	恢复	Restore
+534	已清除这台设备上的历史版本	Cleared the versions on this device
+535	已清除本机历史版本	Cleared the versions on this computer
+536	读取文档库失败	Reading the library failed
+537	新建子文档	New child page
+538	请选所选文件夹以外的位置	Pick a place outside the selected folders
+539	移动	Move
+540	移到最后	Move to Bottom
+541	移到最前	Move to Top
+542	在画布上查找文本…	Find text on canvas...
+543	个结果	results
+544	无匹配项…	No matches found...
+545	画框	Frame
+546	文本	Texts
+547	手写字体下载失败，暂用系统字体	Couldn't download the handwriting font; using the system font
+548	搜索素材库	Search library
+549	即将支持添加图片到素材库！	Support for adding images to the library coming soon!
+550	不能将 IFrame 元素添加到素材库中。	IFrame elements cannot be added to the library.
+551	不能将可嵌入元素添加到素材库中。	Embeddable elements cannot be added to the library.
+552	无法将项目添加到素材库中	Couldn't add item to the library
+553	已添加到素材库	Added to library
+554	无法从素材库中移除项目	Couldn't remove item from the library
+555	无法加载素材库	Couldn't load library
+556	无法将素材库保存到存储中。请将素材库保存到本地文件，以确保您不会丢失更改。	Couldn't save library to storage. Please save your library to a file locally to make sure you don't lose changes.
+557	加载	Load
+558	在画布上查找	Find on canvas
+559	素材库	Library
+560	导出	Export
+561	重置库	Reset library
+562	素材库中的匹配项	Library matches
+563	按 Esc 清除	esc to clear
+564	未找到匹配的项目……	No matching items found...
+565	清除搜索	Clear search
+566	个人素材库	Personal Library
+567	尚未添加任何项目……	No items added yet...
+568	在画布上选中一项，将其添加到此处。	Select an item on canvas to add it here.
+569	Excalidraw 素材库	Excalidraw Library
+570	从素材库中移除所选的项目	Remove selected items from library
+571	这将会清除你的素材库。你确定吗？	This will clear your library. Are you sure?
+572	取消	Cancel
+573	确定	OK
+574	在画布上找不到链接的对象。	Linked object wasn't found on canvas.
+575	在此处输入或粘贴您的链接	Type or paste your link here
+576	目前不允许嵌入此网址。	Embedding this url is currently not allowed.
+577	您嵌入的链接不符合格式要求。请尝试粘贴源网站提供的“嵌入 (embed)”字符串	The link you embedded does not match the expected format. Please try to paste the 'embed' string provided by the source site
+578	未设定链接	No link is set
+579	链接到对象	Link to object
+580	前往目标元素	Go to target element
+581	这个画板不在文档库里，无法生成链接	This board isn't in the library, so it has no link
+582	链接已复制到剪贴板	Link copied to clipboard
+583	点击画布上的形状或粘贴链接。	Click on a shape on canvas or paste a link.
+584	已锁定，解锁后才能编辑	Locked. Unlock it to edit
+585	样式已拷贝。	Copied styles.
+586	中文手写字体还没下载好，已用系统字体代替	The CJK handwriting font isn't downloaded yet, so the system font was used.
+587	已将所选项作为 SVG 复制到剪贴板（浅色模式）	Copied selection to clipboard as SVG (Light mode)
+588	已将画布作为 SVG 复制到剪贴板（浅色模式）	Copied canvas to clipboard as SVG (Light mode)
+589	无法复制到剪贴板。	Couldn't copy to clipboard.
+590	已将所选项作为 PNG 复制到剪贴板（浅色模式）	Copied selection to clipboard as PNG (Light mode)
+591	已将画布作为 PNG 复制到剪贴板（浅色模式）	Copied canvas to clipboard as PNG (Light mode)
+592	正在载入 Mermaid…	Loading Mermaid…
+593	无法插入图像。请稍后再试……	Couldn't insert image. Try again later...
+594	条形图	Bar chart
+595	折线图	Line chart
+596	雷达图	Radar chart
+597	纯文本	Plain text
+598	粘贴图表	Paste charts
+599	透明	Transparent
+600	黑	Black
+601	白	White
+602	灰	Gray
+603	古铜	Bronze
+604	青	Cyan
+605	蓝	Blue
+606	蓝紫	Violet
+607	紫红	Grape
+608	粉红	Pink
+609	绿	Green
+610	蓝绿	Teal
+611	黄	Yellow
+612	橙	Orange
+613	红	Red
+614	颜色	Colors
+615	恢复默认常用颜色	Reset to default top picks
+616	显示描边颜色选择器	Show stroke color picker
+617	显示背景颜色选择器	Show background color picker
+618	十六进制值必须为 3、4、6 或 8 个字符	Hex code must be 3, 4, 6, or 8 characters
+619	不是有效的颜色	Not a valid color
+620	此颜色没有可用的明暗变化	No shades available for this color
+621	从画布上取色	Pick color from canvas
+622	常用自定义颜色	Most used custom colors
+623	提示：把任意颜色拖到常用颜色上即可固定	Tip: drag any color onto your top picks to pin it
+624	重置	Reset
+625	色调明暗	Shades
+626	十六进制值	Hex code
+627	复制为 PNG 到剪贴板	Copy to clipboard as PNG
+628	复制为 SVG 到剪贴板	Copy to clipboard as SVG
+629	复制文本到剪贴板	Copy to clipboard as text
+630	添加链接	Add link
+631	编辑链接	Edit link
+632	编辑嵌入链接	Edit embeddable link
+633	禅模式	Zen mode
+634	查看模式	View mode
+635	画布与形状属性	Canvas & Shape properties
+636	切换网格显示	Toggle grid
+637	全部选中	Select all
+638	全部解锁	Unlock all
+639	吸附至对象	Snap to objects
+640	箭头绑定	Arrow binding
+641	吸附到中点	Snap to midpoints
+642	编辑箭头	Edit arrow
+643	编辑线条	Edit line
+644	选择画框中的所有元素	Select all elements in frame
+645	分离出画框中的所有元素	Remove all elements from frame
+646	移除画框	Remove frame
+647	用选中的元素创建画框	Wrap selection in frame
+648	裁剪图片	Crop image
+649	拷贝样式	Copy styles
+650	粘贴样式	Paste styles
+651	编组	Group selection
+652	启用文本自动缩放	Enable text auto-resizing
+653	取消文本绑定	Unbind text
+654	将文本绑定到容器	Bind text to the container
+655	将文本包围在容器中	Wrap text in a container
+656	解除编组	Ungroup selection
+657	添加到素材库	Add to library
+658	下移一层	Send backward
+659	上移一层	Bring forward
+660	置于底层	Send to back
+661	置于顶层	Bring to front
+662	水平翻转	Flip horizontal
+663	垂直翻转	Flip vertical
+664	复制此对象的链接	Copy link to object
+665	解除锁定	Unlock
+666	重置缩放	Reset zoom
+667	帮助	Help
+668	退出禅模式	Exit zen mode
+669	滚动回到内容	Scroll back to content
+670	矩形	Rectangle
+671	菱形	Diamond
+672	椭圆	Ellipse
+673	线条	Line
+674	直箭头	Sharp arrow
+675	曲线箭头	Curved arrow
+676	拐角箭头	Elbow arrow
+677	文件名	File name
+678	无法导出图片	Couldn't export the image
+679	已将所选项作为 PNG 复制到剪贴板（深色模式）	Copied selection to clipboard as PNG (Dark mode)
+680	已将画布作为 PNG 复制到剪贴板（深色模式）	Copied canvas to clipboard as PNG (Dark mode)
+681	正在生成预览…	Rendering preview…
+682	仅导出所选	Only selected
+683	背景	Background
+684	深色模式	Dark mode
+685	嵌入画布数据	Embed scene
+686	画布数据将被保存到导出的 PNG / SVG 文件中，以便从中恢复画布。\n这会增大导出文件的体积。	Scene data will be saved into the exported PNG/SVG file so that the scene can be restored from it.\nWill increase exported file size.
+687	缩放比例	Scale
+688	复制到剪贴板	Copy to clipboard
+689	导出图片	Export image
+690	无法加载无效的文件	Couldn't load invalid file
+691	导入图片失败：此图片不含画布数据。是否在导出时启用了嵌入画布数据？	Importing images isn't supported at the moment.\n\nDid you want to import a scene? This image does not seem to contain any scene data. Have you enabled this during export?
+692	另存为…	Save to...
+693	导出图片…	Export image...
+694	从文件加载	Load from file
+695	从文件加载会替换画板上现有的全部内容。可以先用下面的方式备份当前画板。	Loading from a file will replace your existing content. You can back up your drawing first using one of the options below.
+696	单击	click
+697	编辑线条或箭头的点	Edit line/arrow points
+698	添加或编辑文本	Edit text / add label
+699	添加新行(文本编辑器)	Add new line (text editor)
+700	完成编辑 (文本编辑器)	Finish editing (text editor)
+701	曲线	Curved line
+702	双击	double-click
+703	完成图片裁剪	Finish image cropping
+704	绘制后保持所选的工具栏状态	Keep selected tool active after drawing
+705	禁用箭头吸附	Prevent arrow binding
+706	切换形状种类	Toggle shape type
+707	缩放以适应所有元素	Zoom to fit all elements
+708	缩放到选区	Zoom to selection
+709	上下移动页面	Move page up/down
+710	左右移动页面	Move page left/right
+711	切换浅色/深色主题	Toggle light/dark theme
+712	命令面板	Command palette
+713	退出画板	Exit board
+714	拖动	drag
+715	从一个基本元素创建流程图	Create a flowchart from a generic element
+716	在流程图元素间移动	Navigate a flowchart
+717	移动画布	Move canvas
+718	重置画布	Reset the canvas
+719	粘贴为纯文本	Paste as plaintext
+720	添加元素到选区	Add element to selection
+721	深度选择	Deep select
+722	在方框内深度选择并避免拖拽	Deep select within box, and prevent dragging
+723	另存为	Save to...
+724	顶部对齐	Align top
+725	底端对齐	Align bottom
+726	锁定/解锁	Lock/unlock selection
+727	包裹或解除包裹选中内容	Wrap or unwrap selection
+728	显示字体选择器	Show font picker
+729	缩小字体大小	Decrease font size
+730	放大字体大小	Increase font size
+731	或	or
+732	工具	Tools
+733	视图	View
+734	编辑器	Editor
+735	快捷键列表	Keyboard shortcuts
+736	清除画布	Clear canvas
+737	这将会清除整个画布。您是否要继续?	This will clear the whole canvas. Are you sure?
+738	按住{{shortcut}}反选被标记删除的元素	Hold {{shortcut}} to revert the elements marked for deletion
+739	按住{{shortcut_1}}取消绑定，或按住{{shortcut_2}}绑定到固定点	Hold {{shortcut_1}} to disable binding, or {{shortcut_2}} to bind at a fixed point
+740	点击最后的点或按{{shortcut_1}}或{{shortcut_2}}完成	Click on last point or press {{shortcut_1}} or {{shortcut_2}} to finish
+741	点击创建多个点，拖动创建直线。按 {{shortcut}} 切换箭头类型。	Click to start multiple points, drag for single line. Press {{shortcut}} again to change arrow type.
+742	点击创建多个点 拖动创建直线	Click to start multiple points, drag for single line
+743	点击并拖动，完成时松开	Click and drag, release when you're finished
+744	提示：您也可以使用选择工具双击任意位置来添加文字	Tip: you can also add text by double-clicking anywhere with the selection tool
+745	点击放置便签，或拖动调整大小	Click to place a note, or drag to size it
+746	点击并拖动以创建嵌入网页	Click-drag to create a website embed
+747	画出矩形、圆、菱形、直线或箭头	Draw rectangles, circles, diamonds, lines and arrows
+748	可以按住{{shortcut}}来约束角度	You can constrain angle by holding {{shortcut}}
+749	按住{{shortcut_1}}可以自由缩放，按住{{shortcut_2}}可以从中间缩放	hold {{shortcut_1}} to resize freely, {{shortcut_2}} to resize from the center
+750	按住{{shortcut_1}}可以自由缩放， 按住{{shortcut_2}}可以从中间缩放	You can resize freely by holding {{shortcut_1}}, hold {{shortcut_2}} to resize from the center
+751	缩放时按住{{shortcut_1}}可以约束宽高比例， 按住{{shortcut_2}}可以从中间缩放	You can constrain proportions by holding {{shortcut_1}} while resizing, hold {{shortcut_2}} to resize from the center
+752	旋转时可以按住{{shortcut}}来约束角度	You can constrain angles by holding {{shortcut}} while rotating
+753	双击或按{{shortcut}}编辑文本	Double-click or press {{shortcut}} to edit text
+754	按{{shortcut_1}}或{{shortcut_2}}完成编辑	Press {{shortcut_1}} or {{shortcut_2}} to finish editing
+755	点击图片以外的区域或按{{shortcut_1}}或{{shortcut_2}}完成裁剪	Click outside the image or press {{shortcut_1}} or {{shortcut_2}} to finish cropping
+756	双击图片或按{{shortcut}}开始裁剪	Double click the image or press {{shortcut}} to crop the image
+757	按住{{shortcut}}深度选择，并避免拖拽	Hold {{shortcut}} to deep select, and to prevent dragging
+758	按住{{shortcut}}禁用吸附	Hold {{shortcut}} to disable snapping
+759	要移动画布，请按住{{shortcut_1}}或{{shortcut_2}}同时拖拽鼠标，或使用抓手工具。	To move canvas, hold {{shortcut_1}} or {{shortcut_2}} while dragging, or use the hand tool
+760	鼠标滚轮	Scroll wheel
+761	双击切换箭头端点	Double-click to toggle the arrowhead
+762	按{{shortcut_1}}移除点，按{{shortcut_2}}复制点，拖拽移动点	Press {{shortcut_1}} to remove point(s), {{shortcut_2}} to duplicate, or drag to move
+763	选择要编辑的点 (按住{{shortcut_1}}选择多个)， 或按住{{shortcut_2}}并点击以添加新点	Select a point to edit (hold {{shortcut_1}} to select multiple), or hold {{shortcut_2}} and click to add new points
+764	双击或按{{shortcut}}编辑点	Double-click or press {{shortcut}} to edit points
+765	按住{{shortcut_1}}双击，或者按{{shortcut_2}}编辑点	Hold {{shortcut_1}} and Double-click or press {{shortcut_2}} to edit points
+766	按{{shortcut}}添加文本	{{shortcut}} to add text
+767	按{{shortcut}}创建流程图	{{shortcut}} to create a flowchart
+768	打开…	Open
+769	偏好设置	Preferences
+770	浅色模式	Light mode
+771	画布背景	Canvas background
+772	框选	Select on
+773	包围	Wrap
+774	相交	Overlap
+775	输入设备	Input
+776	触控板	Trackpad
+777	鼠标	Mouse
+778	工具锁	Tool lock
+779	显示提示	Toolbar hints
+780	在此处输入 Mermaid 图定义……	Write Mermaid diagram definition here...
+781	Mermaid 至 Excalidraw	Mermaid to Excalidraw
+782	流程图会转换成画板元素，其他类型的图以图片插入。	Flowcharts are converted to board elements. Other types are inserted as an image.
+783	回车键	Enter
+784	空格	Space
+785	应用	App
+786	元素	Elements
+787	搜索菜单、命令、探索隐藏功能	Search menus, commands, and discover hidden gems
+788	选择	Choose
+789	没有匹配的命令……	No matching commands...
+790	无	None
+791	箭头	Arrow
+792	条状	Bar
+793	圆点	Circle
+794	圆点（空心）	Circle (outline)
+795	三角箭头	Triangle
+796	三角箭头（空心）	Triangle (outline)
+797	菱形（空心）	Diamond (outline)
+798	基数（一个）	Cardinality (one)
+799	基数（多个）	Cardinality (many)
+800	基数（一个或多个）	Cardinality (one or many)
+801	基数（仅有一个）	Cardinality (exactly one)
+802	基数（零个或一个）	Cardinality (zero or one)
+803	基数（零个或多个）	Cardinality (zero or many)
+804	更多选项	More options
+805	基数	Cardinality
+806	手写	Hand-drawn
+807	普通	Normal
+808	代码	Code
+809	快速搜索	Quick search
+810	旧的	old
+811	画布中的	In this scene
+812	可用字体	Available fonts
+813	未找到字体	No fonts found
+814	字体	Font family
+815	透明度	Opacity
+816	文字颜色	Text color
+817	描边	Stroke
+818	之字形折线	Zigzag
+819	斜线	Hachure
+820	填充	Fill
+821	交叉线条	Cross-hatch
+822	实心	Solid
+823	描边宽度	Stroke width
+824	细	Thin
+825	粗	Bold
+826	特粗	Extra bold
+827	边框样式	Stroke style
+828	实线	Solid
+829	虚线	Dashed
+830	点虚线	Dotted
+831	压感	Pressure
+832	恒定	Constant
+833	可变	Variable
+834	线条风格	Sloppiness
+835	朴素	Architect
+836	艺术	Artist
+837	漫画家	Cartoonist
+838	尖锐	Sharp
+839	圆润	Round
+840	解除多边形	Break polygon
+841	边角	Edges
+842	箭头类型	Arrow type
+843	小	Small
+844	中	Medium
+845	大	Large
+846	加大	Very large
+847	字体大小	Font size
+848	文本对齐	Text align
+849	居中	Center
+850	垂直居中	Center vertically
+851	端点	Arrowheads
+852	图层	Layers
+853	水平居中	Center horizontally
+854	水平等距分布	Distribute horizontally
+855	垂直等距分布	Distribute vertically
+856	链接与嵌入	Link & embed
+857	操作	Actions
+858	混合	Mixed
+859	便签	Sticky note
+860	嵌入网页	Web Embed
+861	线框图至代码	Wireframe to code
+862	文字	Text
+863	自由书写	Draw
+864	概况	General
+865	画布	Scene
+866	形状	Shapes
+867	宽度	Width
+868	高度	Height
+869	网格	Grid
+870	网格步长	Grid step
+871	形状属性	Shape properties
+872	未裁剪的尺寸	Uncropped dimension
+873	图片裁剪	Image cropping
+874	组	Group
+875	套索选择	Lasso selection
+876	抓手（平移工具）	Hand (panning tool)
+877	插入图像	Insert image
+878	橡皮	Eraser
+879	画框工具	Frame tool
+880	画出形状	Draw to shape
+881	激光笔	Laser pointer
+882	油漆桶	Bucket fill
+883	更多工具	More tools
+884	生成	Generate
+885	图，化繁为简。	Diagrams. Made. Simple.
+886	选择工具并开始绘图！	Pick a tool & Start drawing!
+887	这个区域太复杂，无法填充。	This region is too complex to fill.
+888	这里找不到可填充的封闭区域。	Couldn't find an enclosed region to fill here.
+889	文件过大。最大允许的大小为 4MB。	File is too big. Maximum allowed size is 4MB.
+890	页面设置	Page Setup
+891	打字机模式	Typewriter mode
+892	段落聚焦	Paragraph focus
+893	进入专注模式	Enter Focus Mode
+894	标记阅读位置	Mark Place
+895	窗口保持在最前	Keep Window on Top
+896	上传本文全部本地图片	Upload All Local Images
+897	历史评论	Comment history
+898	置顶	Pin
+899	查找	Find
+900	导出 Markdown	Export Markdown
+901	分享…	Share…
+902	请输入有效的链接	Enter a valid link
+903	输入表格标题	Table caption
+904	目录	Outline
+905	先选中文字或块	Select some text or a block first
+906	评论的内容已经不在了	What you were commenting on is gone
+907	已删除评论	Comment deleted
+908	已删除回复	Reply deleted
+909	评论的原文已删除	The commented text was deleted
+910	评论仍保留，在文件夹「…」菜单的「查看评论」里。	The comment is kept, under Comments in the folder’s … menu.
+911	评论	Comments
+912	收起评论	Hide comments
+913	展开评论	Show comments
+914	发送	Send
+915	下一条	Next
+916	上一条	Previous
+917	复制链接	Copy Link
+918	解决并隐藏	Resolve and hide
+919	复制	Copy
+920	回复	Reply
+921	删除评论	Delete comment
+922	链接已复制	Link copied
+923	确认	Confirm
+924	回复 	Re 
+925	已编辑	edited
+926	在这可查看所有已解决的评论	Resolved comments show up here
+927	已解决此评论	Resolved
+928	重新打开	Reopen
+929	解决	Resolve
+930	另一个程序	another app
+931	我的版本	My version
+932	知道了	Got it
+933	恢复我的	Restore mine
+934	都保留	Keep both
+935	保持删除	Keep it removed
+936	保留我的	Keep mine
+937	保留这台设备的	Keep this device’s
+938	移除属性	Remove properties
+939	无语法建议	No Grammar Suggestions
+940	无拼写建议	No Guesses Found
+941	学习拼写	Learn Spelling
+942	忽略语法	Ignore Grammar
+943	忽略拼写	Ignore Spelling
+944	点击用系统播放器播放	Click to play in your video player
+945	播放音频失败	Playing the audio failed
+946	HTML 块	HTML block
+947	拖入 HTML 文件，或点击上传	Drop an HTML file or click to upload
+948	下载失败	Download failed
+949	分享失败	Sharing failed
+950	分享	Share
+951	已复制	Copied
+952	无法显示 HTML 预览	HTML preview unavailable
+953	未自动下载网络图片，	Web image not downloaded. 
+954	点击加载	Load
+955	页宽的 25%	25% of the page
+956	页宽的 50%	50% of the page
+957	页宽的 75%	75% of the page
+958	页宽的 100%	100% of the page
+959	已复制链接	Link copied
+960	复制图片路径	Copy Image Path
+961	本文标题	Headings in this document
+962	本地文件…	Local File…
+963	选择文件或文件夹	Choose a file or folder
+964	拷贝链接	Copy link
+965	找不到这个标题	Heading not found
+966	上传到图床	Upload Image
+967	没有本地图片	No local images
+968	请检查图床的本机接口地址	Check the local image server URL
+969	正在上传图片…	Uploading images…
+970	图片已上传	Images uploaded
+971	已标记阅读位置	Place marked
+972	回到标记	Back to mark
+973	清除标记	Clear mark
+974	解锁后才能编辑	Unlock it to edit
+975	正在查看历史版本	Viewing an earlier version
+976	返回当前版本后可以编辑	Return to the current version to edit
+977	当前为阅读模式	Reading mode is on
+978	开始编辑	Edit
+979	选择要展示的文档信息	Show in the info row
+980	隐藏文档信息	Hide document info
+981	今天创建	Created today
+982	昨天创建	Created yesterday
+983	今天修改	Modified today
+984	昨天修改	Modified yesterday
+985	该提醒已删除	This reminder was deleted
+986	显示图表	Show diagram
+987	隐藏图表	Hide diagram
+988	正在绘制图表…	Drawing the diagram…
+989	图表有误：	Diagram error: 
+990	放大查看	View larger
+991	此文件夹中没有其他文档	No other documents in this folder
+992	所有正文段落已有首行缩进	All paragraphs are already indented
+993	文档中没有可缩进的正文段落	No paragraphs to indent in this document
+994	空格都已加好	Spacing is already right
+995	请选中正文或同一代码块中的纯文本 JSON	Select plain-text JSON in the document body or within one code block
+996	格式化后的 JSON 缩进过多	The formatted JSON would contain too much indentation
+997	Flash 跳转	Flash jump
+998	输入字符缩小范围	Type to narrow
+999	按标签跳转	Press a label to jump
+1000	标签	Tags
+1001	展开 / 收起目录	Show / hide outline
+1002	展开 / 收起侧栏	Show / hide sidebar
+1003	查看快捷键	Show shortcuts
+1004	文档开头	Document start
+1005	下一个标题	Next heading
+1006	上一个标题	Previous heading
+1007	内部 · i	Inner · i
+1008	连同边界 · a	Around · a
+1009	词	Word
+1010	引号内	Quotes
+1011	括号内	Brackets
+1012	跳到这个字符	Jump to a character
+1013	字符	char
+1014	重复上次查找	Repeat last find
+1015	替换光标处的字符	Replace the character
+1016	删除 · d	Delete · d
+1017	修改 · c	Change · c
+1018	复制 · y	Yank · y
+1019	缩进 · >	Indent · >
+1020	减少缩进 · <	Outdent · <
+1021	整行	Whole line
+1022	文本对象	Text object
+1023	到词首 / 词尾 / 上一词	Word
+1024	到行首 / 行尾	Line start / end
+1025	到文档开头 / 结尾	Document start / end
+1026	Flash 跳转处	Flash target
+1027	Vim 编辑模式已打开	Vim mode on
+1028	Vim 编辑模式已关闭	Vim mode off
+1029	移动到	Move to
+1030	这些文件不能导入	These files can't be imported
+1031	支持 Markdown、DocxXML 文件和文件夹	Markdown, DocxXML files and folders are supported
+1032	原文件没有改动	The originals are untouched
+1033	这个文件夹里没有图片	No pictures in this folder
+1034	图片瀑布流只排列图片	Masonry shows pictures only
+1035	跟随全局	Follow global
+1036	文件夹优先	Folders first
+1037	仅此文件夹	This folder only
+1038	跟随上级排序	Same as the folder above
+1039	宫格	Grid
+1040	列表	List
+1041	图片瀑布流	Masonry
+1042	列	Columns
+1043	排序	Sort by
+1044	命令行 · Mac mini	Command line · Mac mini
+1045	显示改动	Show changes
+1046	返回当前	Back to now
+1047	还没有历史版本	No versions yet
+1048	编辑时每 5 分钟自动保存一份；保留的份数在 设置 › 编辑 里调。	A version is kept every 5 minutes as you edit. How many are kept is in Settings › Editing.
+1049	还没有命名版本	Nothing named yet
+1050	把鼠标移到某一版上，点铅笔给它起个名字。	Hover a version and click the pencil to name it.
+1051	撤回这一轮	Undo this round
+1052	撤回这次改动	Undo this change
+1053	保存当前版本	Save a version
+1054	之后对这几段的修改会丢掉，历史里还能找回	Later edits to these blocks are dropped; they stay in the history
+1055	仍然撤回	Undo anyway
+1056	已保存当前版本	Saved a version
+1057	与最新版本相同	Same as the newest version
+1058	给这个版本起个名字	Name this version
+1059	重命名失败	Could not rename
+1060	这个版本打不开	This version can’t be opened
+1061	这一页已经是撤回后的样子	This page already reads as it did before
+1062	这一页是那次新建的，撤回会把它删掉；要删请在文档菜单里删	This page was made then; undoing would delete it — delete it from the page’s menu
+1063	导出为 Git 仓库	Export as Git repository
+1064	大小	Size
+1065	间距	Spacing
+1066	显示子文件夹里的图片	Pictures in subfolders
+1067	恢复默认	Restore
+1068	区分大小写	Match case
+1069	全词匹配	Match whole word
+1070	只搜标题	Titles only
+1071	最近浏览	Recently viewed
+1072	支持 ↑↓ 键选择、Enter 键打开	Use ↑↓ to select, Enter to open
+1073	全部文件夹	All folders
+1074	已保存的令牌，留空不改	Saved token; leave empty to keep it
+1075	要填 https:// 开头的仓库地址。	Enter the repository’s https:// address.
+1076	要填访问令牌。	Enter an access token.
+1077	镜像到 Git 仓库	Mirror to a Git repository
+1078	每次同步后，把这个文件夹的版本历史推到 Git 仓库，一次改动一个提交。只推过去，不从仓库拉回来。	After each sync, this folder’s history goes to a Git repository, one commit per change. Nothing comes back from the repository.
+1079	仓库地址	Repository address
+1080	分支	Branch
+1081	访问令牌	Access token
+1082	GitHub 上用 Fine-grained token，给这个仓库 Contents 的读写权限。令牌存在这台电脑的钥匙串里。	On GitHub, use a fine-grained token with read and write access to this repository’s Contents. The token is kept in this computer’s keychain.
+1083	停止镜像	Stop Mirroring
+1084	保存并推送	Save and Push
+1085	https://…/pair#…	https://…/pair#…
+1086	Cloudflare API 令牌	Cloudflare API token
+1087	sync.example.com	sync.example.com
+1088	用在评论、版本历史等处。现在用的是云账号的头像。	Shown on your comments and in version history. It’s your cloud account’s picture for now.
+1089	用在评论、版本历史等处。没有设置时显示名字的首字。	Shown on your comments and in version history. Without one, the first letter of your name.
+1090	评论和版本历史里显示的名字。留空则用云账号的名字。	The name on your comments and in version history. Empty uses your cloud account’s.
+1091	评论和版本历史里显示的名字。留空则用系统账户的名字。	The name on your comments and in version history. Empty uses your system account’s.
+1092	选择图片…	Choose Picture…
+1093	头像	Picture
+1094	昵称	Name
+1095	无法读取这张图片	Couldn’t read this picture
+1096	头像保存失败	Couldn’t save the picture
+1097	设置头像	Set Picture
+1098	拖动图片调整位置，滑块缩放。	Drag the picture to place it; the slider zooms.
+1099	保存	Save
+1100	已达到组合键上限，请保存或按退格修改	Save or press Backspace to edit the sequence
+1101	按下组合键，回车保存 · Esc 取消 · 退格重录	Press a shortcut, Enter to save · Esc to cancel · Backspace to edit
+1102	连续输入最多四组，回车保存 · Esc 取消 · 退格修改	Record up to four strokes, Enter to save · Esc to cancel · Backspace to edit
+1103	保存后将取消以下快捷键绑定：	Saving will unbind: 
+1104	全部恢复默认	Reset all
+1105	全局	Global
+1106	快速新建笔记	Quick note
+1107	没有匹配的快捷键	No matching shortcuts
+1108	添加单词	Add a word
+1109	一次添加一个单词，不能有空格。	Add one word at a time, without spaces.
+1110	词典保存失败	Saving the dictionary failed
+1111	拼写和语法	Spelling and grammar
+1112	拼写检查	Spell checking
+1113	输入时检查拼写	Check spelling while typing
+1114	拼错的单词下面画红色波浪线，长按选正确的拼写，或者学习、忽略它。中文、代码、链接、公式、标签和文件名不检查。	Misspelled words get a red wavy underline; press and hold one to pick the right spelling, learn it or ignore it. Chinese, code, links, formulas, tags and file names aren’t checked.
+1115	拼错的单词下面画红色波浪线，右键选正确的拼写，或者学习、忽略它。中文、代码、链接、公式、标签和文件名不检查。	Misspelled words get a red wavy underline; right-click one to pick the right spelling, learn it or ignore it. Chinese, code, links, formulas, tags and file names aren’t checked.
+1116	检查语法	Check grammar
+1117	语法问题下面画绿色波浪线，右键查看说明和建议。	Grammar issues get a green wavy underline; right-click one for what’s wrong and suggestions.
+1118	「自动识别」按系统的设置识别每段文字的语言；中英混排时只检查英文。	Automatic follows the system’s detection for each paragraph; in mixed Chinese and English only the English is checked.
+1119	「自动识别」按每段文字判断语言；中英混排时只检查英文。	Automatic tells each paragraph’s language; in mixed Chinese and English only the English is checked.
+1120	语言	Language
+1121	学习过的单词不再标出。在拼错的单词上长按选「学习拼写」，或在这里添加。	Words you teach are never marked. Press and hold a word and choose Learn Spelling, or add it here.
+1122	学习过的单词不再标出。在拼错的单词上右键选「学习拼写」，或在这里添加。	Words you teach are never marked. Right-click a word and choose Learn Spelling, or add it here.
+1123	自定义词典	Custom dictionary
+1124	西文	Latin
+1125	繁体为主	Traditional
+1126	部分中文	Partial Chinese
+1127	试用	Trial
+1128	下载后可预览	Preview after download
+1129	文档主题	Document theme
+1130	搜索字体	Search fonts
+1131	没有匹配的字体	No matching font
+1132	代码字体	Code font
+1133	第二字体	Fallback font
+1134	界面字体	Interface font
+1135	删除失败	Deleting failed
+1136	已删除	Deleted
+1137	画板需要中文手写字体时会重新下载	Boards download the handwriting font again when they need it
+1138	界面语言	Interface language
+1139	系统默认	Default
+1140	点击链接时用哪个浏览器打开；网页搜索也用它。	Which browser a link opens in; “Web search” uses it too.
+1141	你的资料	Profile
+1142	基本	Basics
+1143	启动时打开	On launch
+1144	上次阅读的文档，或文档文件夹。	The document read last, or the documents folder.
+1145	上次文档	Last document
+1146	文档文件夹	Documents folder
+1147	点击文件夹名时展开	Clicking a folder's name unfolds it
+1148	关闭后，点文件夹名只打开文件夹页，点左侧箭头才展开或收起。	Off, the name only opens the folder's page; its arrow unfolds and folds it.
+1149	关闭窗口后在系统托盘中继续运行	Keep running in the system tray when windows close
+1150	同步、检查更新照常进行；从托盘菜单或按 Ctrl+Q 退出。	Sync and update checks go on; quit from the tray menu or with Ctrl+Q.
+1151	登录时启动 Quiet	Open Quiet at login
+1152	登录后在后台运行，不打开窗口。	It runs in the background after you log in, with no window open.
+1153	登录后在系统托盘中运行，不打开窗口。	It runs in the system tray after you log in, with no window open.
+1154	链接与搜索	Links and search
+1155	选中文字后「网页搜索」用哪个网站。	Which site “Web search” opens the selected text in.
+1156	百度	Baidu
+1157	自动下载网络图片	Download web images
+1158	关闭后不联网，网络图片显示为占位，点击单独加载。	When off the app stays offline; web images show a placeholder you can click to load.
+1159	自动检查更新	Check for updates automatically
+1160	只读取一份版本信息，不发送任何数据；新版本由你决定何时下载安装。	Reads a version file and sends nothing about you; you decide when to download and install.
+1161	匿名使用统计	Anonymous usage statistics
+1162	Quiet 和命令行工具 quiet 每天发送一次匿名的使用次数，例如应用打开了几次、各命令运行了几次。只有计数，不含任何个人信息、文档内容或文件名。	Quiet and the quiet command line tool send anonymous usage counts once a day, such as how often the app was opened and each command ran. Only counts: no personal information, documents or file names.
+1163	发送崩溃报告	Send crash reports
+1164	Quiet 出错退出后，下次打开时发送一份报告，只包含出错位置和版本，不含文档内容。	After Quiet quits on an error, it sends a report the next time it opens: only where it went wrong and the version, never your documents.
+1165	输入时在汉字和英文字母、数字之间自动加一个空格，代码、链接和公式里不加。	While typing, adds a space between Chinese characters and Latin letters or digits, except in code, links and formulas.
+1166	输入时在汉字和英文字母、数字之间自动加一个空格，代码、链接和公式里不加。已有的文字可用「编辑 › 整理本文空格」。	While typing, adds a space between Chinese characters and Latin letters or digits, except in code, links and formulas. For existing text use Edit › Add Spaces Between Chinese and English.
+1167	退格键回到标题	Backspace returns to title
+1168	在正文开头按退格键时回到标题，第一段文字并入标题。关闭后光标留在正文。	Backspace at the start of the body moves to the title, joining the first paragraph to it. When off the caret stays in the body.
+1169	中英文之间自动加空格	Space between Chinese and English
+1170	Markdown 快捷输入	Markdown shortcuts
+1171	输入 #、-、>、``` 加空格变成标题、列表、引用、代码块，**粗体**、`代码` 等变成对应样式。	Typing #, -, >, ``` and a space makes a heading, list, quote or code block; **bold**, `code` and the like take their style.
+1172	自动配对括号和引号	Auto-pair brackets and quotes
+1173	输入左括号或引号时补上右边的；选中文字时输入，会把它括起来。	Typing an opening bracket or quote adds the closing one; with text selected, it wraps the text.
+1174	智能标点	Smart punctuation
+1175	直引号变成弯引号，-- 变成破折号 —，... 变成省略号 …，代码里保持原样。	Straight quotes become curly ones, -- an em dash —, ... an ellipsis …; code stays as typed.
+1176	输入算式得出结果	Work out sums
+1177	在算式后面输入 = 时补上结果，如 3.14*2.5+144^0.5=。支持加减乘除、乘方（开方写 ^0.5 或 √）和括号，代码里不算。	Typing = after a sum adds its answer, as in 3.14*2.5+144^0.5=. Takes + - * /, powers (a root is ^0.5 or √) and brackets; not in code.
+1178	插入菜单样式	Insert menu style
+1179	输入「/」或点块左侧的「+」时，可插入的块按列表显示，或按类别分列平铺、一屏看全。平铺时接着输入文字仍是单列筛选结果。	How the blocks you can insert show after “/” or the “+” beside a block: a list, or tiled in columns by kind, all at once. Typing to filter still gives one list.
+1180	平铺	Tiles
+1181	在正文里使用 Vim 的按键：普通、插入和可视模式，按 Esc 回到普通模式。按 ⌘⇧J 随时开关。	Use Vim keys in the document: Normal, Insert and Visual modes; Esc returns to Normal. ⌘⇧J turns it on and off.
+1182	自动切换输入法	Switch input method automatically
+1183	离开插入模式时切到英文输入，回到插入模式时切回来。	Switches to English input outside Insert mode and back when you insert.
+1184	⌘N 新建时创建的类型；「记住上次」沿用你上次从新建菜单选的类型。	What ⌘N creates; “Last used” repeats the type you last picked from the New menu.
+1185	记住上次	Last used
+1186	快速笔记	Quick notes
+1187	代码块自动换行	Wrap code blocks
+1188	新建和粘贴的代码块把长行折到下一行显示，Markdown 文件里的代码块也是。单个代码块仍可在它的菜单里改。	New and pasted code blocks show long lines wrapped, as do those in Markdown files. Each block can still change it from its menu.
+1189	代码缩进	Code indent
+1190	在代码块里按 Tab 插入的内容。	What Tab puts in a code block.
+1191	4 个空格	4 spaces
+1192	2 个空格	2 spaces
+1193	制表符	Tab
+1194	粘贴其他应用的内容	Pasting from other apps
+1195	从网页和其他应用复制的内容，保留标题、列表、粗体等格式，或只粘贴文字。从 Quiet 复制的和图片照原样粘贴。	Content copied from web pages and other apps keeps its headings, lists, bold and so on, or comes in as text only. Copies from Quiet and pictures paste as they are.
+1196	保留格式	Keep formatting
+1197	只粘贴文字	Text only
+1198	打印和 PDF	Printing and PDF
+1199	页码	Page numbers
+1200	打印和导出 PDF 时，在每页底部中间写上页码。	Printed pages and exported PDFs have their number at the bottom centre.
+1201	专注写作	Focused writing
+1202	平滑光标	Smooth caret
+1203	光标移动时滑到新位置，不直接跳过去。系统开启“减弱动态效果”时不滑动。	The caret slides to where it goes instead of jumping there. Not while the system is set to reduce motion.
+1204	正在输入的一行始终停在页面中间。	The line you’re typing stays in the middle of the page.
+1205	正在写的段落保持清晰，其余变淡。	The paragraph you’re writing stays clear; the rest fade.
+1206	自动上传图片	Upload images automatically
+1207	默认保存在本地。开启后，新粘贴的截图和拖入的图片会交给本机的 PicGo 或 PicList 上传。	Images stay local by default. Turn on to upload new pasted screenshots and dropped images via PicGo or PicList on this computer.
+1208	图床接口	Upload URL
+1209	仅限本机，留空使用默认地址。	Loopback only. Leave blank for the default.
+1210	仅检测连接，不上传图片。	Checks the connection without uploading an image.
+1211	检测连接	Check connection
+1212	图床服务已连接	Image server connected
+1213	插入图片的默认宽度	Width of new pictures
+1214	拖入、粘贴或选取的图片插入时的宽度。之后仍可拖动图片边缘调整；把图片拖到另一张图片的左右两侧，可以并排放在一行。	How wide a dropped, pasted or picked picture comes in. You can still drag its edges later; drag a picture to the left or right of another to put them side by side.
+1215	原始大小	Original size
+1216	插入图片的对齐方式	Alignment of new pictures
+1217	拖入、粘贴或选取的图片插入时的位置。之后仍可在图片工具条上改。	Where a dropped, pasted or picked picture sits. You can still change it from the picture's toolbar.
+1218	靠左	Left
+1219	图片存放位置	Where pictures are kept
+1220	新插入的图片和附件放在文档旁的「文档名.assets」文件夹里，随文档移动、复制和删除；或统一放在顶层文件夹的 .assets 里。已有的图片不搬动。	New pictures and attachments go in a “name.assets” folder beside their document, and move, copy and get deleted with it; or all in the top-level folder’s .assets. Pictures already there stay where they are.
+1221	跟随文档	With the document
+1222	顶层文件夹	Top-level folder
+1223	评论栏	Comments pane
+1224	需要时打开：文档不再自动展开评论栏，点顶栏的评论按钮打开；鼠标停在评论的文字上可以快速查看。	When needed: documents don’t open the pane on their own; the Comments button in the top bar opens it. Rest the pointer on commented text for a quick look.
+1225	始终显示	Always
+1226	需要时打开	When needed
+1227	正在载入这个字体…	Loading that font…
+1228	这个字体还没下载（或已被删除），暂时用默认字体显示。打开列表可以重新下载。	That font isn't downloaded (or was deleted); the default face stands in. Open the list to download it again.
+1229	这个字体没有安装，暂时用默认字体显示。	That font isn't installed; the default face stands in for now.
+1230	内置主题	Built in
+1231	浅色	Light
+1232	深色	Dark
+1233	动画	Animation
+1234	克制：切换即时，只有拖拽带动画。丰富：侧栏开合、展开收起、选中和悬停也带动画。	Low: switching is instant, only dragging animates. High: showing the sidebar, folding, selection and hover animate too.
+1235	克制	Low
+1236	丰富	High
+1237	表情样式	Emoji style
+1238	Fluent：最常用的表情在 macOS、Windows 和 Linux 上画得一样，其余仍用系统的。	Fluent: the most used emoji look the same on macOS, Windows and Linux; the rest stay the system's.
+1239	系统	System
+1240	窗口背景	Window background
+1241	默认让侧栏透出桌面的毛玻璃。开启后整个窗口不透明，背景里动的东西不会透进来。	By default the sidebar shows the desktop through a frosted surface. Turn this on for an opaque window.
+1242	界面	Interface
+1243	侧栏、菜单和设置页用这个字体；文档用下面的「文档字体」。	The sidebar, menus and settings use it; the note has its own below.
+1244	界面字号	Interface size
+1245	标准	Default
+1246	正文和标题用这个字体；代码用下面的「代码字体」。	Body text and headings use it; code has its own below.
+1247	行内代码和代码块用这个字体，建议选等宽字体。	Inline code and code blocks use it; a monospace face suits best.
+1248	文档字体或代码字体缺字时，先用这个字体显示，再交给系统。	Characters the document or code font lacks use it before the system's own.
+1249	正文字号	Text size
+1250	特大	Extra large
+1251	行高	Line height
+1252	正文行与行之间的距离，所有文档统一生效。	Space between lines of body text, in every note.
+1253	紧凑	Compact
+1254	宽松	Relaxed
+1255	段间距	Paragraph spacing
+1256	段落、列表项之间的距离，所有文档统一生效。	Space between paragraphs and list items, in every note.
+1257	默认页宽	Default page width
+1258	文档的正文宽度。在单篇文档的「…」菜单里选过页宽的，按它自己的。	How wide a note's text runs. A note given its own width in its ··· menu keeps it.
+1259	较宽	Wide
+1260	全宽	Full width
+1261	标题	Title
+1262	文档顶部的大标题。隐藏后只在光标移到标题时显示，标题和文件名不受影响。	The large title at the top of a note. When hidden it shows only while the caret is in it; the title and file name stay.
+1263	隐藏	Hidden
+1264	在标题下方显示创建时间和最近修改时间。	Shows when a note was created and last modified, under its title.
+1265	文档属性	Document properties
+1266	在标题下方显示文档的属性，可以从标题的「添加属性」添加。关闭后属性仍保留在文件里。	Shows a note's properties under its title; add them from Add property by the title. Off, they stay in the file.
+1267	文档大纲	Outline
+1268	在正文旁显示标题目录。	Shows the headings beside the text.
+1269	左侧	Left
+1270	右侧	Right
+1271	主题 CSS	Theme CSS
+1272	复制为新主题	Duplicate
+1273	编辑 CSS	Edit CSS
+1274	未生效	Ignored
+1275	原位使用电脑上的文件夹，直接编辑里面的文件，显示在侧栏里；要新的文件夹，在选择窗口里新建。	Uses a folder on your computer where it is, editing its files directly, and shows it in the sidebar; for a new one, make it in the picker.
+1276	「新建笔记窗口」和全局快捷键记下的笔记放在这个文件夹里。	Notes from New Note Window and the global shortcut are saved in this folder.
+1277	子文件夹	Subfolder
+1278	放在快速笔记文件夹里的哪个文件夹，用 / 分隔，没有就新建。也可以用下面的日期代码。	Where in the quick notes folder they go, separated by /; missing folders are made. The date codes below work here too.
+1279	名称格式	Name format
+1280	新快速笔记的标题：YYYY 年、MM 月、DD 日、HH 时、mm 分、ss 秒，方括号里的文字原样保留。留空则不命名。	The title a new quick note gets: YYYY year, MM month, DD day, HH hour, mm minute, ss second; text in [brackets] stays as written. Empty: untitled.
+1281	关闭时删除空白笔记	Remove empty notes on close
+1282	什么都没写就关掉的快速笔记移到回收站。	A quick note closed with nothing written in it goes to the Trash.
+1283	在这台设备上保存历史版本	Keep versions on this device
+1284	保存本机历史版本	Keep versions on this computer
+1285	每篇文档的旧版本存在文件夹的 .quiet 里。云同步的历史版本另外保存，不受影响。	Each document's earlier versions are kept in its folder's .quiet. Cloud sync keeps its own history, which this doesn't change.
+1286	保留份数	Versions kept
+1287	每篇文档保留的历史版本数（1–30 份）	Snapshots kept for each document (1–30)
+1288	清除这台设备上的历史版本	Clear versions on this device
+1289	清除本机历史版本	Clear versions on this computer
+1290	删除这台设备上保存的所有版本，包括命名的版本。文档本身和云端历史不变。	Deletes every version kept on this device, named ones too. Your documents and the cloud's history stay.
+1291	删除已经保存的所有本机版本，包括命名的版本。文档本身和云端历史不变。	Deletes every version kept on this computer, named ones too. Your documents and the cloud's history stay.
+1292	清除…	Clear…
+1293	版本	Version
+1294	轻量、美观、高性能的本地笔记，为人与 Agent 协作而生。	Beautiful, lightweight, high-performance local notes, made for people and agents to work together.
+1295	把这个版本的开始指南放进一个新文件夹，已有的指南和文档不变。	Puts this version’s guide in a new folder; your existing guides and documents stay as they are.
+1296	重新导入	Re-import
+1297	官网	Website
+1298	项目主页	Project page
+1299	软件更新	Software update
+1300	这个版本不能自动更新，请从网站下载新版本。	This copy cannot update itself. Download new versions from the website.
+1301	正在检查更新…	Checking for updates…
+1302	已是最新版本	Quiet is up to date
+1303	下载完成后会提示你重启。	Quiet asks you to restart once it has downloaded.
+1304	重启后完成更新，打开的文档会先保存。	Quiet restarts to finish; open documents are saved first.
+1305	更新失败	Update failed
+1306	下载更新	Download
+1307	检查更新	Check Now
+1308	登录	Sign in
+1309	账号	Account
+1310	退出登录	Sign out
+1311	取消在文件夹内置顶	Unpin in Folder
+1312	在文件夹内置顶	Pin in Folder
+1313	转换为 Quiet 文档	Convert to Quiet Document
+1314	转换为 Markdown	Convert to Markdown
+1315	自动识别	Automatic
+1316	网页版的文字直接画在画布上，浏览器自带的拼写检查只作用于网页里的输入框，用不到这里。需要拼写检查请用桌面版。	The web version draws its text on a canvas, and browsers spell check only their own text boxes, so it can’t check here. Use the desktop app for spell checking.
+1317	没有找到系统的拼写检查库。安装 Enchant（enchant-2）或 Hunspell，以及对应语言的 hunspell 词典，然后重新打开 Quiet。	No system spell checker was found. Install Enchant (enchant-2) or Hunspell and a hunspell dictionary for your language, then reopen Quiet.
+1318	这台电脑的 Windows 没有提供拼写检查服务（需要 Windows 8 或更新版本）。	This copy of Windows offers no spell checking service (Windows 8 or later has one).
+1319	系统的拼写检查已关闭或没有安装。在系统「设置 › 系统 › 语言 › 拼写检查工具」里打开，然后重新打开 Quiet。	The system’s spell checker is off or missing. Turn it on in the system’s Settings › System › Languages › Spell checker, then reopen Quiet.
+1320	这台设备的系统没有提供拼写检查服务。	This system offers no spell checking service.
+1321	修改选项	Change option
+1322	修改列	Change column
+1323	从所有文档删除这个属性	Delete this property from all documents
+1324	从所有文档删除属性	Delete from all documents
+1325	修改列名	Rename column
+1326	笔记	Notes
+1327	删除文档	Delete documents
+1328	自动删除	Auto-delete

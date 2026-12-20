@@ -11,14 +11,14 @@ use std::sync::atomic::{AtomicU8, Ordering};
 /// `ALL` keeps the variants' order: `LANG` holds a variant's index in it. Chinese strings are the keys:
 /// other languages look them up in `l10n` and fall back to English.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Lang { En, Zh, ZhTw, Ja, Ko, Fr, Es, Ar, Tr, Vi }
+pub enum Lang { En, Zh, ZhTw, Ja, Ko, Fr, Es, Ar, Tr, Vi, Pt }
 
 impl Lang {
-    pub const ALL: [Lang; 10] = [Lang::En, Lang::Zh, Lang::ZhTw, Lang::Ja, Lang::Ko, Lang::Fr, Lang::Es, Lang::Ar, Lang::Tr, Lang::Vi];
+    pub const ALL: [Lang; 11] = [Lang::En, Lang::Zh, Lang::ZhTw, Lang::Ja, Lang::Ko, Lang::Fr, Lang::Es, Lang::Ar, Lang::Tr, Lang::Vi, Lang::Pt];
     /// The `language` preference value.
-    pub fn code(self) -> &'static str { match self { Lang::Zh => "zh", Lang::ZhTw => "zh-TW", Lang::En => "en", Lang::Ja => "ja", Lang::Ko => "ko", Lang::Fr => "fr", Lang::Es => "es", Lang::Ar => "ar", Lang::Tr => "tr", Lang::Vi => "vi" } }
+    pub fn code(self) -> &'static str { match self { Lang::Zh => "zh", Lang::ZhTw => "zh-TW", Lang::En => "en", Lang::Ja => "ja", Lang::Ko => "ko", Lang::Fr => "fr", Lang::Es => "es", Lang::Ar => "ar", Lang::Tr => "tr", Lang::Vi => "vi", Lang::Pt => "pt" } }
     /// The language's own name, as Settings lists it.
-    pub fn name(self) -> &'static str { match self { Lang::Zh => "简体中文", Lang::ZhTw => "繁體中文", Lang::En => "English", Lang::Ja => "日本語", Lang::Ko => "한국어", Lang::Fr => "Français", Lang::Es => "Español", Lang::Ar => "العربية", Lang::Tr => "Türkçe", Lang::Vi => "Tiếng Việt" } }
+    pub fn name(self) -> &'static str { match self { Lang::Zh => "简体中文", Lang::ZhTw => "繁體中文", Lang::En => "English", Lang::Ja => "日本語", Lang::Ko => "한국어", Lang::Fr => "Français", Lang::Es => "Español", Lang::Ar => "العربية", Lang::Tr => "Türkçe", Lang::Vi => "Tiếng Việt", Lang::Pt => "Português" } }
 }
 
 static LANG: AtomicU8 = AtomicU8::new(Lang::En as u8);
@@ -80,7 +80,7 @@ pub(crate) fn lang_for_locale(locale: &str) -> Option<Lang> {
 
 /// Pick the first supported system language; saved preferences still win.
 pub(crate) fn system_lang() -> Lang {
-    sys_locale::get_locales().find_map(|l| lang_for_locale(&l)).unwrap_or(Lang::En)
+    sys_locale::get_locales().find_map(|l| lang_for_locale(&l)).unwrap_or(Lang::Pt)
 }
 
 mod en;
@@ -103,7 +103,7 @@ mod strings;
 /// `lang`'s column in `strings::Row` (none for Chinese and English, which are written in the source).
 #[cfg(not(target_family = "wasm"))]
 fn column(lang: Lang) -> Option<usize> {
-    match lang { Lang::ZhTw => Some(0), Lang::Ja => Some(1), Lang::Ko => Some(2), Lang::Fr => Some(3), Lang::Es => Some(4), Lang::Ar => Some(5), Lang::Tr => Some(6), Lang::Vi => Some(7), Lang::Zh | Lang::En => None }
+    match lang { Lang::ZhTw => Some(0), Lang::Ja => Some(1), Lang::Ko => Some(2), Lang::Fr => Some(3), Lang::Es => Some(4), Lang::Ar => Some(5), Lang::Tr => Some(6), Lang::Vi => Some(7), Lang::Zh | Lang::En | Lang::Pt => None }
 }
 
 #[cfg(not(target_family = "wasm"))]

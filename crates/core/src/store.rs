@@ -37,7 +37,7 @@ pub use layout::file_link;
 use crate::library_paths::{ASSETS, INTERNAL, export_path_in, file_name_for, image_path_in, in_assets};
 mod shape;
 pub use shape::FolderShape;
-pub use crate::app_settings::{DEFAULT_NAME, FolderLook, FolderSort, OLD_DEFAULT_NAME, PageWidth, Settings};
+pub use crate::app_settings::{DEFAULT_NAME, WEB_NAME, FolderLook, FolderSort, OLD_DEFAULT_NAME, PageWidth, Settings};
 use crate::app_settings::Location;
 use layout::{parent_rel, base_name, stem_of, join_rel};
 mod migrate;
@@ -1516,7 +1516,7 @@ impl Store {
         let flat = crate::library_paths::flat_at(&root);
         if flat {
             let format = reread::<FormatMarker>(&root.join("format.json")).map_or(0, |m| m.format);
-            anyhow::ensure!(format <= FORMAT, "这个文档库由更新版本的 Quiet 创建，请升级后再打开");
+            anyhow::ensure!(format <= FORMAT, "这个文档库由更新版本的 Waydocs 创建，请升级后再打开");
             if !root.join("format.json").fs_exists() { write_atomic(&root.join("format.json"), &serde_json::to_vec_pretty(&FormatMarker { format, id: String::new() })?)?; }
         } else if hold_dataless(&marker) {
             // Still only in iCloud: opened as the layout on disk says, and
@@ -1524,7 +1524,7 @@ impl Store {
             warnings.push(not_downloaded("format.json"));
         } else {
             match crate::vfs::read(&marker).ok().and_then(|b| serde_json::from_slice::<FormatMarker>(&b).ok()) {
-                Some(m) if m.format > FORMAT => anyhow::bail!("这个文档库由更新版本的 Quiet 创建，请升级后再打开"),
+                Some(m) if m.format > FORMAT => anyhow::bail!("这个文档库由更新版本的 Waydocs 创建，请升级后再打开"),
                 // Moved to the new layout; what was left of the old one is set aside.
                 Some(m) => {
                     if crate::library_paths::legacy(&root) { migrate::finish(&root, &mut warnings); }
@@ -2452,10 +2452,10 @@ impl Store {
         crate::vfs::create_dir_all(self.internal())?;
         let lock = WriteLock(self.lock_files(self.v5)?, self.noting());
         // Another copy moved it to the new layout meanwhile: nothing more is written here.
-        anyhow::ensure!(!self.flat || !self.top_dir.join(INTERNAL).join("format.json").fs_exists(), "文档库已升级到新格式，请重新打开 Quiet");
+        anyhow::ensure!(!self.flat || !self.top_dir.join(INTERNAL).join("format.json").fs_exists(), "文档库已升级到新格式，请重新打开 Waydocs");
         let marker: FormatMarker = serde_json::from_slice(&crate::vfs::read(self.internal().join("format.json"))?)?;
-        anyhow::ensure!(marker.format <= FORMAT, "这个文档库由更新版本的 Quiet 创建，请升级后再打开");
-        anyhow::ensure!((self.v5 || marker.format < 5) && (self.v6 || marker.format < 6), "文档库已升级到新格式，请重新打开 Quiet");
+        anyhow::ensure!(marker.format <= FORMAT, "这个文档库由更新版本的 Waydocs 创建，请升级后再打开");
+        anyhow::ensure!((self.v5 || marker.format < 5) && (self.v6 || marker.format < 6), "文档库已升级到新格式，请重新打开 Waydocs");
         // An unreadable index is not judged here (that is `open`'s job): the
         // version in memory is written back unchanged.
         // Memory as the disk is already (`Synced`): nothing to take in.
@@ -6661,11 +6661,11 @@ mod tests {
         let g = id(&mut s, "Claude 指示 › 汇总/全局 › CLAUDE.md");
         let mut d = s.load(&g).unwrap();
         assert!(d.plain_text().contains("先读手册"));
-        d.blocks.push(crate::model::Block::text("在 Quiet 里加的一行"));
+        d.blocks.push(crate::model::Block::text("在 Waydocs 里加的一行"));
         s.save(&g, &d).unwrap();
         let link = dir.join("全局 › CLAUDE.md");
         assert!(links::is_link(&link) && links::target(&link).unwrap() == claude.join("CLAUDE.md"));
-        assert!(crate::vfs::read_to_string(claude.join("CLAUDE.md")).unwrap().contains("在 Quiet 里加的一行"));
+        assert!(crate::vfs::read_to_string(claude.join("CLAUDE.md")).unwrap().contains("在 Waydocs 里加的一行"));
         let c = id(&mut s, "Claude 指示 › 汇总/核心库.md");
         assert!(s.rewrite_text(&c, |t| Some(t.replace("核心库的说明", "核心库的新说明"))).unwrap());
         assert!(links::is_link(&dir.join("核心库.md")));

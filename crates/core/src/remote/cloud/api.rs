@@ -84,7 +84,7 @@ impl ErrorBody {
 }
 
 /// `closed_beta`'s message: a new account whose address isn't on the beta's list. Every client shows this sentence.
-pub const CLOSED_BETA: &str = "Quiet sync is in a closed beta, and this Google account isn't on the list yet.";
+pub const CLOSED_BETA: &str = "Waydocs sync is in a closed beta, and this Google account isn't on the list yet.";
 
 /// What a failed response means for sync; `now` is Unix seconds.
 pub fn error_from(status: u16, body: &[u8], now: u64) -> Error {
@@ -202,7 +202,7 @@ pub enum LinkSignIn {
 }
 
 /// Why adding a way to sign in was refused (`forbidden`'s message; cloud/shared/api.ts).
-pub const LINK_IN_USE: &str = "it signs in to another Quiet account that has folders";
+pub const LINK_IN_USE: &str = "it signs in to another Waydocs account that has folders";
 pub const LINK_HAS_ONE: &str = "this account already signs in with another account of that kind";
 
 #[derive(Deserialize)]
@@ -366,7 +366,7 @@ pub struct OldApp {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OldApps { pub old: Vec<OldApp> }
 /// `old_apps`' message (cloud/shared/api.ts): the refusal is known by it.
-pub const OLD_APPS: &str = "an older Quiet that encrypts still syncs this account";
+pub const OLD_APPS: &str = "an older Waydocs that encrypts still syncs this account";
 
 /// `PATCH /v1/libraries/:id`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

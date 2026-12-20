@@ -69,7 +69,7 @@ pub struct TableTally {
 /// What a conflict record names as the other side.
 pub const FEISHU: &str = "飞书";
 /// The node removed pages go into on Feishu (decision §11.3).
-pub const TRASH_TITLE: &str = "从 Quiet 删除";
+pub const TRASH_TITLE: &str = "从 Waydocs 删除";
 /// Rounds of fetch, merge, apply before leaving it to the next sync when Feishu keeps changing.
 pub const TRIES: usize = 3;
 

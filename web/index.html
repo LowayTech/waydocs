@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiet — live demo</title>
+<title>Waydocs</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="modulepreload" href="./quiet_md.js">
 <link rel="preload" as="fetch" crossorigin href="./quiet_md_bg.wasm" type="application/wasm">
 <script>
   // What src/web.rs fetches before the first frame, started now, alongside the wasm.
   for (const f of ["Inter-Regular", "Inter-Medium", "Inter-SemiBold", "Inter-Bold", "JetBrainsMono-Regular"]) preload(`fonts/${f}.ttf`);
-  { const lib = new URLSearchParams(location.search).get("lib"); preload(`libraries/${/^[\w-]+$/.test(lib || "") ? lib : "han-meimei"}.qmdb`); }
+  { const lib = new URLSearchParams(location.search).get("lib"); preload(`libraries/${/^[\w-]+$/.test(lib || "") ? lib : "loway"}.qmdb`); }
   function preload(href) { const l = document.createElement("link"); l.rel = "preload"; l.as = "fetch"; l.crossOrigin = "anonymous"; l.href = href; document.head.append(l); }
 </script>
 <style>
@@ -20,7 +24,7 @@
 </style>
 </head>
 <body>
-<div id="status">Loading…</div>
+<div id="status">Loading Waydocs…</div>
 <script>
   // The first panic of this page load (later ones are its fallout), for debugging.
   window.quietErrors = [];
@@ -31,6 +35,8 @@
   // The parts fetched when first needed (src/web_parts.rs): KaTeX, Mermaid.
   window.quietPart = (name) => import(`./quiet_${name}.js`).then(async (m) => { await m.default({ module_or_path: `./quiet_${name}_bg.wasm` }); return m; });
   import init from "./quiet_md.js";
+  import("./loway.js").catch((e) => console.warn("loway panel", e));
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./loway-sw.js").catch(() => {});
   init().catch(e => { document.getElementById("status").textContent = "This browser could not start the demo (" + e + ")."; console.error(e); });
 </script>
 </body>

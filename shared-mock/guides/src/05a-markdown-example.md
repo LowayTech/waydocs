@@ -1,6 +1,6 @@
 # A plain Markdown file
 
-This page is an ordinary `.md` file in your documents folder. Any Markdown editor can open it, and Quiet edits it where it is: the lines you do not change stay exactly as they were.
+This page is an ordinary `.md` file in your documents folder. Any Markdown editor can open it, and Waydocs edits it where it is: the lines you do not change stay exactly as they were.
 
 ## Lists
 

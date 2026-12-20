@@ -187,7 +187,7 @@ mod tests {
         platform.add_fonts(vec![Cow::Borrowed(include_bytes!("../web/fonts/Inter-Regular.ttf"))]).unwrap();
         let font_id = platform.font_id(&gpui::font("Inter")).unwrap();
         let arabic = "ربنا لا تزغ قلوبنا بعد أن هديتنا وهب لنا من لدنك رحمة إنك أنت الوهاب";
-        for text in [arabic.to_string(), format!("{arabic} Quiet 2026 {arabic}"), format!("Latin first {arabic}")] {
+        for text in [arabic.to_string(), format!("{arabic} Waydocs 2026 {arabic}"), format!("Latin first {arabic}")] {
             let l = platform.layout_line(&text, px(16.), &[FontRun { font_id, len: text.len() }]);
             let xs: Vec<f32> = l.runs.iter().flat_map(|r| &r.glyphs).map(|g| f32::from(g.position.x)).collect();
             assert!(xs.len() > 20 && xs.windows(2).all(|w| w[0] <= w[1]), "{text}: {xs:?}");

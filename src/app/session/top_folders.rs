@@ -69,14 +69,34 @@ impl Workspace {
         cx.notify();
     }
 
-    /// The dialog's 新建: a folder in the cloud, or of this browser when signed out (the web only).
-    pub(crate) fn make_top_folder(&mut self, name: &str) {
+    /// The dialog's 新建: a project folder. On the web client, a folder in the cloud or of this browser; in
+    /// Waydocs (no cloud account), a folder of the library in memory, shared with the team through Firestore
+    /// (src/app/loway.rs).
+    pub(crate) fn make_top_folder(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         #[cfg(target_family = "wasm")]
-        crate::cloud::web::new_folder(name);
+        {
+            use fdl_core::vfs::PathExt;
+            if crate::platform::web_client() { crate::cloud::web::new_folder(name); return }
+            let clean: String = name.trim().chars().map(|c| if matches!(c, '/' | '\\' | ':') { '-' } else { c }).collect();
+            let clean = if clean.is_empty() || clean.starts_with('.') { tr("未命名文件夹", "Untitled folder").to_string() } else { clean };
+            let root = std::path::Path::new("/");
+            let taken = |n: &str| root.join(n).fs_exists();
+            let clean = if taken(&clean) { (2..).map(|i| format!("{clean} {i}")).find(|n| !taken(n)).unwrap_or_default() } else { clean };
+            let dir = root.join(&clean);
+            match fdl_core::vfs::create_dir_all(&dir) {
+                Ok(()) => { crate::app::loway::register_top(&clean); self.add_top_quietly(&dir, window, cx); }
+                Err(e) => self.show_toast_kind(ToastKind::Error, &format!("{}: {e}", tr("新建文件夹失败", "Couldn’t create the folder")), cx),
+            }
+        }
         #[cfg(not(target_family = "wasm"))]
-        let _ = name;
+        let _ = (name, window, cx);
     }
 
+    /// A project folder the team made, opened here without the toast (src/app/loway.rs).
+    #[cfg(target_family = "wasm")]
+    pub(crate) fn add_top_quietly(&mut self, dir: &std::path::Path, window: &mut Window, cx: &mut Context<Self>) {
+        if let Ok(key) = self.store.add_folder(dir) { self.folder_added(&key, window, cx); }
+    }
     /// Add `dirs` as top-level folders; the sidebar shows the last one. A folder
     /// added for the first time is looked at first, off the main thread: a very
     /// big one is added only once the user says so (`Confirm::AddFolder`).
@@ -359,7 +379,7 @@ impl Workspace {
         let cloud = crate::cloud::sync_first().then(|| {
             // None anywhere (the account answered, nothing in the cloud either): make the first one here.
             let s = crate::cloud::Cloud::status(cx);
-            if s.usage.is_some() && s.elsewhere.is_empty() { tr("新建一个文件夹开始写。它会同步到云端，在电脑上的 Quiet 里也能打开。", "Make a folder to start writing. It syncs to the cloud, and opens in Quiet on your computer too.") }
+            if s.usage.is_some() && s.elsewhere.is_empty() { tr("新建一个文件夹开始写。它会同步到云端，在电脑上的 Waydocs 里也能打开。", "Make a folder to start writing. It syncs to the cloud, and opens in Waydocs on your computer too.") }
             else { tr("你的文件夹会自动同步到这台设备，到了就出现在这里。", "Your folders sync to this device by themselves and show up here once they arrive.") }
         });
         crate::folder_tops::empty_sidebar(cloud, &self.tops_to(cx))

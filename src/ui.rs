@@ -264,7 +264,7 @@ fn shown(path: &std::path::Path) -> Option<String> {
     use crate::l10n::tr;
     let docs = crate::platform::documents()?;
     let rest = path.strip_prefix(&docs).ok()?;
-    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("内部存储 › Documents › Quiet", "Internal storage › Documents › Quiet") } else { tr("「文件」› Quiet", "Files › Quiet") };
+    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("内部存储 › Documents › Waydocs", "Internal storage › Documents › Waydocs") } else { tr("「文件」› Waydocs", "Files › Waydocs") };
     Some(rest.components().fold(start.to_string(), |s, c| format!("{s} › {}", c.as_os_str().to_string_lossy())))
 }
 

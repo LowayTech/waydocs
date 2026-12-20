@@ -151,7 +151,7 @@ fn folders_named<'a>(list: &'a [Entry], s: &str) -> Vec<&'a Entry> {
 /// made anew, and copies a crash left stay for the app to restore and report.
 pub(crate) fn open_top(e: &TopFolderEntry) -> anyhow::Result<Store> {
     anyhow::ensure!(e.path.is_dir(), "the folder is not there");
-    anyhow::ensure!(!fdl_core::api::library::library_paths::flat_at(&e.path), "it still has the old layout: open it in Quiet once");
+    anyhow::ensure!(!fdl_core::api::library::library_paths::flat_at(&e.path), "it still has the old layout: open it in Waydocs once");
     Store::open_for_tools_as(e.path.clone(), &e.key)
 }
 
@@ -178,10 +178,10 @@ impl Session {
                 // first-launch pages): the app opens it, so does the CLI. A plain
                 // folder is no library, and the CLI never makes one of it.
                 if !Store::is_library(&dir) && !dir.join(fdl_core::api::library::library_paths::INTERNAL).is_dir() {
-                    return Err(fail("no_library", format!("{} is not a Quiet library", dir.display())).hint("pass a folder Quiet has open, or leave out --library to use every folder it has open"));
+                    return Err(fail("no_library", format!("{} is not a Waydocs library", dir.display())).hint("pass a folder Waydocs has open, or leave out --library to use every folder it has open"));
                 }
                 if fdl_core::api::library::library_paths::flat_at(&dir) {
-                    return Err(fail("old_library", "this library still has the old layout").hint("open it in Quiet once to move it to real folders"));
+                    return Err(fail("old_library", "this library still has the old layout").hint("open it in Waydocs once to move it to real folders"));
                 }
                 TopFolders::open_with(vec![TopFolderEntry { key: "library".into(), path: dir, bookmark: None, added: 0 }], true, open_top)
             }
@@ -189,7 +189,7 @@ impl Session {
             None => TopFolders::open_with(TopFolders::entries().0, true, open_top),
         };
         if tops.folders.is_empty() {
-            return Err(fail("no_library", "Quiet has no folders open on this computer")).map_err(|f| f.hint("`quiet folders add PATH` adds the folder your notes are in (as 添加文件夹 in Quiet does), or pass --library DIR"));
+            return Err(fail("no_library", "Waydocs has no folders open on this computer")).map_err(|f| f.hint("`quiet folders add PATH` adds the folder your notes are in (as 添加文件夹 in Waydocs does), or pass --library DIR"));
         }
         let mut s = Session { tops, entries: vec![], all: vec![], docs: vec![], tables: vec![], pending: vec![], assets: vec![], sandbox: false, alone: library.is_some() };
         s.refresh();
@@ -291,7 +291,7 @@ impl Session {
     pub(crate) fn landing(&self, spec: Option<&str>) -> R<(String, Option<String>)> {
         if let Some(t) = self.locate(spec)? { return Ok(t); }
         let key = self.tops.first().map(|r| r.key.clone());
-        Ok((key.ok_or_else(|| fail("no_library", "none of Quiet's folders opens")).map_err(|f| f.hint("`quiet ls` says why; or pass --library DIR"))?, None))
+        Ok((key.ok_or_else(|| fail("no_library", "none of Waydocs's folders opens")).map_err(|f| f.hint("`quiet ls` says why; or pass --library DIR"))?, None))
     }
 
     /// Entry `e`'s path, its top-level folder first.
@@ -1057,7 +1057,7 @@ impl Session {
         // 新建子文档: under a document (or a folder with a 正文); it lands in that folder, made at commit.
         let child_of = match arg(a, "child_of") {
             Some(_) if folder.is_some() => return Err(fail("usage", "--child-of and --in both say where; pass one")),
-            Some(_) if kind != "doc" => return Err(fail("bad_args", "a child page is a Quiet document (not --kind md, board or table)")),
+            Some(_) if kind != "doc" => return Err(fail("bad_args", "a child page is a Waydocs document (not --kind md, board or table)")),
             Some(p) => Some(self.child_parent(p)?),
             None => None,
         };
@@ -1426,7 +1426,7 @@ impl Session {
                     let from = self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default();
                     self.lib_of(&id)?.convert(&id, markdown).map_err(|e| fail("io", format!("{from}: {e:#}")))?;
                     self.refresh();
-                    report.push(json!({ "path": self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default(), "action": if markdown { "converted to Markdown" } else { "converted to a Quiet document" }, "from": from }));
+                    report.push(json!({ "path": self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default(), "action": if markdown { "converted to Markdown" } else { "converted to a Waydocs document" }, "from": from }));
                 }
                 Pending::RestoreTable { id, version } => {
                     self.lib_of(&id)?.restore_version(&id, &version).map_err(crate::fail::Fail::from)?;
@@ -1478,7 +1478,7 @@ impl Session {
                 VersionOp::Copy(n, t) => json!({ "path": t, "action": "would create from version", "source": format!("{} {n}", rel(id)) }),
             },
             Pending::Props { id, .. } => json!({ "path": rel(id), "action": "would save settings" }),
-            Pending::Convert { id, markdown } => json!({ "path": rel(id), "action": if *markdown { "would convert to Markdown" } else { "would convert to a Quiet document" } }),
+            Pending::Convert { id, markdown } => json!({ "path": rel(id), "action": if *markdown { "would convert to Markdown" } else { "would convert to a Waydocs document" } }),
             Pending::CleanAssets { top, names } => json!({ "path": self.full_path(top, fdl_core::api::library::library_paths::ASSETS), "action": format!("would move {} unused file(s) out", names.len()), "changes": names }),
         })
     }

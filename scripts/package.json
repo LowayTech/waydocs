@@ -1,0 +1,7 @@
+{
+  "name": "waydocs-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Scripts de administracao do Waydocs (Firebase). Rode `npm install` aqui antes de usar.",
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

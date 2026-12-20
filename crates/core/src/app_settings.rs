@@ -159,6 +159,8 @@ pub struct Settings {
 
 /// The default library's folder, in the user's Documents (`Store::default_in`).
 pub const DEFAULT_NAME: &str = "Quiet Notes";
+/// The web build's library, in memory (Waydocs): its first top-level folder.
+pub const WEB_NAME: &str = "Waydocs";
 /// What builds before 2026-11-26 named it; a library by that name stays the default.
 pub const OLD_DEFAULT_NAME: &str = "Quiet.md";
 
@@ -206,7 +208,7 @@ pub fn chosen(remembered: Option<PathBuf>, default: impl FnOnce() -> PathBuf) ->
 
 pub fn default_dir() -> PathBuf {
     // The web build's library lives in memory (vfs).
-    if cfg!(target_family = "wasm") { return PathBuf::from("/").join(DEFAULT_NAME) }
+    if cfg!(target_family = "wasm") { return PathBuf::from("/").join(WEB_NAME) }
     default_in(&documents())
 }
 

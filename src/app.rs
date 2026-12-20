@@ -20,6 +20,8 @@ use web_time::Instant;
 // The window's sides of the features (their `impl Workspace`), one file each beside the feature's own.
 #[cfg(target_family = "wasm")]
 pub(crate) mod web_state;
+#[cfg(target_family = "wasm")]
+pub(crate) mod loway;
 pub(crate) mod agent_panel;
 pub(crate) mod loading;
 pub(crate) mod disk_poll;
@@ -96,18 +98,18 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
         Menu {
             name: "Quiet".into(),
             items: vec![
-                MenuItem::action(tr("关于 Quiet", "About Quiet"), OpenAbout),
+                MenuItem::action(tr("关于 Waydocs", "About Waydocs"), OpenAbout),
                 MenuItem::action(tr("检查更新…", "Check for Updates…"), CheckForUpdates),
                 MenuItem::separator(),
                 MenuItem::action(tr("设置…", "Settings…"), OpenSettings),
                 MenuItem::separator(),
                 MenuItem::os_submenu(tr("服务", "Services"), SystemMenuType::Services),
                 MenuItem::separator(),
-                MenuItem::action(tr("隐藏 Quiet", "Hide Quiet"), HideApp),
+                MenuItem::action(tr("隐藏 Waydocs", "Hide Waydocs"), HideApp),
                 MenuItem::action(tr("隐藏其他", "Hide Others"), HideOthers),
                 MenuItem::action(tr("全部显示", "Show All"), ShowAll),
                 MenuItem::separator(),
-                MenuItem::action(tr("退出 Quiet", "Quit Quiet"), Quit),
+                MenuItem::action(tr("退出 Waydocs", "Quit Waydocs"), Quit),
             ],
             disabled: false,
         },
@@ -217,7 +219,7 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
         Menu {
             name: {
                 use crate::l10n::Lang as L;
-                match crate::l10n::lang() { L::Zh => "显示", L::ZhTw => "顯示", L::En => "View", L::Ja => "表示", L::Ko => "보기", L::Fr => "Présentation", L::Es => "Visualización", L::Ar => "عرض", L::Tr => "Görüntü", L::Vi => "Xem" }.into()
+                match crate::l10n::lang() { L::Zh => "显示", L::ZhTw => "顯示", L::En => "View", L::Ja => "表示", L::Ko => "보기", L::Fr => "Présentation", L::Es => "Visualización", L::Ar => "عرض", L::Tr => "Görüntü", L::Vi => "Xem", L::Pt => "Exibir" }.into()
             },
             items: vec![
                 MenuItem::action(tr("放大", "Zoom In"), crate::shell::ZoomInText),

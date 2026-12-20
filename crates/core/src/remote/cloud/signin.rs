@@ -165,11 +165,11 @@ impl ApplePending {
         catch(&self.listener, &self.state, cancelled, |s, get| {
             if let Some(e) = get("error") {
                 let cancelled = e == "cancelled";
-                answer(s, "302 Found", &format!("Location: {signed_in}?error={}\r\n", if cancelled { "cancelled" } else { "apple" }), "Signing in didn't finish. Go back to Quiet to try again.");
+                answer(s, "302 Found", &format!("Location: {signed_in}?error={}\r\n", if cancelled { "cancelled" } else { "apple" }), "Signing in didn't finish. Go back to Waydocs to try again.");
                 return Some(Err(Error::Other(if cancelled { "cancelled".into() } else { format!("Apple said {e}") })));
             }
-            let Some(identity_token) = get("id_token").filter(|t| !t.is_empty()) else { answer(s, "400 Bad Request", "", "Something went wrong. Try again in Quiet."); return None };
-            answer(s, "302 Found", &format!("Location: {signed_in}\r\n"), "You can go back to Quiet now.");
+            let Some(identity_token) = get("id_token").filter(|t| !t.is_empty()) else { answer(s, "400 Bad Request", "", "Something went wrong. Try again in Waydocs."); return None };
+            answer(s, "302 Found", &format!("Location: {signed_in}\r\n"), "You can go back to Waydocs now.");
             Some(Ok(super::local::Apple { identity_token, authorization_code: get("code").unwrap_or_default(), nonce: nonce.clone(), name: get("name").filter(|n| !n.is_empty()) }))
         })
     }
@@ -183,7 +183,7 @@ pub fn apple_nonce() -> (String, String) {
     (raw, hash)
 }
 
-const PAGE: &str = "<!doctype html><meta charset=utf-8><title>Quiet</title><body style=\"font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;color:#222\"><p>";
+const PAGE: &str = "<!doctype html><meta charset=utf-8><title>Waydocs</title><body style=\"font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;color:#222\"><p>";
 
 fn answer(mut s: &TcpStream, status: &str, extra: &str, body: &str) {
     let page = format!("{PAGE}{body}</p>");
@@ -263,17 +263,17 @@ impl Code {
 
 impl Pending {
     /// Waits for Google's callback with the right `state`: its code, for the service to trade.
-    /// The browser goes on to `signed_in` (the website's "you can go back to Quiet"); `cancelled()`
+    /// The browser goes on to `signed_in` (the website's "you can go back to Waydocs"); `cancelled()`
     /// is asked every tenth of a second.
     pub fn wait_code(self, signed_in: &str, cancelled: &dyn Fn() -> bool) -> Result<Code> {
         let (verifier, redirect, nonce, client) = (self.verifier.clone(), self.redirect.clone(), self.nonce.clone(), self.client.clone());
         catch(&self.listener, &self.state, cancelled, |s, get| {
             if let Some(e) = get("error") {
-                answer(s, "200 OK", "", "Signing in was cancelled. You can close this tab and try again in Quiet.");
+                answer(s, "200 OK", "", "Signing in was cancelled. You can close this tab and try again in Waydocs.");
                 return Some(Err(Error::Other(if e == "access_denied" { "cancelled".into() } else { format!("Google said {e}") })));
             }
-            let Some(code) = get("code") else { answer(s, "400 Bad Request", "", "Something went wrong. Try again in Quiet."); return None };
-            answer(s, "302 Found", &format!("Location: {signed_in}\r\n"), "You can go back to Quiet now.");
+            let Some(code) = get("code") else { answer(s, "400 Bad Request", "", "Something went wrong. Try again in Waydocs."); return None };
+            answer(s, "302 Found", &format!("Location: {signed_in}\r\n"), "You can go back to Waydocs now.");
             Some(Ok(Code { google: super::api::GoogleCode { code, code_verifier: verifier.clone(), redirect_uri: redirect.clone(), nonce: nonce.clone() }, client: client.clone() }))
         })
     }

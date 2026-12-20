@@ -37,7 +37,7 @@ pub fn append(line: &str) {
 
 /// A family no system has: what the text system falls back to (`fonts::resolves` asks for it).
 /// GPUI warns of it each time; the log leaves that out (#660's log read like a font was missing).
-pub const NO_SUCH_FAMILY: &str = "Quiet: no such family";
+pub const NO_SUCH_FAMILY: &str = "Waydocs: no such family";
 
 #[cfg(not(target_family = "wasm"))]
 struct Logger;
@@ -75,7 +75,7 @@ pub fn init() {
         default(info);
     }));
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
-    write(&format!("start Quiet {} ({exe})", env!("CARGO_PKG_VERSION")));
+    write(&format!("start Waydocs {} ({exe})", env!("CARGO_PKG_VERSION")));
 }
 
 /// The panicking stack as raw return addresses and the binary's load address:

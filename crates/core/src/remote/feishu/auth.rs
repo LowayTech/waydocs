@@ -246,14 +246,14 @@ impl Browser {
             let target = head.split_whitespace().nth(1).unwrap_or("").to_string();
             let p = params(&target);
             let get = |k: &str| p.get(k).map(String::as_str);
-            let reply = |s: &mut std::net::TcpStream, msg: &str| { let page = format!("<!doctype html><meta charset=utf-8><title>Quiet</title><p style=\"font:16px system-ui;text-align:center;margin-top:30vh\">{msg}</p>"); let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}", page.len()); };
-            if !target.starts_with("/callback") || get("state") != Some(self.state.as_str()) { reply(&mut s, "This isn't the sign-in Quiet is waiting for."); continue }
-            if let Some(e) = get("error") { reply(&mut s, "Connecting Feishu didn't finish. Go back to Quiet to try again."); return Err(oauth_error(&serde_json::json!({ "error": e }))) }
-            let Some(code) = get("code") else { reply(&mut s, "Feishu sent no code. Try again in Quiet."); continue };
+            let reply = |s: &mut std::net::TcpStream, msg: &str| { let page = format!("<!doctype html><meta charset=utf-8><title>Waydocs</title><p style=\"font:16px system-ui;text-align:center;margin-top:30vh\">{msg}</p>"); let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}", page.len()); };
+            if !target.starts_with("/callback") || get("state") != Some(self.state.as_str()) { reply(&mut s, "This isn't the sign-in Waydocs is waiting for."); continue }
+            if let Some(e) = get("error") { reply(&mut s, "Connecting Feishu didn't finish. Go back to Waydocs to try again."); return Err(oauth_error(&serde_json::json!({ "error": e }))) }
+            let Some(code) = get("code") else { reply(&mut s, "Feishu sent no code. Try again in Waydocs."); continue };
             let a = &self.app;
             let v = post_form(http, &format!("{}/oauth/v3/token", a.brand.accounts()), &[("grant_type", "authorization_code"), ("code", code), ("redirect_uri", &self.redirect), ("client_id", &a.id), ("client_secret", &a.secret), ("code_verifier", &self.verifier)], None);
             let g = v.and_then(|v| grant(&v, clock.unix()));
-            reply(&mut s, if g.is_ok() { "Feishu is connected. You can go back to Quiet now." } else { "Connecting Feishu didn't finish. Go back to Quiet to try again." });
+            reply(&mut s, if g.is_ok() { "Feishu is connected. You can go back to Waydocs now." } else { "Connecting Feishu didn't finish. Go back to Waydocs to try again." });
             return g;
         }
     }
@@ -361,7 +361,7 @@ impl Session {
     pub fn resume(http: Arc<dyn Http + Send + Sync>, clock: Arc<dyn Clock>, secrets: Arc<dyn Secrets>, link: Link) -> Result<Option<Session>> {
         let Some(grant) = secrets.get(&grant_key(&link)).and_then(|s| serde_json::from_str::<Grant>(&s).ok()) else { return Ok(None) };
         let refresher = match &link.app {
-            AppSource::Store => return Err(Error::Other("the Quiet Feishu app's sign-in comes from the server: use Session::start with Refresher::Server".into())),
+            AppSource::Store => return Err(Error::Other("the Waydocs Feishu app's sign-in comes from the server: use Session::start with Refresher::Server".into())),
             AppSource::Registered { app_id } | AppSource::Custom { app_id } => Refresher::App(kept_app(&*secrets, link.brand, app_id).ok_or_else(|| Error::Auth("connect Feishu again: this app's secret is gone from the keychain".into()))?),
         };
         Ok(Some(Session { http, clock, secrets, link, refresher, grant: Mutex::new(grant) }))

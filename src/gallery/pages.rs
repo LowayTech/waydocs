@@ -476,7 +476,7 @@ fn sample(which: usize) -> Toast {
         3 => Toast::new(ToastTone::Success, "已复制「周报」到「工作」").description("原文件夹保持原样"),
         4 => Toast::new(ToastTone::Success, "已删除「周报」").action("撤销", |_, _| {}),
         5 => Toast::new(ToastTone::Info, LONG),
-        7 => Toast::new(ToastTone::Info, "Quiet 0.2.7 已准备好，重启即可更新").action("立即重启", |_, _| {}).cancel("稍后", |_, _| {}).lasting(),
+        7 => Toast::new(ToastTone::Info, "Waydocs 0.2.7 已准备好，重启即可更新").action("立即重启", |_, _| {}).cancel("稍后", |_, _| {}).lasting(),
         _ => Toast::new(ToastTone::Info, "正在同步 3 个文件").description("点左上角的 × 可以先关掉").close_button(),
     }
 }

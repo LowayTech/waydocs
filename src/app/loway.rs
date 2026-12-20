@@ -1,0 +1,137 @@
+//! Waydocs: the window's side of the team panel (web/loway.js).
+//! - Every tick the open page is published on `window.LOWAY_NOW` (`{id, title, block, snippet}`) for the
+//!   presence, and a page the panel asked for (`window.LOWAY_OPEN = id`) is opened.
+//! - The notes and project folders are shared through Firestore. A project folder is a top-level folder
+//!   of the library in memory (`/Waydocs`, `/<project>`); only those are shared, by path from `/`. What the
+//!   editor writes (the vfs journal) goes to `LOWAY_SYNC.push`; what the team wrote comes from
+//!   `LOWAY_SYNC.inbox` into the vfs, unjournaled, and the app's own look at the disk (every 2 s) lists it.
+//!   A project folder the team made is opened here too.
+use crate::app::Workspace; use crate::shell::View;
+use fdl_core::vfs::{self, PathExt};
+use gpui::App;
+use js_sys::{Array, Function, Object, Reflect, Uint8Array};
+use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use wasm_bindgen::{JsCast, JsValue};
+
+thread_local! {
+    static JOURNALING: Cell<bool> = const { Cell::new(false) };
+    /// The top-level folders that are shared (by name, from `/`): the default library, then each project folder.
+    static TOPS: RefCell<HashSet<String>> = RefCell::new(HashSet::from([fdl_core::store::WEB_NAME.to_string()]));
+    /// Project folders that came from the team and are not open here yet.
+    static TO_OPEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+fn get(o: &JsValue, k: &str) -> JsValue { Reflect::get(o, &k.into()).unwrap_or(JsValue::UNDEFINED) }
+fn set(o: &JsValue, k: &str, v: &JsValue) { let _ = Reflect::set(o, &k.into(), v); }
+
+/// A project folder made here: shared from now on.
+pub fn register_top(name: &str) { TOPS.with(|t| { t.borrow_mut().insert(name.to_string()); }); }
+
+/// Not shared: the preferences and local state of each browser, the page's own files.
+fn shared(rel: &str) -> bool { !rel.is_empty() && !rel.split('/').any(|c| c == ".quiet" || c == ".web" || c == ".." || c.starts_with(".lock")) }
+
+/// `p`'s path from `/` when it is inside a shared top-level folder.
+fn rel_of(p: &Path) -> Option<String> {
+    let r = p.strip_prefix("/").ok()?;
+    let s = r.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
+    let top = s.split('/').next()?;
+    (TOPS.with(|t| t.borrow().contains(top)) && shared(&s)).then_some(s)
+}
+
+/// What the team wrote, into the vfs. True when something came.
+fn take_inbox(sync: &JsValue) -> bool {
+    let inbox = get(sync, "inbox");
+    let Some(list) = inbox.dyn_ref::<Array>() else { return false };
+    if list.length() == 0 { return false }
+    let items: Vec<JsValue> = list.iter().collect();
+    list.set_length(0);
+    let root = Path::new("/");
+    vfs::unjournaled(|| for f in &items {
+        let Some(rel) = get(f, "path").as_string().filter(|r| shared(r)) else { continue };
+        let (dir, deleted) = (get(f, "dir").is_truthy(), get(f, "deleted").is_truthy());
+        // a project folder the team made: shared here too, and opened below. A bare file at the top is nobody's folder.
+        let mut parts = rel.split('/');
+        let top = parts.next().unwrap_or_default().to_string();
+        let nested = parts.next().is_some();
+        if !deleted && (dir || nested) && !top.starts_with('.') {
+            let new = TOPS.with(|t| t.borrow_mut().insert(top.clone()));
+            if new { TO_OPEN.with(|o| o.borrow_mut().push(top.clone())); }
+        }
+        if !TOPS.with(|t| t.borrow().contains(&top)) { continue }
+        let p = root.join(&rel);
+        if deleted { if p.fs_is_dir() { let _ = vfs::remove_dir_all(&p); } else { let _ = vfs::remove_file(&p); } }
+        else if dir { let _ = vfs::create_dir_all(&p); }
+        else {
+            let bytes = get(f, "bytes");
+            if bytes.is_null() || bytes.is_undefined() { continue }
+            let bytes = Uint8Array::new(&bytes).to_vec();
+            if vfs::read(&p).ok().as_deref() == Some(&bytes[..]) { continue }
+            if let Some(d) = p.parent() { let _ = vfs::create_dir_all(d); }
+            vfs::seed(&p, bytes);
+        }
+    });
+    true
+}
+
+/// What the editor wrote since the last look, to Firestore.
+fn send_edits(sync: &JsValue) {
+    fn under(d: &Path, out: &mut Vec<PathBuf>) { for e in vfs::read_dir(d).into_iter().flatten().flatten() { let p = e.path(); if p.fs_is_dir() { under(&p, out) } out.push(p) } }
+    let mut journal: Vec<PathBuf> = vfs::take_journal().into_iter().filter(|p| p.as_path() != Path::new("/")).collect();
+    let mut inner = Vec::new();
+    for d in journal.iter().filter(|p| p.fs_is_dir()) { under(d, &mut inner) }
+    journal.extend(inner);
+    journal.sort(); journal.dedup();
+    let out = Array::new();
+    for p in journal {
+        let Some(rel) = rel_of(&p) else { continue };
+        let o = Object::new();
+        set(&o, "path", &rel.into());
+        if p.fs_is_dir() { set(&o, "dir", &true.into()); }
+        else if let Ok(b) = vfs::read(&p) { set(&o, "bytes", &Uint8Array::from(&b[..])); }
+        else if !p.fs_exists() { set(&o, "bytes", &JsValue::NULL); }
+        else { continue }
+        out.push(&o);
+    }
+    if out.length() == 0 { return }
+    if let Ok(push) = get(sync, "push").dyn_into::<Function>() { let _ = push.call1(sync, &out); }
+}
+
+pub fn tick(cx: &mut App) {
+    let Some(window) = web_sys::window() else { return };
+    let Some(handle) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return };
+    let open = get(&window, "LOWAY_OPEN").as_string().filter(|s| !s.is_empty());
+    if open.is_some() { set(&window, "LOWAY_OPEN", &JsValue::NULL); }
+
+    // the library shared with the team, once the first answer from Firestore is in
+    let sync = get(&window, "LOWAY_SYNC");
+    let mut arrived = false;
+    if sync.is_object() {
+        arrived = take_inbox(&sync);
+        if get(&sync, "ready").is_truthy() {
+            if !JOURNALING.with(|j| j.replace(true)) { vfs::journal(true); }
+            else { send_edits(&sync); }
+        }
+    }
+
+    let _ = handle.update(cx, |w: &mut Workspace, win, cx| {
+        for top in TO_OPEN.with(|o| std::mem::take(&mut *o.borrow_mut())) { w.add_top_quietly(&Path::new("/").join(top), win, cx); }
+        if let Some(id) = open { if w.entries.iter().any(|e| e.id == id) { w.try_open(&id, win, cx); } }
+        let (id, title) = match (w.view, w.current.as_ref()) {
+            (View::Doc, Some(id)) => (id.clone(), w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default()),
+            _ => (String::new(), String::new()),
+        };
+        let has = !id.is_empty();
+        let o = Object::new();
+        set(&o, "id", &id.into());
+        set(&o, "title", &title.into());
+        // where in the page the caret is: the block's place and its first words
+        if let Some((unit, text)) = w.editor.as_ref().filter(|_| has).and_then(|e| e.read(cx).caret_snippet()) {
+            set(&o, "block", &unit.into());
+            set(&o, "snippet", &text.into());
+        }
+        set(&window, "LOWAY_NOW", &o);
+        if arrived { cx.notify(); }
+    });
+}

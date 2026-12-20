@@ -34,7 +34,7 @@ pub const BATCH_BYTES: u64 = 200 * 1024 * 1024;
 #[cfg(not(target_family = "wasm"))]
 const KEYCHAIN_SERVICE: &str = "md.quiet.cloud";
 /// A folder still end-to-end encrypted, on a device without the account's keys: the recovery code opens it, and it is made plaintext.
-pub const LOCKED: &str = "this folder was encrypted by an older Quiet: update Quiet on the other devices, or enter the recovery code, to keep syncing it";
+pub const LOCKED: &str = "this folder was encrypted by an older Waydocs: update Waydocs on the other devices, or enter the recovery code, to keep syncing it";
 /// How long this device keeps the account's old keys once none of its folders is encrypted (the user, 2026-12-18): 35 days.
 pub const KEYS_KEPT_FOR: u64 = 35 * 24 * 3600 * 1000;
 /// Writes a secret file only this user can read, from the start (not chmod after the rename).
@@ -933,8 +933,8 @@ pub fn connect(http: Arc<dyn Http + Send + Sync>, c: &Connection, platform: &str
 /// [`connect`] in `home` (for `c.base`), without choosing it.
 pub fn connect_in(home: &Home, http: Arc<dyn Http + Send + Sync>, c: &Connection, platform: &str) -> Result<User> {
     let api = Api { http: http.clone(), base: c.base.clone(), token: None, app: app_header(platform) };
-    let st = api.status().map_err(|e| match e { Error::Offline(m) => Error::Offline(m), _ => Error::Other(format!("{} isn't a Quiet sync server", c.base)) })?;
-    if !st.self_hosted() { return Err(Error::Other(format!("{} is Quiet's own service: sign in instead", c.base))) }
+    let st = api.status().map_err(|e| match e { Error::Offline(m) => Error::Offline(m), _ => Error::Other(format!("{} isn't a Waydocs sync server", c.base)) })?;
+    if !st.self_hosted() { return Err(Error::Other(format!("{} is Waydocs's own service: sign in instead", c.base))) }
     let device = home.device()?;
     // A server deployed a moment ago may still be setting up its database: a failure that isn't the key is tried again.
     let mut tries = 0;

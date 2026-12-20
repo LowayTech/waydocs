@@ -34,7 +34,7 @@ const NAMES: &[&str] = &["ls", "find", "outline", "read", "blocks", "links", "pa
     "info", "props", "convert", "export", "replace-text", "tidy-spacing", "table duplicate", "table move", "board set", "board duplicate", "board front", "board back",
     "board forward", "board backward", "board group", "board ungroup", "board align", "board distribute", "board flip", "board lock", "board unlock", "batch", "templates", "template save", "window", "render"];
 
-const NOTICE: &str = "quiet counts how often its commands run (which ones and how many, under a random id; never your notes or arguments) and sends those counts once a day to telemetry.quiet.md. Turn it off with `quiet telemetry off` or in Quiet's Settings › General › Anonymous usage statistics; `quiet telemetry status` shows what is sent.";
+const NOTICE: &str = "quiet counts how often its commands run (which ones and how many, under a random id; never your notes or arguments) and sends those counts once a day to telemetry.quiet.md. Turn it off with `quiet telemetry off` or in Waydocs's Settings › General › Anonymous usage statistics; `quiet telemetry status` shows what is sent.";
 
 fn file() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("QUIET_TELEMETRY_FILE") { return Some(PathBuf::from(p)); }
@@ -57,8 +57,8 @@ fn blocked() -> Option<&'static str> {
     let prefs = [fdl_core::api::library::store::Store::settings_dir(), fdl_core::api::library::store::Store::legacy_dir().join(".quiet")].map(|d| d.join("preferences.json"));
     if let Some(p) = prefs.iter().find_map(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
         match p.get("usage_stats").and_then(Value::as_bool) {
-            Some(false) => return Some("匿名使用统计 (Anonymous usage statistics) is off in Quiet's settings"),
-            None if p.get("auto_update").and_then(Value::as_bool) == Some(false) => return Some("自动检查更新 (Check for updates automatically) is off in Quiet"),
+            Some(false) => return Some("匿名使用统计 (Anonymous usage statistics) is off in Waydocs's settings"),
+            None if p.get("auto_update").and_then(Value::as_bool) == Some(false) => return Some("自动检查更新 (Check for updates automatically) is off in Waydocs"),
             _ => {}
         }
     }
@@ -205,9 +205,9 @@ fn newest() -> Option<(String, bool)> {
 fn says(version: &str, downloaded: bool) -> String {
     let me = env!("CARGO_PKG_VERSION");
     match (crate::library::app_language() == "zh", downloaded) {
-        (true, true) => format!("Quiet {version} 已经下载好，重启 Quiet 完成更新（quiet 命令随之更新）。"),
+        (true, true) => format!("Waydocs {version} 已经下载好，重启 Waydocs 完成更新（quiet 命令随之更新）。"),
         (true, false) => format!("quiet 有新版本 {version}（当前 {me}），到 https://quiet.md 下载。"),
-        (false, true) => format!("Quiet {version} is downloaded: restart Quiet to finish updating (quiet updates with it)."),
+        (false, true) => format!("Waydocs {version} is downloaded: restart Waydocs to finish updating (quiet updates with it)."),
         (false, false) => format!("quiet {version} is out (you have {me}): get it at https://quiet.md"),
     }
 }

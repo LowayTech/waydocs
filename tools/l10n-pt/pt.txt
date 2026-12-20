@@ -1,0 +1,1324 @@
+0|Sobre o Waydocs
+1|Verificar atualizações…
+2|Configurações…
+3|Serviços
+4|Ocultar o Waydocs
+5|Ocultar outros
+6|Mostrar tudo
+7|Sair do Waydocs
+8|Arquivo
+9|Novo documento
+10|Nova janela de nota
+11|Abrir arquivo Markdown…
+12|Adicionar pasta…
+13|Importar como documento…
+14|Importar pasta…
+15|Importar de outro app…
+16|Nova aba
+17|Reabrir aba fechada
+18|Fechar aba
+19|Fechar janela
+20|Editar
+21|Desfazer
+22|Refazer
+23|Recortar
+24|Copiar
+25|Copiar como Markdown
+26|Colar
+27|Selecionar tudo
+28|Adicionar espaços entre chinês e inglês
+29|Formatar JSON
+30|Compactar JSON
+31|Inserir
+32|Link
+33|Tabela
+34|Divisor
+35|Lembrete
+36|Formatar
+37|Negrito
+38|Itálico
+39|Sublinhado
+40|Tachado
+41|Código em linha
+42|Transformar em
+43|Texto
+44|Título 1
+45|Título 2
+46|Título 3
+47|Lista com marcadores
+48|Lista numerada
+49|Tarefa
+50|Citação
+51|Blocos de código
+52|Alinhar
+53|Alinhar à esquerda
+54|Centralizar
+55|Alinhar à direita
+56|Aumentar zoom
+57|Diminuir zoom
+58|Tamanho real
+59|Alternar modo escuro
+60|Mostrar na barra lateral
+61|Janela
+62|Minimizar
+63|Zoom
+64|Mostrar aba anterior
+65|Mostrar próxima aba
+66|Dividir à direita
+67|Dividir abaixo
+68|Entrar / sair da tela cheia
+70|A biblioteca ainda está carregando; tente de novo em instantes
+71|Baixando do iCloud…
+72|Este documento ainda está sendo baixado do iCloud
+73|Falha ao baixar do iCloud
+74|Abrindo…
+75|Abrindo
+76|Falha ao abrir o documento
+77|Excluir
+78|Fixado na pasta
+79|Desafixado da pasta
+80|Falha ao mover para pastas reais
+81| (cópia recuperada)
+82|Quadro
+83|Banco de dados
+84|Mostrar barra lateral
+85|Abrir no navegador
+86|Voltar à visualização
+87|Ver código-fonte
+88|Novo
+89|Mais
+90|Todos
+91|Imagens
+92|Arquivos
+93|Sem uso
+94|Imagens e arquivos
+95|Lendo…
+96|Verificando o que não é usado…
+97|A verificação não terminou: algo na pasta não pode ser lido (não baixado do iCloud, por exemplo). Todos os arquivos permanecem como estavam.
+98|Tudo aqui está em uso
+99|Nenhuma imagem ainda. As imagens coladas, soltas ou inseridas nos documentos aparecem aqui.
+100|Nenhum arquivo anexado ainda
+101|Nenhuma imagem ou arquivo ainda. O que você colar, soltar ou inserir nos documentos aparece aqui.
+102|Os arquivos ficam no .assets desta pasta, ou em um “nome.assets” ao lado do documento, e viajam com ele.
+103|Usado pelo histórico, Lixeira…
+104|Nenhum documento o menciona
+105|Sua biblioteca agora usa pastas reais
+106|Ver o changelog completo
+107|Abrir
+108|Resolvido
+109|Todos os comentários
+110|Nenhum comentário aberto
+111|Nenhum comentário resolvido
+112|Nenhum comentário ainda
+113|Comentários na página
+114|Texto excluído
+115|Caminho relativo copiado
+116|Caminho copiado
+117|Copiar caminho
+118|Copiar caminho relativo
+119|Informações do documento
+120|Local
+121|Aberto por conta própria: editado onde está, as alterações voltam direto para este arquivo
+122|ícone e capa do documento
+123|cores de texto e de fundo
+124|quebras de linha dentro de um parágrafo
+125|alinhamento
+126|recuo
+127|numeração de títulos
+128|títulos abaixo do nível 6
+129|nomes e quebra de linha dos blocos de código
+130|destaques
+131|colunas
+132|células mescladas, cores de células e layout dentro das células da tabela
+133|tamanhos e recortes de imagens
+134|cartões de arquivo e vídeo
+135|visualização em cartão e altura de páginas incorporadas
+136|menções, lembretes de data e botões
+137|tabelas de dados
+138|contagens regressivas
+139|listas de subpáginas
+140|conteúdo que o Waydocs não reconhece (favoritos, planilhas …)
+141|o YAML front matter no topo do arquivo
+142|Impressão e exportação em PDF exigem macOS ou Windows
+143|Documento
+144|Pasta
+145|Novo a partir de modelo
+146|Importar
+147|Nova aba
+148|Buscar documentos
+149|Exibir
+150|Concluído
+151|Ver de novo
+152|Nova pasta
+153|Recolher tudo
+154|Abrir em nova aba
+155|Abrir ao lado
+156|Comentários
+157|Histórico de versões
+158|Renomear
+159|Renomeia a pasta no disco
+160|Esta pasta mantém o nome
+161|Remover da barra lateral
+162|Nenhuma pasta aberta ainda. Suas notas são os arquivos de uma pasta.
+163|Exportar como .zip…
+164|Exportando .zip…
+165|Sem serifa chinesa
+166|Serifa chinesa
+167|Kai e manuscrita
+168|Arredondada
+169|Monoespaçada
+170|Serifada
+171|Sem serifa
+172|Outra
+173|Hoje
+174|Ontem
+175|Mais antigo
+176|Mesmo tamanho
+177|Você
+178|a linha de comando
+179|Sincronização
+180|Outro app
+182|Imagem indisponível
+183|Abrir onde está (recomendado)
+184|Compartilhado com o Obsidian
+185|Importar uma cópia
+186|Encontrado neste computador
+187|Importar de outro app
+188|SiYuan
+189|Outra pasta Markdown
+190|Escolha a pasta do vault
+191|Escolha um workspace, uma pasta de caderno ou um .sy.zip
+192|Escolha a pasta dos seus arquivos Markdown
+193|Escolher uma pasta
+194|iCloud Drive
+195|Documentos
+196|Área de trabalho
+197|Downloads
+198|Baixando da nuvem…
+199|Quase pronto…
+200|Carregando a biblioteca
+201|Abrir
+202|Abrir em Arquivos
+203|Mostrar no Finder
+204|Mostrar no Explorador de Arquivos
+205|Mostrar no gerenciador de arquivos
+206|Adicionar à barra lateral
+207|Nova pasta…
+208|Importar uma cópia da pasta…
+209|Desbloquear
+210|Bloquear
+211|Bloqueado com sua pasta
+212|Desbloqueie para editar, renomear, mover ou excluir
+213|A pasta está bloqueada. Desbloqueie a pasta para alterá-lo
+214|Desbloquear pasta
+215|Bloqueado
+216|Bloqueado — clique para desbloquear
+217|O diagrama está vazio
+218|O diagrama tem texto demais
+219|O diagrama não tem tamanho
+220|Este tipo de diagrama ainda não é suportado
+221|Não é um diagrama Mermaid
+222|Falta }
+223|Falta end
+224|Esta linha está incompleta
+225|A branch remota tem commits que não foram enviados daqui. Use outra branch ou sobrescreva-a.
+226|O histórico desta pasta não corresponde mais ao que foi espelhado. Use outra branch ou sobrescreva a branch remota e recomece.
+227|O repositório recusou o token. Verifique se ele não expirou e se pode escrever neste repositório.
+228|Repositório não encontrado: o endereço está errado ou o token não o enxerga.
+229|Enviar agora
+230|Tentar de novo
+231|Sobrescrever branch remota
+232|Atalhos
+233|Abrir em aba em segundo plano
+234|⌘ + clique / clique com o botão do meio
+235|Abrir resultado da busca em nova aba
+236|Modo Vim
+237|Ir
+238|Voltar
+239|Avançar
+240|Pasta superior
+241|Ordem manual
+242|Não foi possível saber se esta versão abre sua biblioteca
+243|Esta versão não consegue abrir sua biblioteca atual
+244|Seus documentos, pastas e configurações permanecem.
+245|Atual
+246|Versão anterior
+247|Todas as versões
+248|Versões mais antigas
+249|Geral
+250|Aparência
+251|Rede e privacidade
+252|Agente
+253|Changelog
+254|Sobre
+255|Padrão do tema
+256|Sistema
+257|Fonte do sistema
+258|Favoritas
+259|Usadas recentemente
+260|Pressione as teclas…
+261|Não definido
+262|O Waydocs é um
+263|app de notas local e tranquilo
+265|suas notas são arquivos.
+266|Digite
+267| para inserir,
+268|veja
+269|Noções básicas de escrita
+271|Uma boa fonte de leitura mantém textos longos confortáveis: espaçamento uniforme, pontuação reta, traços nítidos em tamanhos pequenos. O texto do corpo usa a fonte do documento e os títulos a seguem; os blocos de código mantêm a fonte monoespaçada do tema. Escreva por um tempo e você verá que uma página tranquila é o melhor lugar para pensar.
+272|Fonte do documento
+273|os blocos de código mantêm a fonte monoespaçada do tema
+274|As notas são salvas como arquivos Markdown (.md) e DocxXML; a sincronização fica por conta do iCloud, Git ou Syncthing. O texto misto mantém a própria pontuação — “aspas”, (parênteses), Walden (1854) — e os números 0123456789 se alinham.
+275|Walden
+276|Todos os guias são escritos no Waydocs. Edite à vontade.
+277|Experimente enquanto lê; fixa mais rápido.
+278|Teclas
+279|Faz
+280|Buscar documentos
+281|fazer backup dos seus documentos
+282|Primeiros passos
+283|Cinco minutos
+284|Abrir este guia
+285|Pressione ⌘ N para um novo documento
+286|Três jeitos de escrever
+287|Menu de barra: digite / para inserir qualquer bloco
+288|Markdown: # e um espaço criam um título
+289|Leia antes as Noções básicas de escrita
+290|Depois os Blocos de conteúdo
+291|Escritas mistas
+292|Atalhos para conhecer
+293|Editado
+294|Personalizado
+295|Abrir links
+296|Novo rápido (⌘N)
+297|Busca na web
+298|As notas rápidas vão para
+299|Nenhuma pasta aberta ainda
+300|A pasta não está mais onde estava
+301|Mover entre pastas ainda não é suportado
+302|Comece com Ctrl ou Alt
+303|Comece com ⌘, ⌃ ou ⌥
+304|Nota rápida de qualquer lugar
+305|Abrir o último documento usado
+306|Mostrar / ocultar o Waydocs
+307|Remover
+308|Use até quatro toques de tecla, ou um para um atalho global
+309|Mude primeiro o atalho global de nota rápida
+310|Mude primeiro o atalho para abrir o último documento
+311|Mude primeiro o atalho para mostrar e ocultar o Waydocs
+312|Atributos do SiYuan
+313|Bloco
+314|Propriedades
+315|Valor
+316|Incorporação do SiYuan (os resultados da consulta não foram importados):
+317| (fim)
+318| (links)
+319|Teclas do teclado (kbd) → código em linha
+320|Sobrescrito, subscrito → texto simples
+321|Memos em linha → nota cinza após o texto
+322|Referências de anotação de PDF → texto simples
+323|Abas → nome da aba em negrito com o conteúdo recuado
+324|Mapas mentais → lista com marcadores
+325|Blocos HTML → blocos de código HTML
+326|iframes → links
+327|Widgets → links
+328|Vídeo e áudio sem o arquivo → links
+329|Colunas dentro de colunas → uma após a outra
+330|Bancos de dados sem os dados → ID do banco
+331|Notas de rodapé → texto [^n]
+332|HTML em linha → texto
+333|Emoji personalizado → texto
+334|Campos de modelo → o texto que mostravam na importação
+335|Campos de local → texto
+336|Datas com fim → a data e um campo “(fim)” depois dela
+337|Links da web em campos de recurso → um campo “(links)” depois dela
+338|Linhas ligadas a um bloco que não é documento → só o texto
+339|Relações com um banco não importado → texto
+340|Rollups por essa relação → texto
+341|Grupos de filtro com e/ou misturados → só o grupo externo
+342|Agrupar por intervalo ou data → por valor
+343|Cores condicionais → não mantidas
+344|Visualizações em galeria → visualizações em grade com linhas altas
+345|Visualizações em lista → visualizações em grade
+346|Visualizações Kanban não agrupadas por uma seleção única → visualizações em grade
+347|Visualizações de calendário sem campo de data → visualizações em grade
+348|Conteúdo na forma mais próxima
+349|O Waydocs não tem forma para estes, então usam a mais próxima; o texto está todo lá.
+351|Referências de bloco agora ligadas a um título ou documento
+352|Estas referenciavam um bloco de um documento. O Waydocs só liga a documentos e títulos, então apontam para o título mais próximo acima do bloco, ou para o documento se não houver, e mantêm o texto; as do mesmo documento sem título para ligar ficam como texto.
+353|Referências sem destino
+354|O bloco referenciado não estava no que foi importado; o texto permanece.
+355|Bancos de dados agora tabelas de dados
+356|Cada banco de dados agora é um arquivo de tabela de dados na pasta do seu caderno, incorporado onde estava com a tabela e a visualização. Campos, opções, relações, rollups e os filtros, ordenações e grupos de cada visualização vieram junto.
+357|As tabelas de dados não têm equivalente para estes, então usam o mais próximo:
+358|Bancos de dados viraram tabelas estáticas
+359|Estes bancos de dados não puderam virar arquivos de tabela de dados, então cada um é uma tabela comum onde estava, mostrando o que a visualização mostrava na importação; não é mais atualizada.
+360|Incorporações
+361|Imagens e arquivos não encontrados
+362|Documentos não importados
+363|Flashcards
+364|Relatório de importação do SiYuan
+365|Modelos
+366|Abrir pasta de modelos
+367|Nenhum modelo ainda
+368|Salvar como modelo
+369|Salvo como modelo: encontre em Novo › A partir de modelo
+370|o visual escuro é derivado das cores claras; um tema não pode definir o seu
+371|não usado pela base do feishu
+372|cópia
+373|Importar arquivos Markdown…
+374|Copia para dentro; o original fica onde está
+375|Importar DocxXML…
+376|Novo banco de dados a partir de CSV…
+377|O Waydocs continua em execução
+378|Você o encontra na bandeja do sistema.
+379|Abrir o Waydocs
+380|Reiniciar para atualizar
+381|Modo máquina de escrever ativado
+382|Modo máquina de escrever desativado
+383|Foco no parágrafo ativado
+384|Foco no parágrafo desativado
+385|Falha ao salvar a configuração
+386|Restaurar
+387|Maximizar
+388|Desligado
+389|agora mesmo
+390|Anteontem
+391|Armazenamento interno › Documentos › Waydocs
+392|Arquivos › Waydocs
+393|Este tipo de link não pode ser aberto diretamente
+394|Não foi possível carregar o Mermaid
+395|Depois, as imagens e anexos que nada mais usa são listados para você remover.
+396|Vazio
+397|Parar de guardar versões neste dispositivo?
+398|Parar de guardar versões neste computador?
+399|A partir de agora, este dispositivo não guardará versões anteriores dos seus documentos. As versões já guardadas permanecem e você pode limpá-las aqui. A sincronização na nuvem mantém seu próprio histórico como antes.
+400|A partir de agora, este computador não guardará versões anteriores dos seus documentos. As versões já guardadas permanecem e você pode limpá-las aqui. A sincronização na nuvem mantém seu próprio histórico como antes.
+401|Parar de guardar
+402|Limpar as versões deste dispositivo?
+403|Limpar as versões deste computador?
+404|Seus documentos e o histórico da nuvem permanecem.
+405|Limpar
+406|Seus documentos, pastas e configurações permanecem. Recursos adicionados depois não estarão lá, mas o que você criou com eles permanece.
+407|As atualizações automáticas foram desativadas para não atualizar de volta. Para atualizar de novo, ative-as em Configurações › Sobre.
+408|Reverter e reiniciar
+409|Restaurar esta versão?
+410|Os arquivos alterados voltam ao que eram. Os arquivos criados depois permanecem. A restauração fica como uma nova alteração que você pode desfazer.
+411|Restaurar esta versão
+412|A biblioteca está no iCloud Drive.
+413|Você voltou ao layout antigo antes.
+414|Mover a biblioteca para pastas reais?
+415|Mover
+416|Ela sai da lista; nada é excluído, e seus arquivos ficam no app Arquivos em No meu iPhone › Waydocs.
+417|Ela só sai da barra lateral; nada na pasta é excluído. Abra a pasta de novo depois e seus fixados, histórico e Lixeira continuam lá.
+418|A pasta é removida da nuvem e deixa de sincronizar em todos os seus dispositivos; a cópia neste navegador também sai, e os arquivos já nos outros dispositivos permanecem. Você pode restaurá-la em Configurações › Sincronização por 30 dias.
+419|Remover da nuvem
+420|A pasta é removida da nuvem e deixa de sincronizar em todos os seus dispositivos; a cópia neste dispositivo também sai, e os arquivos já nos outros dispositivos permanecem. Você pode restaurá-la em Configurações › Sincronização por 30 dias.
+421|A pasta é removida da nuvem e seus outros computadores deixam de receber as alterações; os arquivos deste computador permanecem. Você pode restaurá-la em Configurações › Sincronização por 30 dias.
+422|Você foi desconectado
+423|Entrar de novo
+424|Excluir sua conta?
+425|Excluir conta
+426|Trocar a chave do servidor?
+427|O link de conexão antigo deixa de funcionar na hora; os dispositivos já conectados continuam conectados. O novo link é mostrado uma única vez.
+428|Trocar chave
+429|Converter para Markdown?
+430|Converter para um documento do Waydocs?
+431|Converter
+432|Uma cópia vai para a biblioteca; o arquivo original fica como está.
+433|O Waydocs mostra só seus arquivos Markdown e documentos do Waydocs, e ignora dependências, saída de build e o que o .gitignore deixa de fora. Adicionar cria uma pasta .quiet oculta dentro.
+434|Adicionar
+435|A pasta está na nuvem; todo dispositivo conectado a esta conta a sincroniza.
+436|A pasta é mantida só neste navegador.
+437|Não foi possível criar sua biblioteca
+438|Sem permissão para escrever ali. Você pode guardar sua biblioteca em outro lugar.
+439|Você pode guardar sua biblioteca em outro lugar.
+440|Escolher outro local…
+441|Isto é um programa, script ou instalador: abri-lo o executa neste computador. Abra só arquivos de uma fonte confiável.
+442|Executar
+443|Abrir o link em outro app?
+444|Depois
+445|Baixar estes arquivos
+446|Salvar como cópia
+447|Recarregar
+448|Sair do modo foco
+449|Falha ao abrir o arquivo
+450|Documento não encontrado: pode ter sido movido ou excluído, ou a pasta não está na barra lateral
+451|Documento aberto, mas o comentário não foi encontrado: pode ter sido excluído
+452|Documento aberto, mas o objeto vinculado não foi encontrado: pode ter sido excluído
+453|Documento aberto, mas o bloco não foi encontrado: o documento pode ter mudado
+454|Pasta não encontrada: não está na barra lateral
+455|Pasta não encontrada: pode ter sido movida ou excluída
+456|O arquivo foi movido ou excluído
+457|Arquivos HTML são somente leitura
+458|Desbloqueado
+459|Use uma letra, número ou Espaço para o atalho global
+460|Este atalho é usado pelo macOS ou por outro app
+461|Atalhos globais ainda não são suportados nesta plataforma
+462|Buscar atalhos
+463|Lixeira
+464|Voltar
+465|Configurações
+466|Ocultar barra lateral
+467|Não encontrado
+468|Desafixar
+469|Fechar outras abas
+470|Fechar abas à direita
+471|Fixar
+472|Abrir em nova janela
+473|Alterado em outro lugar, recarregado
+474|Alteração desfeita
+475|Versão restaurada
+476|Falha ao restaurar
+477|A versão atual permanece como estava
+478|Duplicar
+479|Feche antes as outras janelas que editam este documento, depois converta
+480|Convertido para Markdown
+481|Convertido para um documento do Waydocs
+482|Novo quadro
+483|Novo banco de dados
+484|Pasta sem título
+485|Refeito:
+486|Desfeito:
+487|Feche antes as outras janelas que editam estes documentos
+488|Este arquivo não está mais aqui
+489|Editado de novo depois; não foi possível desfazer isoladamente
+490|Os arquivos já estão como antes
+491|Alteração desfeita
+492|Os arquivos já estão como estavam então
+493|Exportar aqui
+494|Esta pasta está vazia
+495|Esta pasta não está na biblioteca: não é possível adicionar, renomear ou excluir páginas aqui
+496|Iniciar ordem manual
+497|A pasta se ordena sozinha. Escolha Seguir global no menu Ordenar dessa pasta para arrastá-las
+498|Escolha Ordem manual no menu Exibir de uma pasta para arrastá-las
+499|As páginas são ordenadas automaticamente
+500|Importando…
+501|Escolha uma pasta com arquivos Markdown ou XML
+502|Os originais permanecem como estavam
+503|Escolha um workspace do SiYuan, pasta de caderno ou arquivo .sy.zip
+504|Importar do SiYuan
+505|Importação interrompida
+506|Guia do Waydocs
+507|Importar o guia
+508|Seus guias e documentos existentes permanecem como estavam
+509|Não foi possível importar o guia
+510|Importar pasta
+511|A pasta original permanece como estava
+512|Mover arrastando
+513|Duplicar seleção
+514|Arquivos e pastas Markdown e DocxXML podem ser importados
+515|Adicionar uma pasta
+516|Edições para revisar
+517|Criar biblioteca aqui
+518|Nome da pasta
+519|Adicione Documentos, Área de trabalho e outras pastas uma de cada vez
+520|Adicione a pasta onde estão suas notas
+521|Falha ao adicionar a pasta
+522|Esta pasta ainda tem alterações para sincronizar; remova-a quando estiverem enviadas
+523|Digite um nome de pasta
+524|Renomear exige permissão de escrita nesta pasta
+525|O nome desta pasta é fixo
+526|Remover da nuvem…
+527|Parar de sincronizar (os arquivos ficam neste computador)
+528|Sincronizar com a nuvem
+529|Crie uma pasta para começar a escrever.
+530|Suas pastas sincronizam com este dispositivo sozinhas e aparecem aqui quando chegarem.
+531|Meus documentos
+532|As páginas cuja pasta sumiu ficam em Meus documentos
+533|Restaurar
+534|Versões deste dispositivo limpas
+535|Versões deste computador limpas
+536|Falha ao ler a biblioteca
+537|Nova subpágina
+538|Escolha um local fora das pastas selecionadas
+539|Mover
+540|Mover para o fim
+541|Mover para o topo
+542|Buscar texto no canvas...
+543|resultados
+544|Nenhum resultado...
+545|Moldura
+546|Textos
+547|Não foi possível baixar a fonte manuscrita; usando a fonte do sistema
+548|Buscar na biblioteca
+549|Suporte para adicionar imagens à biblioteca em breve!
+550|Elementos IFrame não podem ser adicionados à biblioteca.
+551|Elementos incorporáveis não podem ser adicionados à biblioteca.
+552|Não foi possível adicionar o item à biblioteca
+553|Adicionado à biblioteca
+554|Não foi possível remover o item da biblioteca
+555|Não foi possível carregar a biblioteca
+556|Não foi possível salvar a biblioteca. Salve-a em um arquivo local para não perder alterações.
+557|Carregar
+558|Buscar no canvas
+559|Biblioteca
+560|Exportar
+561|Redefinir biblioteca
+562|Resultados da biblioteca
+563|esc para limpar
+564|Nenhum item encontrado...
+565|Limpar busca
+566|Biblioteca pessoal
+567|Nenhum item adicionado ainda...
+568|Selecione um item no canvas para adicioná-lo aqui.
+569|Biblioteca Excalidraw
+570|Remover itens selecionados da biblioteca
+571|Isto vai limpar sua biblioteca. Tem certeza?
+572|Cancelar
+573|OK
+574|O objeto vinculado não foi encontrado no canvas.
+575|Digite ou cole seu link aqui
+576|Incorporar este URL não é permitido no momento.
+577|O link incorporado não corresponde ao formato esperado. Tente colar a string de “embed” fornecida pelo site de origem
+578|Nenhum link definido
+579|Link para objeto
+580|Ir para o elemento de destino
+581|Este quadro não está na biblioteca, então não tem link
+582|Link copiado para a área de transferência
+583|Clique numa forma no canvas ou cole um link.
+584|Bloqueado. Desbloqueie para editar
+585|Estilos copiados.
+586|A fonte manuscrita CJK ainda não foi baixada, então foi usada a fonte do sistema.
+587|Seleção copiada como SVG (modo claro)
+588|Canvas copiado como SVG (modo claro)
+589|Não foi possível copiar para a área de transferência.
+590|Seleção copiada como PNG (modo claro)
+591|Canvas copiado como PNG (modo claro)
+592|Carregando Mermaid…
+593|Não foi possível inserir a imagem. Tente mais tarde...
+594|Gráfico de barras
+595|Gráfico de linhas
+596|Gráfico de radar
+597|Texto simples
+598|Colar gráficos
+599|Transparente
+600|Preto
+601|Branco
+602|Cinza
+603|Bronze
+604|Ciano
+605|Azul
+606|Violeta
+607|Uva
+608|Rosa
+609|Verde
+610|Verde-azulado
+611|Amarelo
+612|Laranja
+613|Vermelho
+614|Cores
+615|Redefinir para as escolhas padrão
+616|Mostrar seletor de cor do traço
+617|Mostrar seletor de cor de fundo
+618|O código hex deve ter 3, 4, 6 ou 8 caracteres
+619|Cor inválida
+620|Sem tons disponíveis para esta cor
+621|Escolher cor do canvas
+622|Cores personalizadas mais usadas
+623|Dica: arraste qualquer cor para suas escolhas para fixá-la
+624|Redefinir
+625|Tons
+626|Código hex
+627|Copiar como PNG
+628|Copiar como SVG
+629|Copiar como texto
+630|Adicionar link
+631|Editar link
+632|Editar link incorporável
+633|Modo zen
+634|Modo de visualização
+635|Propriedades do canvas e das formas
+636|Alternar grade
+637|Selecionar tudo
+638|Desbloquear tudo
+639|Ajustar aos objetos
+640|Conexão de seta
+641|Ajustar aos pontos médios
+642|Editar seta
+643|Editar linha
+644|Selecionar todos os elementos da moldura
+645|Remover todos os elementos da moldura
+646|Remover moldura
+647|Envolver seleção em moldura
+648|Recortar imagem
+649|Copiar estilos
+650|Colar estilos
+651|Agrupar seleção
+652|Ativar redimensionamento automático do texto
+653|Desvincular texto
+654|Vincular texto ao contêiner
+655|Envolver texto em um contêiner
+656|Desagrupar seleção
+657|Adicionar à biblioteca
+658|Enviar para trás
+659|Trazer para frente
+660|Enviar para o fundo
+661|Trazer para o topo
+662|Inverter na horizontal
+663|Inverter na vertical
+664|Copiar link do objeto
+665|Desbloquear
+666|Redefinir zoom
+667|Ajuda
+668|Sair do modo zen
+669|Voltar ao conteúdo
+670|Retângulo
+671|Losango
+672|Elipse
+673|Linha
+674|Seta reta
+675|Seta curva
+676|Seta em cotovelo
+677|Nome do arquivo
+678|Não foi possível exportar a imagem
+679|Seleção copiada como PNG (modo escuro)
+680|Canvas copiado como PNG (modo escuro)
+681|Gerando pré-visualização…
+682|Somente selecionados
+683|Fundo
+684|Modo escuro
+685|Incorporar cena
+686|Os dados da cena serão salvos no PNG/SVG exportado para que ela possa ser restaurada.\nAumenta o tamanho do arquivo exportado.
+687|Escala
+688|Copiar para a área de transferência
+689|Exportar imagem
+690|Não foi possível carregar o arquivo inválido
+691|Importar imagens não é suportado no momento.\n\nQueria importar uma cena? Esta imagem parece não conter dados de cena. Você ativou isso na exportação?
+692|Salvar em...
+693|Exportar imagem...
+694|Carregar de arquivo
+695|Carregar de um arquivo substituirá seu conteúdo atual. Você pode fazer backup do desenho antes usando uma das opções abaixo.
+696|clique
+697|Editar pontos da linha/seta
+698|Editar texto / adicionar rótulo
+699|Adicionar nova linha (editor de texto)
+700|Concluir edição (editor de texto)
+701|Linha curva
+702|clique duplo
+703|Concluir recorte da imagem
+704|Manter a ferramenta selecionada ativa após desenhar
+705|Impedir conexão de seta
+706|Alternar tipo de forma
+707|Ajustar zoom a todos os elementos
+708|Ajustar zoom à seleção
+709|Mover página para cima/baixo
+710|Mover página para a esquerda/direita
+711|Alternar tema claro/escuro
+712|Paleta de comandos
+713|Sair do quadro
+714|arrastar
+715|Criar um fluxograma a partir de um elemento genérico
+716|Navegar por um fluxograma
+717|Mover canvas
+718|Redefinir o canvas
+719|Colar como texto simples
+720|Adicionar elemento à seleção
+721|Seleção profunda
+722|Seleção profunda dentro da caixa e impedir arrastar
+723|Salvar em...
+724|Alinhar ao topo
+725|Alinhar à base
+726|Bloquear/desbloquear seleção
+727|Envolver ou desenvolver seleção
+728|Mostrar seletor de fonte
+729|Diminuir tamanho da fonte
+730|Aumentar tamanho da fonte
+731|ou
+732|Ferramentas
+733|Exibir
+734|Editor
+735|Atalhos de teclado
+736|Limpar canvas
+737|Isto vai limpar todo o canvas. Tem certeza?
+738|Segure {{shortcut}} para reverter os elementos marcados para exclusão
+739|Segure {{shortcut_1}} para desativar a conexão, ou {{shortcut_2}} para conectar num ponto fixo
+740|Clique no último ponto ou pressione {{shortcut_1}} ou {{shortcut_2}} para concluir
+741|Clique para iniciar vários pontos, arraste para uma linha única. Pressione {{shortcut}} de novo para mudar o tipo de seta.
+742|Clique para iniciar vários pontos, arraste para uma linha única
+743|Clique e arraste, solte quando terminar
+744|Dica: também dá para adicionar texto com clique duplo em qualquer lugar usando a ferramenta de seleção
+745|Clique para colocar uma nota, ou arraste para dimensionar
+746|Clique e arraste para criar uma incorporação de site
+747|Desenhe retângulos, círculos, losangos, linhas e setas
+748|Você pode restringir o ângulo segurando {{shortcut}}
+749|segure {{shortcut_1}} para redimensionar livremente, {{shortcut_2}} para redimensionar a partir do centro
+750|Você pode redimensionar livremente segurando {{shortcut_1}}, segure {{shortcut_2}} para redimensionar a partir do centro
+751|Você pode manter as proporções segurando {{shortcut_1}} ao redimensionar, segure {{shortcut_2}} para redimensionar a partir do centro
+752|Você pode restringir os ângulos segurando {{shortcut}} ao girar
+753|Clique duas vezes ou pressione {{shortcut}} para editar o texto
+754|Pressione {{shortcut_1}} ou {{shortcut_2}} para concluir a edição
+755|Clique fora da imagem ou pressione {{shortcut_1}} ou {{shortcut_2}} para concluir o recorte
+756|Clique duas vezes na imagem ou pressione {{shortcut}} para recortá-la
+757|Segure {{shortcut}} para seleção profunda e para impedir o arrasto
+758|Segure {{shortcut}} para desativar o ajuste
+759|Para mover o canvas, segure {{shortcut_1}} ou {{shortcut_2}} ao arrastar, ou use a ferramenta de mão
+760|Roda do mouse
+761|Clique duas vezes para alternar a ponta da seta
+762|Pressione {{shortcut_1}} para remover pontos, {{shortcut_2}} para duplicar, ou arraste para mover
+763|Selecione um ponto para editar (segure {{shortcut_1}} para selecionar vários), ou segure {{shortcut_2}} e clique para adicionar pontos
+764|Clique duas vezes ou pressione {{shortcut}} para editar pontos
+765|Segure {{shortcut_1}} e clique duas vezes ou pressione {{shortcut_2}} para editar pontos
+766|{{shortcut}} para adicionar texto
+767|{{shortcut}} para criar um fluxograma
+768|Abrir
+769|Preferências
+770|Modo claro
+771|Fundo do canvas
+772|Selecionar ao
+773|Quebrar
+774|Sobrepor
+775|Entrada
+776|Trackpad
+777|Mouse
+778|Travar ferramenta
+779|Dicas da barra de ferramentas
+780|Escreva aqui a definição do diagrama Mermaid...
+781|Mermaid para Excalidraw
+782|Fluxogramas são convertidos em elementos do quadro. Outros tipos são inseridos como imagem.
+783|Enter
+784|Espaço
+785|App
+786|Elementos
+787|Busque menus, comandos e descubra recursos escondidos
+788|Escolher
+789|Nenhum comando encontrado...
+790|Nenhum
+791|Seta
+792|Barra
+793|Círculo
+794|Círculo (contorno)
+795|Triângulo
+796|Triângulo (contorno)
+797|Losango (contorno)
+798|Cardinalidade (um)
+799|Cardinalidade (muitos)
+800|Cardinalidade (um ou muitos)
+801|Cardinalidade (exatamente um)
+802|Cardinalidade (zero ou um)
+803|Cardinalidade (zero ou muitos)
+804|Mais opções
+805|Cardinalidade
+806|Desenhado à mão
+807|Normal
+808|Código
+809|Busca rápida
+810|antigo
+811|Nesta cena
+812|Fontes disponíveis
+813|Nenhuma fonte encontrada
+814|Família da fonte
+815|Opacidade
+816|Cor do texto
+817|Traço
+818|Zigue-zague
+819|Hachura
+820|Preenchimento
+821|Hachura cruzada
+822|Sólido
+823|Espessura do traço
+824|Fina
+825|Negrito
+826|Extranegrito
+827|Estilo do traço
+828|Sólido
+829|Tracejado
+830|Pontilhado
+831|Pressão
+832|Constante
+833|Variável
+834|Irregularidade
+835|Arquiteto
+836|Artista
+837|Cartunista
+838|Reto
+839|Arredondado
+840|Quebrar polígono
+841|Bordas
+842|Tipo de seta
+843|Pequeno
+844|Médio
+845|Grande
+846|Muito grande
+847|Tamanho da fonte
+848|Alinhamento do texto
+849|Centro
+850|Centralizar na vertical
+851|Pontas da seta
+852|Camadas
+853|Centralizar na horizontal
+854|Distribuir na horizontal
+855|Distribuir na vertical
+856|Link e incorporação
+857|Ações
+858|Misto
+859|Nota adesiva
+860|Incorporação web
+861|Wireframe para código
+862|Texto
+863|Desenhar
+864|Geral
+865|Cena
+866|Formas
+867|Largura
+868|Altura
+869|Grade
+870|Passo da grade
+871|Propriedades da forma
+872|Dimensão sem recorte
+873|Recorte de imagem
+874|Grupo
+875|Seleção laço
+876|Mão (ferramenta de rolagem)
+877|Inserir imagem
+878|Borracha
+879|Ferramenta de moldura
+880|Desenhar em forma
+881|Ponteiro laser
+882|Balde de tinta
+883|Mais ferramentas
+884|Gerar
+885|Diagramas. Feitos. Simples.
+886|Escolha uma ferramenta e comece a desenhar!
+887|Esta região é complexa demais para preencher.
+888|Não foi possível encontrar uma região fechada para preencher aqui.
+889|O arquivo é grande demais. O tamanho máximo permitido é 4MB.
+890|Configurar página
+891|Modo máquina de escrever
+892|Foco no parágrafo
+893|Entrar no modo foco
+894|Marcar lugar
+895|Manter janela no topo
+896|Enviar todas as imagens locais
+897|Histórico de comentários
+898|Fixar
+899|Buscar
+900|Exportar Markdown
+901|Compartilhar…
+902|Digite um link válido
+903|Legenda da tabela
+904|Estrutura de tópicos
+905|Selecione antes algum texto ou bloco
+906|O que você estava comentando não existe mais
+907|Comentário excluído
+908|Resposta excluída
+909|O texto comentado foi excluído
+910|O comentário foi mantido, em Comentários no menu … da pasta.
+911|Comentários
+912|Ocultar comentários
+913|Mostrar comentários
+914|Enviar
+915|Próximo
+916|Anterior
+917|Copiar link
+918|Resolver e ocultar
+919|Copiar
+920|Responder
+921|Excluir comentário
+922|Link copiado
+923|Confirmar
+924|Re
+925|editado
+926|Os comentários resolvidos aparecem aqui
+927|Resolvido
+928|Reabrir
+929|Resolver
+930|outro app
+931|Minha versão
+932|Entendi
+933|Restaurar a minha
+934|Manter as duas
+935|Manter removido
+936|Manter a minha
+937|Manter a deste dispositivo
+938|Remover propriedades
+939|Sem sugestões de gramática
+940|Nenhuma sugestão encontrada
+941|Aprender ortografia
+942|Ignorar gramática
+943|Ignorar ortografia
+944|Clique para reproduzir no seu player de vídeo
+945|Falha ao reproduzir o áudio
+946|Bloco HTML
+947|Solte um arquivo HTML ou clique para enviar
+948|Falha no download
+949|Falha ao compartilhar
+950|Compartilhar
+951|Copiado
+952|Pré-visualização HTML indisponível
+953|Imagem da web não baixada.
+954|Carregar
+955|25% da página
+956|50% da página
+957|75% da página
+958|100% da página
+959|Link copiado
+960|Copiar caminho da imagem
+961|Títulos deste documento
+962|Arquivo local…
+963|Escolha um arquivo ou pasta
+964|Copiar link
+965|Título não encontrado
+966|Enviar imagem
+967|Nenhuma imagem local
+968|Verifique a URL do servidor de imagens local
+969|Enviando imagens…
+970|Imagens enviadas
+971|Lugar marcado
+972|Voltar à marca
+973|Limpar marca
+974|Desbloqueie para editar
+975|Vendo uma versão anterior
+976|Volte à versão atual para editar
+977|O modo de leitura está ativado
+978|Editar
+979|Mostrar na linha de informações
+980|Ocultar informações do documento
+981|Criado hoje
+982|Criado ontem
+983|Modificado hoje
+984|Modificado ontem
+985|Este lembrete foi excluído
+986|Mostrar diagrama
+987|Ocultar diagrama
+988|Desenhando o diagrama…
+989|Erro no diagrama:
+990|Ver maior
+991|Nenhum outro documento nesta pasta
+992|Todos os parágrafos já estão recuados
+993|Nenhum parágrafo para recuar neste documento
+994|O espaçamento já está certo
+995|Selecione JSON em texto simples no corpo do documento ou dentro de um bloco de código
+996|O JSON formatado teria recuo demais
+997|Salto rápido
+998|Digite para filtrar
+999|Pressione uma etiqueta para saltar
+1000|Tags
+1001|Mostrar / ocultar estrutura de tópicos
+1002|Mostrar / ocultar barra lateral
+1003|Mostrar atalhos
+1004|Início do documento
+1005|Próximo título
+1006|Título anterior
+1007|Dentro · i
+1008|Ao redor · a
+1009|Palavra
+1010|Aspas
+1011|Colchetes
+1012|Ir até um caractere
+1013|caractere
+1014|Repetir a última busca
+1015|Substituir o caractere
+1016|Excluir · d
+1017|Alterar · c
+1018|Copiar · y
+1019|Recuar · >
+1020|Desrecuar · <
+1021|Linha inteira
+1022|Objeto de texto
+1023|Palavra
+1024|Início / fim da linha
+1025|Início / fim do documento
+1026|Alvo do salto
+1027|Modo Vim ativado
+1028|Modo Vim desativado
+1029|Mover para
+1030|Estes arquivos não podem ser importados
+1031|Arquivos e pastas Markdown e DocxXML são suportados
+1032|Os originais não são alterados
+1033|Nenhuma imagem nesta pasta
+1034|Mosaico mostra só imagens
+1035|Seguir global
+1036|Pastas primeiro
+1037|Só esta pasta
+1038|Igual à pasta acima
+1039|Grade
+1040|Lista
+1041|Mosaico
+1042|Colunas
+1043|Ordenar por
+1044|Linha de comando · Mac mini
+1045|Mostrar alterações
+1046|Voltar ao agora
+1047|Nenhuma versão ainda
+1048|Uma versão é guardada a cada 5 minutos enquanto você edita. Quantas são guardadas fica em Configurações › Edição.
+1049|Nada com nome ainda
+1050|Passe o mouse sobre uma versão e clique no lápis para dar um nome.
+1051|Desfazer esta rodada
+1052|Desfazer esta alteração
+1053|Salvar uma versão
+1054|As edições posteriores a estes blocos serão descartadas; elas continuam no histórico
+1055|Desfazer mesmo assim
+1056|Versão salva
+1057|Igual à versão mais recente
+1058|Dar nome a esta versão
+1059|Não foi possível renomear
+1060|Esta versão não pode ser aberta
+1061|Esta página já está como antes
+1062|Esta página foi criada então; desfazer a excluiria — exclua pelo menu da página
+1063|Exportar como repositório Git
+1064|Tamanho
+1065|Espaçamento
+1066|Imagens em subpastas
+1067|Restaurar
+1068|Diferenciar maiúsculas
+1069|Palavra inteira
+1070|Só títulos
+1071|Vistos recentemente
+1072|Use ↑↓ para selecionar, Enter para abrir
+1073|Todas as pastas
+1074|Token salvo; deixe vazio para manter
+1075|Digite o endereço https:// do repositório.
+1076|Digite um token de acesso.
+1077|Espelhar em um repositório Git
+1078|A cada sincronização, o histórico desta pasta vai para um repositório Git, um commit por alteração. Nada volta do repositório.
+1079|Endereço do repositório
+1080|Branch
+1081|Token de acesso
+1082|No GitHub, use um token de acesso refinado com leitura e escrita no Conteúdo deste repositório. O token fica no chaveiro deste computador.
+1083|Parar de espelhar
+1084|Salvar e enviar
+1085|https://…/pair#…
+1086|Token da API da Cloudflare
+1087|sync.example.com
+1088|Aparece nos seus comentários e no histórico de versões. Por enquanto é a foto da sua conta na nuvem.
+1089|Aparece nos seus comentários e no histórico de versões. Sem foto, a primeira letra do seu nome.
+1090|O nome nos seus comentários e no histórico de versões. Vazio usa o da sua conta na nuvem.
+1091|O nome nos seus comentários e no histórico de versões. Vazio usa o da conta do seu sistema.
+1092|Escolher foto…
+1093|Foto
+1094|Nome
+1095|Não foi possível ler esta foto
+1096|Não foi possível salvar a foto
+1097|Definir foto
+1098|Arraste a foto para posicioná-la; o controle deslizante dá zoom.
+1099|Salvar
+1100|Salve ou pressione Backspace para editar a sequência
+1101|Pressione um atalho, Enter para salvar · Esc para cancelar · Backspace para editar
+1102|Grave até quatro toques, Enter para salvar · Esc para cancelar · Backspace para editar
+1103|Salvar vai desvincular:
+1104|Redefinir tudo
+1105|Global
+1106|Nota rápida
+1107|Nenhum atalho encontrado
+1108|Adicionar uma palavra
+1109|Adicione uma palavra por vez, sem espaços.
+1110|Falha ao salvar o dicionário
+1111|Ortografia e gramática
+1112|Verificação ortográfica
+1113|Verificar ortografia ao digitar
+1114|Palavras erradas ganham um sublinhado ondulado vermelho; mantenha pressionada uma para escolher a grafia certa, aprendê-la ou ignorá-la. Chinês, código, links, fórmulas, tags e nomes de arquivo não são verificados.
+1115|Palavras erradas ganham um sublinhado ondulado vermelho; clique com o botão direito em uma para escolher a grafia certa, aprendê-la ou ignorá-la. Chinês, código, links, fórmulas, tags e nomes de arquivo não são verificados.
+1116|Verificar gramática
+1117|Problemas de gramática ganham um sublinhado ondulado verde; clique com o botão direito para ver o que está errado e as sugestões.
+1118|Automático segue a detecção do sistema para cada parágrafo; em textos mistos de chinês e inglês só o inglês é verificado.
+1119|Automático identifica o idioma de cada parágrafo; em textos mistos de chinês e inglês só o inglês é verificado.
+1120|Idioma
+1121|Palavras que você ensina nunca são marcadas. Mantenha pressionada uma palavra e escolha Aprender ortografia, ou adicione-a aqui.
+1122|Palavras que você ensina nunca são marcadas. Clique com o botão direito numa palavra e escolha Aprender ortografia, ou adicione-a aqui.
+1123|Dicionário personalizado
+1124|Latino
+1125|Tradicional
+1126|Chinês parcial
+1127|Teste
+1128|Pré-visualização após o download
+1129|Tema do documento
+1130|Buscar fontes
+1131|Nenhuma fonte encontrada
+1132|Fonte de código
+1133|Fonte reserva
+1134|Fonte da interface
+1135|Falha ao excluir
+1136|Excluído
+1137|Os quadros baixam a fonte manuscrita de novo quando precisarem
+1138|Idioma da interface
+1139|Padrão
+1140|Em qual navegador um link abre; a “Busca na web” também o usa.
+1141|Perfil
+1142|Básico
+1143|Ao iniciar
+1144|O último documento lido, ou a pasta de documentos.
+1145|Último documento
+1146|Pasta de documentos
+1147|Clicar no nome de uma pasta a expande
+1148|Desativado, o nome só abre a página da pasta; a seta a expande e recolhe.
+1149|Manter em execução na bandeja do sistema ao fechar as janelas
+1150|A sincronização e a verificação de atualizações continuam; saia pelo menu da bandeja ou com Ctrl+Q.
+1151|Abrir o Waydocs ao entrar
+1152|Ele roda em segundo plano depois que você entra, sem nenhuma janela aberta.
+1153|Ele roda na bandeja do sistema depois que você entra, sem nenhuma janela aberta.
+1154|Links e busca
+1155|Em qual site a “Busca na web” abre o texto selecionado.
+1156|Baidu
+1157|Baixar imagens da web
+1158|Desativado, o app fica offline; imagens da web mostram um espaço reservado em que você pode clicar para carregar.
+1159|Verificar atualizações automaticamente
+1160|Lê um arquivo de versão e não envia nada sobre você; você decide quando baixar e instalar.
+1161|Estatísticas de uso anônimas
+1162|O Waydocs e a ferramenta de linha de comando enviam uma vez por dia contagens anônimas de uso, como quantas vezes o app foi aberto e cada comando executado. Só contagens: nenhuma informação pessoal, documentos ou nomes de arquivo.
+1163|Enviar relatórios de falha
+1164|Depois que o Waydocs fecha por um erro, ele envia um relatório na próxima vez que abrir: só onde deu errado e a versão, nunca seus documentos.
+1165|Ao digitar, adiciona um espaço entre caracteres chineses e letras latinas ou dígitos, exceto em código, links e fórmulas.
+1166|Ao digitar, adiciona um espaço entre caracteres chineses e letras latinas ou dígitos, exceto em código, links e fórmulas. Para texto existente use Editar › Adicionar espaços entre chinês e inglês.
+1167|Backspace volta ao título
+1168|Backspace no início do corpo move para o título, juntando o primeiro parágrafo a ele. Desativado, o cursor fica no corpo.
+1169|Espaço entre chinês e inglês
+1170|Atalhos de Markdown
+1171|Digitar #, -, >, ``` e um espaço cria um título, lista, citação ou bloco de código; **negrito**, `código` e semelhantes ganham seu estilo.
+1172|Fechar colchetes e aspas automaticamente
+1173|Digitar um colchete ou aspa de abertura adiciona o de fechamento; com texto selecionado, ele envolve o texto.
+1174|Pontuação inteligente
+1175|Aspas retas viram curvas, -- vira travessão —, ... vira reticências …; o código fica como digitado.
+1176|Calcular contas
+1177|Digitar = depois de uma conta adiciona o resultado, como em 3.14*2.5+144^0.5=. Aceita + - * /, potências (raiz é ^0.5 ou √) e parênteses; não em código.
+1178|Estilo do menu Inserir
+1179|Como os blocos que você pode inserir aparecem depois de “/” ou do “+” ao lado de um bloco: uma lista, ou em colunas por tipo, todos de uma vez. Digitar para filtrar ainda dá uma lista só.
+1180|Blocos
+1181|Use teclas Vim no documento: modos Normal, Inserir e Visual; Esc volta ao Normal. ⌘⇧J liga e desliga.
+1182|Trocar o método de entrada automaticamente
+1183|Muda para entrada em inglês fora do modo Inserir e volta quando você insere.
+1184|O que ⌘N cria; “Último usado” repete o tipo que você escolheu por último no menu Novo.
+1185|Último usado
+1186|Notas rápidas
+1187|Quebrar linhas em blocos de código
+1188|Blocos de código novos e colados mostram linhas longas quebradas, assim como os de arquivos Markdown. Cada bloco ainda pode mudar isso pelo seu menu.
+1189|Recuo de código
+1190|O que Tab coloca em um bloco de código.
+1191|4 espaços
+1192|2 espaços
+1193|Tab
+1194|Colar de outros apps
+1195|O conteúdo copiado de páginas da web e outros apps mantém títulos, listas, negrito etc., ou entra só como texto. Cópias do Waydocs e imagens são coladas como estão.
+1196|Manter formatação
+1197|Só texto
+1198|Impressão e PDF
+1199|Números de página
+1200|Páginas impressas e PDFs exportados têm o número no centro da base.
+1201|Escrita focada
+1202|Cursor suave
+1203|O cursor desliza até onde vai em vez de pular. Não quando o sistema está configurado para reduzir movimento.
+1204|A linha que você digita fica no meio da página.
+1205|O parágrafo que você escreve fica nítido; o resto esmaece.
+1206|Enviar imagens automaticamente
+1207|As imagens ficam locais por padrão. Ative para enviar capturas de tela coladas e imagens soltas via PicGo ou PicList neste computador.
+1208|URL de envio
+1209|Só loopback. Deixe em branco para o padrão.
+1210|Verifica a conexão sem enviar uma imagem.
+1211|Verificar conexão
+1212|Servidor de imagens conectado
+1213|Largura das novas imagens
+1214|Que largura tem uma imagem solta, colada ou escolhida ao entrar. Você ainda pode arrastar as bordas depois; arraste uma imagem para a esquerda ou direita de outra para colocá-las lado a lado.
+1215|Tamanho original
+1216|Alinhamento das novas imagens
+1217|Onde fica uma imagem solta, colada ou escolhida. Você ainda pode mudar pela barra de ferramentas da imagem.
+1218|Esquerda
+1219|Onde as imagens são guardadas
+1220|Novas imagens e anexos vão para uma pasta “nome.assets” ao lado do documento e se movem, copiam e excluem com ele; ou todos no .assets da pasta de nível superior. As imagens que já estão lá ficam onde estão.
+1221|Com o documento
+1222|Pasta de nível superior
+1223|Painel de comentários
+1224|Quando necessário: os documentos não abrem o painel sozinhos; o botão Comentários na barra superior o abre. Deixe o ponteiro sobre o texto comentado para uma olhada rápida.
+1225|Sempre
+1226|Quando necessário
+1227|Carregando essa fonte…
+1228|Essa fonte não foi baixada (ou foi excluída); a fonte padrão a substitui. Abra a lista para baixá-la de novo.
+1229|Essa fonte não está instalada; a fonte padrão a substitui por enquanto.
+1230|Embutida
+1231|Claro
+1232|Escuro
+1233|Animação
+1234|Baixa: a troca é instantânea, só o arrastar anima. Alta: mostrar a barra lateral, recolher, seleção e hover também animam.
+1235|Baixa
+1236|Alta
+1237|Estilo de emoji
+1238|Fluent: os emojis mais usados ficam iguais no macOS, Windows e Linux; os demais ficam os do sistema.
+1239|Sistema
+1240|Fundo da janela
+1241|Por padrão a barra lateral mostra a área de trabalho através de uma superfície fosca. Ative para uma janela opaca.
+1242|Interface
+1243|A barra lateral, os menus e as configurações a usam; a nota tem a sua abaixo.
+1244|Tamanho da interface
+1245|Padrão
+1246|O texto do corpo e os títulos a usam; o código tem a sua abaixo.
+1247|O código em linha e os blocos de código a usam; uma fonte monoespaçada é a mais indicada.
+1248|Caracteres que a fonte do documento ou do código não tem a usam antes da do sistema.
+1249|Tamanho do texto
+1250|Extragrande
+1251|Altura da linha
+1252|Espaço entre linhas do texto do corpo, em todas as notas.
+1253|Compacto
+1254|Folgado
+1255|Espaçamento entre parágrafos
+1256|Espaço entre parágrafos e itens de lista, em todas as notas.
+1257|Largura padrão da página
+1258|Quanta largura o texto de uma nota ocupa. Uma nota com largura própria no menu ··· a mantém.
+1259|Larga
+1260|Largura total
+1261|Título
+1262|O título grande no topo de uma nota. Oculto, aparece só enquanto o cursor está nele; o título e o nome do arquivo permanecem.
+1263|Oculto
+1264|Mostra quando a nota foi criada e modificada pela última vez, sob o título.
+1265|Propriedades do documento
+1266|Mostra as propriedades da nota sob o título; adicione-as em Adicionar propriedade ao lado do título. Desativado, elas ficam no arquivo.
+1267|Estrutura de tópicos
+1268|Mostra os títulos ao lado do texto.
+1269|Esquerda
+1270|Direita
+1271|CSS do tema
+1272|Duplicar
+1273|Editar CSS
+1274|Ignorado
+1275|Usa uma pasta do seu computador onde ela está, editando os arquivos diretamente, e a mostra na barra lateral; para uma nova, crie-a no seletor.
+1276|As notas de Nova janela de nota e do atalho global são salvas nesta pasta.
+1277|Subpasta
+1278|Onde, na pasta de notas rápidas, elas vão, separado por /; pastas ausentes são criadas. Os códigos de data abaixo também valem aqui.
+1279|Formato do nome
+1280|O título que uma nova nota rápida recebe: YYYY ano, MM mês, DD dia, HH hora, mm minuto, ss segundo; texto entre [colchetes] fica como escrito. Vazio: sem título.
+1281|Remover notas vazias ao fechar
+1282|Uma nota rápida fechada sem nada escrito vai para a Lixeira.
+1283|Guardar versões neste dispositivo
+1284|Guardar versões neste computador
+1285|As versões anteriores de cada documento ficam no .quiet da pasta. A sincronização na nuvem mantém seu próprio histórico, que isto não altera.
+1286|Versões guardadas
+1287|Instantâneos guardados por documento (1–30)
+1288|Limpar versões deste dispositivo
+1289|Limpar versões deste computador
+1290|Exclui todas as versões guardadas neste dispositivo, inclusive as com nome. Seus documentos e o histórico da nuvem permanecem.
+1291|Exclui todas as versões guardadas neste computador, inclusive as com nome. Seus documentos e o histórico da nuvem permanecem.
+1292|Limpar…
+1293|Versão
+1294|Notas locais bonitas, leves e de alto desempenho, feitas para pessoas e agentes trabalharem juntos.
+1295|Coloca o guia desta versão numa nova pasta; seus guias e documentos existentes permanecem como estão.
+1296|Importar de novo
+1297|Site
+1298|Página do projeto
+1299|Atualização de software
+1300|Esta cópia não consegue se atualizar sozinha. Baixe as novas versões no site.
+1301|Verificando atualizações…
+1302|O Waydocs está atualizado
+1303|O Waydocs pede que você reinicie depois de baixar.
+1304|O Waydocs reinicia para concluir; os documentos abertos são salvos antes.
+1305|Falha na atualização
+1306|Baixar
+1307|Verificar agora
+1308|Entrar
+1309|Conta
+1310|Sair
+1311|Desafixar na pasta
+1312|Fixar na pasta
+1313|Converter em documento do Waydocs
+1314|Converter para Markdown
+1315|Automático
+1316|A versão web desenha o texto num canvas, e os navegadores só verificam a ortografia das próprias caixas de texto, então não é possível verificar aqui. Use o app de desktop para a verificação ortográfica.
+1317|Nenhum corretor ortográfico do sistema foi encontrado. Instale o Enchant (enchant-2) ou o Hunspell e um dicionário hunspell do seu idioma, depois reabra o Waydocs.
+1318|Esta cópia do Windows não oferece serviço de verificação ortográfica (o Windows 8 ou posterior tem um).
+1319|O corretor ortográfico do sistema está desligado ou ausente. Ative-o em Configurações › Sistema › Idiomas › Corretor ortográfico do sistema, depois reabra o Waydocs.
+1320|Este sistema não oferece serviço de verificação ortográfica.
+1321|Alterar opção
+1322|Alterar coluna
+1323|Excluir esta propriedade de todos os documentos
+1324|Excluir de todos os documentos
+1325|Renomear coluna
+1326|Notas
+1327|Excluir documentos
+1328|Exclusão automática

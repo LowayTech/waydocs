@@ -899,6 +899,16 @@ impl Editor {
         Some([ix(s.anchor.block)?, s.anchor.offset as u32, ix(s.head.block)?, s.head.offset as u32])
     }
 
+    /// Where the caret is, for the team panel's presence (src/app/loway.rs): the block's place among
+    /// the page's stops and its first words. `None` in a 画板 or a 数据表 file.
+    pub fn caret_snippet(&self) -> Option<(u32, String)> {
+        if self.board_file || self.table_file { return None }
+        let head = self.core.sel.head.block;
+        let ix = self.core.units().iter().position(|u| u.id == head)? as u32;
+        let t = self.core.text_of(head)?;
+        Some((ix, t.text.chars().take(70).collect()))
+    }
+
     /// The caret back where `caret_place` found it, as the page opens; nothing when the page has
     /// changed so that it no longer fits (fewer stops, or the two ends now in different tables).
     /// The page isn't scrolled to it: the 阅读位置 says where the page is.

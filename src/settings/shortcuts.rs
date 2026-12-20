@@ -145,7 +145,7 @@ impl SettingsView {
         let last = key_of(cx, LAST_ID);
         let toggle = key_of(cx, TOGGLE_ID);
         let matches = |zh: &str, en: &str, key: &str| q.is_empty() || [zh.to_lowercase(), en.to_lowercase(), key.to_lowercase()].iter().any(|s| s.contains(&q)) || fdl_core::spell::matches(zh, &q);
-        let show_global = cfg!(target_os = "macos") && (matches("快速新建笔记", "Quick note", &pretty(&global)) || matches("打开上次使用的文档", "Open last used document", &pretty(&last)) || matches("显示 / 隐藏 Quiet", "Show / hide Quiet", &pretty(&toggle)));
+        let show_global = cfg!(target_os = "macos") && (matches("快速新建笔记", "Quick note", &pretty(&global)) || matches("打开上次使用的文档", "Open last used document", &pretty(&last)) || matches("显示 / 隐藏 Waydocs", "Show / hide Waydocs", &pretty(&toggle)));
         let empty = empty && !show_global;
         let global_row = |id: &'static str, n: u32, title: &'static str, key: String, default: &'static str, cx: &mut Context<Self>| {
             let recording = self.shortcut_recording.as_deref() == Some(id);
@@ -166,7 +166,7 @@ impl SettingsView {
             global_row("global", 1, tr("快速新建笔记", "Quick note"), global, GLOBAL_DEFAULT, cx),
             global_row(LAST_ID, 2, tr("打开上次使用的文档", "Open last used document"), last, LAST_DEFAULT, cx),
             // #408: brings Quiet to the front, or hides it when it is in front; no key by default.
-            global_row(TOGGLE_ID, 3, tr("显示 / 隐藏 Quiet", "Show / hide Quiet"), toggle, TOGGLE_DEFAULT, cx),
+            global_row(TOGGLE_ID, 3, tr("显示 / 隐藏 Waydocs", "Show / hide Waydocs"), toggle, TOGGLE_DEFAULT, cx),
         ]);
         div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))
             .children(general_error.map(|e| div().px(px(4.)).text_size(px(12.)).line_height(px(18.)).text_color(Theme::danger()).child(e)))

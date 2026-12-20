@@ -104,15 +104,15 @@ impl Panel {
     pub fn tools(&self) -> Vec<Value> {
         let s = |d: &str| json!({ "type": "string", "description": d });
         vec![
-            json!({ "name": "open_quiet", "title": "Open Quiet", "description": "Open Quiet beside the conversation: the user's notes library, to read and edit. Give `path` (a document path or title, as `quiet` takes it) to show that document.",
+            json!({ "name": "open_quiet", "title": "Open Waydocs", "description": "Open Waydocs beside the conversation: the user's notes library, to read and edit. Give `path` (a document path or title, as `quiet` takes it) to show that document.",
                 "inputSchema": { "type": "object", "properties": { "path": s("A document to show (optional)") } },
                 "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false },
                 "_meta": { "ui": { "resourceUri": URI }, "ui/resourceUri": URI, "openai/ui": { "entrypoints": [{ "type": "thread" }, { "type": "global" }] } } }),
-            json!({ "name": "open_in_quiet", "title": "Open in Quiet", "description": "Show a document (optionally at a block, DOC#REF) or a folder in the Quiet desktop app. It only navigates, and Quiet stays behind without taking the keyboard; set focus only when the user asks to switch to Quiet.",
-                "inputSchema": { "type": "object", "properties": { "path": s("Document path, DOC#REF, or a folder"), "folder": { "type": "boolean" }, "focus": { "type": "boolean", "description": "Bring Quiet to the front (only when the user asks)" } }, "required": ["path"] },
+            json!({ "name": "open_in_quiet", "title": "Open in Waydocs", "description": "Show a document (optionally at a block, DOC#REF) or a folder in the Waydocs desktop app. It only navigates, and Waydocs stays behind without taking the keyboard; set focus only when the user asks to switch to Waydocs.",
+                "inputSchema": { "type": "object", "properties": { "path": s("Document path, DOC#REF, or a folder"), "folder": { "type": "boolean" }, "focus": { "type": "boolean", "description": "Bring Waydocs to the front (only when the user asks)" } }, "required": ["path"] },
                 "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false },
                 "_meta": { "ui": { "resourceUri": URI, "visibility": ["model", "app"] }, "ui/resourceUri": URI } }),
-            json!({ "name": "search_notes", "title": "Search notes", "description": "Documents in the Quiet library holding these words, best first, as links (quiet://doc/PATH, readable as Markdown).",
+            json!({ "name": "search_notes", "title": "Search notes", "description": "Documents in the Waydocs library holding these words, best first, as links (quiet://doc/PATH, readable as Markdown).",
                 "inputSchema": { "type": "object", "properties": { "query": s("Words to find (empty: recent documents)") }, "required": ["query"] },
                 "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false },
                 "_meta": { "ui": { "resourceUri": URI, "visibility": ["model", "app"] }, "ui/resourceUri": URI } }),
@@ -125,7 +125,7 @@ impl Panel {
         Some(match name {
             "open_quiet" => {
                 *self.open.lock().unwrap_or_else(|e| e.into_inner()) = path.map(str::to_string);
-                text(path.map_or("Quiet opened.".into(), |p| format!("Quiet opened at {p}.")), json!({ "path": path }), false)
+                text(path.map_or("Waydocs opened.".into(), |p| format!("Waydocs opened at {p}.")), json!({ "path": path }), false)
             }
             "open_in_quiet" => {
                 let Some(p) = path else { return Some(text("path: a document or folder", json!({}), true)) };
@@ -134,7 +134,7 @@ impl Panel {
                 if args.get("folder").and_then(Value::as_bool) == Some(true) { cmd.push("--folder"); }
                 cmd.push(p);
                 let r = self.quiet(&cmd);
-                match r { Ok(v) => text(format!("Opened {p} in Quiet."), v, false), Err(e) => text(e, json!({}), true) }
+                match r { Ok(v) => text(format!("Opened {p} in Waydocs."), v, false), Err(e) => text(e, json!({}), true) }
             }
             "search_notes" => match self.search(args.get("query").and_then(Value::as_str).unwrap_or("")) {
                 Ok(items) => {
@@ -171,7 +171,7 @@ impl Panel {
 
     pub fn resources(&self) -> Value { json!([{ "uri": URI, "name": "Quiet", "title": "Quiet", "mimeType": MIME }]) }
 
-    pub fn templates(&self) -> Value { json!([{ "uriTemplate": format!("{DOC}{{path}}"), "name": "Quiet document", "description": "A document of the Quiet library as Markdown", "mimeType": "text/markdown" }]) }
+    pub fn templates(&self) -> Value { json!([{ "uriTemplate": format!("{DOC}{{path}}"), "name": "Waydocs document", "description": "A document of the Waydocs library as Markdown", "mimeType": "text/markdown" }]) }
 
     /// `resources/read`: the page, or a document as Markdown.
     pub fn read(&self, uri: &str) -> Result<Value, String> {

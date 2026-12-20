@@ -59,7 +59,7 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
         return Ok(());
     }
 
-    let app = crate::window::own_app().ok_or_else(|| fail("no_app", "rendering needs Quiet itself, and this quiet came without it").hint("use the quiet that comes with the app (Quiet.app/Contents/MacOS/quiet, the install folder's quiet.exe)"))?;
+    let app = crate::window::own_app().ok_or_else(|| fail("no_app", "rendering needs Waydocs itself, and this quiet came without it").hint("use the quiet that comes with the app (Quiet.app/Contents/MacOS/quiet, the install folder's quiet.exe)"))?;
     let work = std::env::temp_dir().join(format!("quiet-render-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_nanos())));
     std::fs::create_dir_all(&work).map_err(|e| fail("io", e.to_string()))?;
     let cleanup = Cleanup(work.clone());
@@ -85,12 +85,12 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
         match child.try_wait() {
             Ok(Some(st)) => break st,
             Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(50)),
-            _ => { let _ = child.kill(); let _ = child.wait(); return Err(fail("timeout", format!("Quiet took longer than {}s to draw it", WAIT.as_secs()))); }
+            _ => { let _ = child.kill(); let _ = child.wait(); return Err(fail("timeout", format!("Waydocs took longer than {}s to draw it", WAIT.as_secs()))); }
         }
     };
     let v: Value = std::fs::read(&result).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| {
         let err = std::fs::read_to_string(&log).unwrap_or_default();
-        json!({ "error": { "code": "render", "message": format!("Quiet stopped without a picture ({status}){}", err.lines().rev().find(|l| !l.trim().is_empty()).map(|l| format!(": {l}")).unwrap_or_default()) } })
+        json!({ "error": { "code": "render", "message": format!("Waydocs stopped without a picture ({status}){}", err.lines().rev().find(|l| !l.trim().is_empty()).map(|l| format!(": {l}")).unwrap_or_default()) } })
     });
     drop(cleanup);
     if let Some(e) = v.get("error") {

@@ -109,8 +109,8 @@ pub enum Placeholder<'a> {
 impl Placeholder<'_> {
     pub fn zh(&self) -> String {
         match self {
-            Placeholder::Board => "画板（在 Quiet 中编辑）".into(),
-            Placeholder::DataTable(t) => match &t.table { Some(n) => format!("数据表「{n}」（在 Quiet 中查看）"), None => "数据表（在 Quiet 中查看）".into() },
+            Placeholder::Board => "画板（在 Waydocs 中编辑）".into(),
+            Placeholder::DataTable(t) => match &t.table { Some(n) => format!("数据表「{n}」（在 Waydocs 中查看）"), None => "数据表（在 Waydocs 中查看）".into() },
             Placeholder::Countdown(c) if c.by_date && !c.date.is_empty() => format!("⏳ 截止 {} {}", c.date, c.time).trim_end().to_string(),
             Placeholder::Countdown(c) => {
                 let [d, h, m, s] = c.dhms;

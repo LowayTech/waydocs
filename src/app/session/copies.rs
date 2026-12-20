@@ -73,7 +73,7 @@ impl Workspace {
             self.view = view;
         }
         let warnings = self.store.take_warnings();
-        if warnings.is_empty() { self.show_toast(if markdown { crate::l10n::tr("已转换为 Markdown", "Converted to Markdown") } else { crate::l10n::tr("已转换为 Quiet 文档", "Converted to a Quiet document") }, cx); }
+        if warnings.is_empty() { self.show_toast(if markdown { crate::l10n::tr("已转换为 Markdown", "Converted to Markdown") } else { crate::l10n::tr("已转换为 Waydocs 文档", "Converted to a Waydocs document") }, cx); }
         else { self.show_toast_kind(crate::ui::ToastKind::Error, &warnings.iter().map(|s| crate::l10n::diagnostic(s)).collect::<Vec<_>>().join(crate::l10n::tr("；", "; ")), cx); }
         cx.notify();
     }

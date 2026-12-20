@@ -187,7 +187,7 @@ impl Session {
     pub(crate) fn child_parent(&mut self, spec: &str) -> R<(String, String)> {
         let it = self.item_at(spec, None)?;
         let ok = self.lib(&it.top)?.can_have_children(&it.id);
-        if !ok { return Err(fail("bad_place", format!("{} cannot hold child pages", it.path)).hint("a Quiet document (not a Markdown file, 画板 or 数据库) or a folder with a 正文 can")); }
+        if !ok { return Err(fail("bad_place", format!("{} cannot hold child pages", it.path)).hint("a Waydocs document (not a Markdown file, 画板 or 数据库) or a folder with a 正文 can")); }
         Ok((it.top, it.id))
     }
 }
@@ -292,7 +292,7 @@ impl Session {
         let at = |k: &str| a.get(k).and_then(Value::as_f64).map(|f| (f as f32).clamp(-1., 1.));
         let (cx, cy) = (at("cover_x"), at("cover_y"));
         let kind = self.docs[i].kind;
-        if (icon.is_some() || cover.is_some() || cx.is_some() || cy.is_some()) && kind != "doc" { return Err(fail("bad_args", format!("{} is a {kind}: only a Quiet document has an icon and a cover", it.path))); }
+        if (icon.is_some() || cover.is_some() || cx.is_some() || cy.is_some()) && kind != "doc" { return Err(fail("bad_args", format!("{} is a {kind}: only a Waydocs document has an icon and a cover", it.path))); }
         let d = &mut self.docs[i];
         if let Some(x) = icon && d.doc.icon != x { d.doc.icon = x; d.dirty = true; }
         if let Some(c) = cover && d.doc.cover != c { d.doc.cover = c; d.dirty = true; }
@@ -463,7 +463,7 @@ impl Session {
                 v["missing"] = json!(missing);
                 if all { v["assets"] = json!(to.with_file_name(fdl_core::api::convert::markdown::EXPORT_ASSETS).display().to_string()); }
             }
-            _ => return Err(fail("bad_args", format!("export to FILE.md: {ext:?} is not one Quiet writes")).hint("PDF and printing need the app (下载为 → PDF)")),
+            _ => return Err(fail("bad_args", format!("export to FILE.md: {ext:?} is not one Waydocs writes")).hint("PDF and printing need the app (下载为 → PDF)")),
         }
         Ok(v)
     }

@@ -27,7 +27,7 @@ pub(crate) fn err(e: Error) -> Fail {
         Error::Auth(m) => fail("signed_out", format!("not signed in: {m}")).hint("`quiet sync login` signs in"),
         Error::Offline(m) => fail("offline", format!("can't connect: {m}")).hint("check the network; edits stay here and go up on the next sync"),
         Error::Quota(m) => fail("quota", format!("the cloud space is full: {m}")).hint("free some space at the account page (app.quiet.md/account)"),
-        Error::Upgrade => fail("upgrade", "this version of Quiet is too old for the cloud").hint("update Quiet"),
+        Error::Upgrade => fail("upgrade", "this version of Waydocs is too old for the cloud").hint("update Waydocs"),
         Error::NotFound(m) => fail("not_found", m),
         Error::RateLimited { .. } => fail("rate_limited", "too many requests just now").hint("try again in a minute"),
         e => fail("sync", e.to_string()),
@@ -64,7 +64,7 @@ fn read_stdin(what: &str) -> R<String> {
 
 /// This computer syncs with a server of the person's own, or "this is for those".
 fn own(home: &Home) -> R<()> {
-    if home.self_hosted() { Ok(()) } else { Err(fail("not_own_server", "this computer syncs with Quiet's service, not a server of your own").hint("`quiet sync deploy` sets one up; `quiet sync connect LINK` connects to one")) }
+    if home.self_hosted() { Ok(()) } else { Err(fail("not_own_server", "this computer syncs with Waydocs's service, not a server of your own").hint("`quiet sync deploy` sets one up; `quiet sync connect LINK` connects to one")) }
 }
 
 fn step_text(s: Step) -> &'static str {
@@ -93,7 +93,7 @@ pub(crate) fn api(home: &Home) -> Api { home.api(http(home), PLATFORM) }
 /// The session's run, or "sign in".
 pub(crate) fn run(home: &Home) -> R<Run<'_>> {
     let c = home.load();
-    let (Some(token), Some(user)) = (home.token(), c.user) else { return Err(fail("signed_out", "not signed in to Quiet's cloud").hint("`quiet sync login` signs in")) };
+    let (Some(token), Some(user)) = (home.token(), c.user) else { return Err(fail("signed_out", "not signed in to Waydocs's cloud").hint("`quiet sync login` signs in")) };
     if c.expired { return Err(fail("signed_out", format!("the sign-in of {} ran out", user.email)).hint("`quiet sync login` signs in again")) }
     Ok(Run { home, http: http(home), token, user: user.id, device: home.device().map_err(err)?, stop: None, app: local::app_header(PLATFORM) })
 }
@@ -149,8 +149,8 @@ fn reason(r: &Reason) -> String {
         Reason::Missing { files } => format!("{} file(s) couldn't be downloaded (retried later): {}", files.len(), files.iter().map(|(p, w)| format!("{p} ({w:?})")).collect::<Vec<_>>().join(", ")),
         Reason::BadNames { files } => format!("{} file(s) with names this system can't use not downloaded: {}", files.len(), files.join(", ")),
         Reason::SignIn => "sign in again (`quiet sync login`)".into(),
-        Reason::Locked => "an older Quiet encrypted it and this device can't open it: update Quiet on the other devices, or `quiet sync enter-code`".into(),
-        Reason::Upgrade => "update Quiet".into(),
+        Reason::Locked => "an older Waydocs encrypted it and this device can't open it: update Waydocs on the other devices, or `quiet sync enter-code`".into(),
+        Reason::Upgrade => "update Waydocs".into(),
         Reason::FirstChoice => "both this folder and the cloud have files: `quiet sync now FOLDER --merge` puts them together, or `quiet sync clone` downloads into a new folder".into(),
         Reason::LibraryGone => "its cloud copy was removed (restorable for 30 days at app.quiet.md/account)".into(),
         Reason::OtherSync => "this folder also syncs with GitHub".into(),
@@ -181,7 +181,7 @@ pub(crate) fn sync_one(run: &Run, link: &Link, out: &mut String) -> R<SyncState>
             if !o.uploaded.is_empty() { parts.push(format!("{} up", o.uploaded.len())) }
             if !o.downloaded.is_empty() { parts.push(format!("{} down", o.downloaded.len())) }
             if !o.merged.is_empty() { parts.push(format!("{} merged", o.merged.len())) }
-            if !o.conflicts.is_empty() { parts.push(format!("{} conflict(s) kept for you to pick in Quiet", o.conflicts.len())) }
+            if !o.conflicts.is_empty() { parts.push(format!("{} conflict(s) kept for you to pick in Waydocs", o.conflicts.len())) }
             *out += &format!("{name}\t{}{}\n", state_line(&state), if parts.is_empty() { String::new() } else { format!(" ({})", parts.join(", ")) });
             Ok(state)
         }
@@ -256,7 +256,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
     let arg = |i: usize, what: &str| a.pos.get(i).map(String::as_str).ok_or_else(|| fail("usage", format!("missing {what}")).hint("`quiet help sync` shows how to call it"));
     match sub {
         "login" if home.self_hosted() => Err(fail("own_server", format!("this computer syncs with your own server, {}", fdl_core::api::util::app_url::host(&home.base)))
-            .hint("`quiet sync server official` goes back to Quiet's service")),
+            .hint("`quiet sync server official` goes back to Waydocs's service")),
         "deploy" => {
             let token = cf_token(a)?;
             let mut o = Options::new(env!("CARGO_PKG_VERSION"));
@@ -315,10 +315,10 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
         "server" => {
             let data = home.data.clone();
             match a.pos.get(1).map(String::as_str) {
-                None => { *out += &if json_out { format!("{}\n", json!({ "server": home.base, "own": home.self_hosted() })) } else { format!("{}{}\n", home.base, if home.self_hosted() { " (your own)" } else { " (Quiet's service)" }) }; }
+                None => { *out += &if json_out { format!("{}\n", json!({ "server": home.base, "own": home.self_hosted() })) } else { format!("{}{}\n", home.base, if home.self_hosted() { " (your own)" } else { " (Waydocs's service)" }) }; }
                 Some("official") => {
                     local::select(&data, None).map_err(err)?;
-                    *out += &format!("this computer syncs with Quiet's service again ({})\n", local::official_base());
+                    *out += &format!("this computer syncs with Waydocs's service again ({})\n", local::official_base());
                 }
                 Some(addr) => {
                     let base = fdl_core::api::util::app_url::server_base(addr).ok_or_else(|| fail("bad_args", format!("{addr:?} isn't a server address")))?;
@@ -335,7 +335,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let p = api(&home).pair_code().map_err(|e| noting(&home, e))?;
             let c = Connection::parse(&p.link).ok_or_else(|| fail("sync", "the server sent a link this version can't read"))?;
             if json_out { *out += &format!("{}\n", json!({ "link": p.link, "app_link": c.app_link(), "expires": p.expires })); return Ok(()) }
-            *out += &format!("{}\nScan it with the phone's camera and choose Open in Quiet, or paste this link in Quiet on the other device (Settings › Sync › Your own server):\n{}\nIt works once, until {}.\n", local::qr_text(&c.app_link()), p.link, fmt_time(p.expires));
+            *out += &format!("{}\nScan it with the phone's camera and choose Open in Waydocs, or paste this link in Waydocs on the other device (Settings › Sync › Your own server):\n{}\nIt works once, until {}.\n", local::qr_text(&c.app_link()), p.link, fmt_time(p.expires));
             Ok(())
         }
         "rotate-key" => {
@@ -351,7 +351,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let token = cf_token(a)?;
             let cf = local::http_for(deploy::API, None);
             deploy::upgrade(&*cf, &token, a.get("account"), &name, env!("CARGO_PKG_VERSION")).map_err(deploy_err)?;
-            *out += &format!("{name} now runs the server of Quiet {}\n", env!("CARGO_PKG_VERSION"));
+            *out += &format!("{name} now runs the server of Waydocs {}\n", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
         "login" if a.has("email") || a.get("email").is_some() => {
@@ -404,7 +404,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let host = home.base.split("://").nth(1).unwrap_or(&home.base).trim_end_matches('/').to_string();
             // what to try when the server can't be reached: the proxy; for workers.dev, a domain of one's own
             let hint = (quiet["ok"] != true).then(|| format!("{}{}",
-                if r.proxies.is_empty() { "no proxy is in use: if the browser reaches it through a proxy, give Quiet the proxy's address (Settings › Network & Privacy › Proxy, or HTTPS_PROXY) or turn on the proxy app's TUN mode" } else { "the proxy above didn't get through: check that it is running and that it can reach the server" },
+                if r.proxies.is_empty() { "no proxy is in use: if the browser reaches it through a proxy, give Waydocs the proxy's address (Settings › Network & Privacy › Proxy, or HTTPS_PROXY) or turn on the proxy app's TUN mode" } else { "the proxy above didn't get through: check that it is running and that it can reach the server" },
                 if host.ends_with(".workers.dev") { "; workers.dev addresses are unreliable in some regions (mainland China): add a custom domain to the Worker on Cloudflare and connect with the link's address replaced by it (or `quiet sync deploy --domain HOST`)" } else { "" }));
             let v = json!({ "proxy": { "from": from, "proxies": r.proxies, "direct": r.direct }, "server": { "host": host, "own": own }, "quiet": quiet, "google": google, "hint": hint });
             if json_out { *out += &format!("{v}\n"); return Ok(()) }
@@ -439,7 +439,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
         "on" | "off" if a.pos.get(1).is_none() => {
             let on = sub == "on";
             local::set_switch(&home.data, on).map_err(|e| fail("local", e.to_string()))?;
-            *out += &if json_out { format!("{}\n", json!({ "sync": on })) } else if on { "cloud sync is on; the folders here sync again (Quiet takes it up when it comes forward)\n".to_string() } else { "cloud sync is off on this device: no folder syncs, the files here and in the cloud stay, and you stay signed in (`quiet sync on`)\n".to_string() };
+            *out += &if json_out { format!("{}\n", json!({ "sync": on })) } else if on { "cloud sync is on; the folders here sync again (Waydocs takes it up when it comes forward)\n".to_string() } else { "cloud sync is off on this device: no folder syncs, the files here and in the cloud stay, and you stay signed in (`quiet sync on`)\n".to_string() };
             Ok(())
         }
         "on" => {
@@ -550,7 +550,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             let (entries, fixed) = TopFolders::entries();
             if fixed { return Err(fail("fixed", "this run's folder list is fixed (QUIET_MD_HOME is set)").hint("set QUIET_MD_FOLDERS too, or unset QUIET_MD_HOME")) }
             let key = clone(&run, &lib, &dest, entries).map_err(|e| noting(&home, e))?;
-            *out += &if json_out { format!("{}\n", json!({ "library": lib.id, "path": dest, "key": key })) } else { format!("{} downloaded to {} and added to Quiet's folders; it syncs from now on\n", lib.name, dest.display()) };
+            *out += &if json_out { format!("{}\n", json!({ "library": lib.id, "path": dest, "key": key })) } else { format!("{} downloaded to {} and added to Waydocs's folders; it syncs from now on\n", lib.name, dest.display()) };
             Ok(())
         }
         "devices" => {

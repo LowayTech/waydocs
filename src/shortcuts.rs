@@ -445,7 +445,7 @@ pub(crate) fn info(name: &str) -> Option<(usize, &'static str, &'static str)> {
         "SelectTab7" => (0, "第 7 个标签页", "Tab 7"),
         "SelectTab8" => (0, "第 8 个标签页", "Tab 8"),
         "SelectLastTab" => (0, "最后一个标签页", "Last tab"),
-        "HideApp" => (0, "隐藏 Quiet", "Hide Quiet"),
+        "HideApp" => (0, "隐藏 Waydocs", "Hide Waydocs"),
         "Minimize" => (0, "最小化窗口", "Minimize window"),
         "ToggleFullScreen" => (0, "进入 / 退出全屏", "Enter / exit full screen"),
         "OpenSettings" => (0, "打开设置", "Open Settings"),
@@ -579,7 +579,7 @@ pub fn rows(cx: &App) -> Vec<(String, String, String)> {
         }
     }
     rows.sort_by_key(|r| r.0);
-    [("global".to_string(), tr("全局快速新建笔记窗口", "Quick note from anywhere").to_string(), global_key()), (LAST_ID.to_string(), tr("打开上次使用的文档", "Open last used document").to_string(), key_of(cx, LAST_ID)), (TOGGLE_ID.to_string(), tr("显示 / 隐藏 Quiet", "Show / hide Quiet").to_string(), key_of(cx, TOGGLE_ID))]
+    [("global".to_string(), tr("全局快速新建笔记窗口", "Quick note from anywhere").to_string(), global_key()), (LAST_ID.to_string(), tr("打开上次使用的文档", "Open last used document").to_string(), key_of(cx, LAST_ID)), (TOGGLE_ID.to_string(), tr("显示 / 隐藏 Waydocs", "Show / hide Waydocs").to_string(), key_of(cx, TOGGLE_ID))]
         .into_iter().filter(|_| cfg!(target_os = "macos"))
         .chain(rows.into_iter().map(|(_, id, t, k)| (id, t, k))).collect()
 }
@@ -653,7 +653,7 @@ pub(crate) fn change(id: &str, key: Option<String>, cx: &mut App) -> anyhow::Res
         }
         let toggle = s.custom.get(TOGGLE_ID).map(String::as_str).unwrap_or(TOGGLE_DEFAULT);
         if id != TOGGLE_ID {
-            anyhow::ensure!(!overlaps(&parsed, &sequence(toggle)?), tr("与全局显示 / 隐藏 Quiet 的快捷键冲突，请先修改那一项", "Change the shortcut for showing and hiding Quiet first"));
+            anyhow::ensure!(!overlaps(&parsed, &sequence(toggle)?), tr("与全局显示 / 隐藏 Waydocs 的快捷键冲突，请先修改那一项", "Change the shortcut for showing and hiding Waydocs first"));
         }
     }
     for other in conflicts(s, id, &key) { custom.insert(other, String::new()); }

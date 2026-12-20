@@ -97,7 +97,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
         Some(t) => {
             let c = repo.find_commit(t)?;
             let msg = c.message_raw_sloppy().to_string();
-            let Some(last) = source_of(&msg) else { bail!("{} 的 {} 分支不是 Quiet 导出的", dest.display(), o.branch) };
+            let Some(last) = source_of(&msg) else { bail!("{} 的 {} 分支不是 Waydocs 导出的", dest.display(), o.branch) };
             match commits.iter().position(|c| c.id == last) {
                 Some(i) => i + 1,
                 None => return Err(OtherHistory { last: last.to_string() }.into()),

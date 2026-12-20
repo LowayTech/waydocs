@@ -34,19 +34,19 @@ pub fn window(a: &Args, out: &mut String) -> R<()> {
         if !matches!(action, "move" | "center") { return Err(fail("usage", "--screen goes with move and center")); }
         req["screen"] = json!(n.parse::<u64>().ok().filter(|n| *n >= 1).ok_or_else(|| fail("bad_args", format!("--screen {n}: a number from 1 (quiet window status shows each window's)")))?);
     }
-    if a.has("dry-run") { *out += &if a.has("json") { format!("{}\n", json!({ "request": req, "dry_run": true })) } else { format!("would ask Quiet: {req}\n") }; return Ok(()); }
+    if a.has("dry-run") { *out += &if a.has("json") { format!("{}\n", json!({ "request": req, "dry_run": true })) } else { format!("would ask Waydocs: {req}\n") }; return Ok(()); }
     // A note whose app no longer listens (killed, its pid since taken by another program) is
     // dropped and the next one asked; with none left, `front` starts Quiet.
     let v = loop {
         let app = match running() {
             Some(app) => app,
             None if action == "front" => start()?,
-            None => return Err(fail("not_running", "Quiet is not running").hint("quiet window front starts it")),
+            None => return Err(fail("not_running", "Waydocs is not running").hint("quiet window front starts it")),
         };
         match control::ask(&app, &req, Duration::from_secs(12)) {
             Ok(v) => break v,
             Err(e) if matches!(e.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound) => control::forget(app.pid),
-            Err(e) => return Err(fail("not_running", format!("Quiet did not answer: {e}")).hint("is it still starting? try again in a moment")),
+            Err(e) => return Err(fail("not_running", format!("Waydocs did not answer: {e}")).hint("is it still starting? try again in a moment")),
         }
     };
     if let Some(e) = v.get("error") {
@@ -56,7 +56,7 @@ pub fn window(a: &Args, out: &mut String) -> R<()> {
     }
     if a.has("json") { *out += &format!("{v}\n"); return Ok(()); }
     for w in v.get("windows").and_then(Value::as_array).into_iter().flatten().chain(v.get("window")) { *out += &line(w); }
-    if v.get("windows").and_then(Value::as_array).is_some_and(|l| l.is_empty()) { *out += "Quiet is running with no window open (quiet window front opens one)\n"; }
+    if v.get("windows").and_then(Value::as_array).is_some_and(|l| l.is_empty()) { *out += "Waydocs is running with no window open (quiet window front opens one)\n"; }
     let screens: Vec<String> = v.get("screens").and_then(Value::as_array).into_iter().flatten()
         .map(|d| format!("{} {}×{}{}", d["screen"], n(&d["width"]), n(&d["height"]), if d["main"] == true { " (main)" } else { "" })).collect();
     if !screens.is_empty() { *out += &format!("screens: {}\n", screens.join(", ")); }
@@ -123,15 +123,15 @@ fn start() -> R<Instance> {
         (_, Some(b)) if cfg!(target_os = "macos") && !own_env => std::process::Command::new("open").arg("-a").arg(b).status().map(|s| s.success()),
         (Some(a), _) => detached(a).map(|_| true),
         (None, _) if cfg!(target_os = "macos") => std::process::Command::new("open").args(["-b", "com.s1dashu.quietmd"]).status().map(|s| s.success()),
-        (None, _) => return Err(fail("not_running", "Quiet is not running, and this quiet came without it").hint("start Quiet yourself, or use the quiet that comes with it")),
+        (None, _) => return Err(fail("not_running", "Waydocs is not running, and this quiet came without it").hint("start Waydocs yourself, or use the quiet that comes with it")),
     };
-    if !started.unwrap_or(false) { return Err(fail("launch", "could not start Quiet")); }
+    if !started.unwrap_or(false) { return Err(fail("launch", "could not start Waydocs")); }
     let until = Instant::now() + Duration::from_secs(30);
     while Instant::now() < until {
         if let Some(i) = control::instances().into_iter().find(|i| !before.contains(&i.pid)) { return Ok(i); }
         std::thread::sleep(Duration::from_millis(200));
     }
-    Err(fail("launch", "Quiet was started but did not answer within 30 seconds"))
+    Err(fail("launch", "Waydocs was started but did not answer within 30 seconds"))
 }
 
 /// The app on its own, not tied to this terminal.

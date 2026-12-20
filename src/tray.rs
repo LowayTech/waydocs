@@ -87,7 +87,7 @@ pub fn left_running(cx: &mut App) {
     p.tray_hinted = true;
     if let Err(e) = crate::prefs::save(&p) { crate::logging::write(&format!("tray: {e}")) }
     use crate::l10n::tr;
-    notify(tr("Quiet 仍在后台运行", "Quiet is still running"), tr("可在系统托盘中找到。", "You can find it in the system tray."), cx);
+    notify(tr("Waydocs 仍在后台运行", "Waydocs is still running"), tr("可在系统托盘中找到。", "You can find it in the system tray."), cx);
 }
 
 /// A notice from the tray: Windows' balloon (a toast on Windows 10 and 11) from the icon, else the system's notification.
@@ -102,9 +102,9 @@ pub fn notify(title: &str, body: &str, cx: &mut App) {
 /// The menu's items, in order: (command, label). 重启以更新 only while a package waits.
 fn items() -> Vec<(Cmd, &'static str)> {
     use crate::l10n::tr;
-    let mut v = vec![(Cmd::Open, tr("打开 Quiet", "Open Quiet")), (Cmd::NewDoc, tr("新建文档", "New Document"))];
+    let mut v = vec![(Cmd::Open, tr("打开 Waydocs", "Open Waydocs")), (Cmd::NewDoc, tr("新建文档", "New Document"))];
     if UPDATE.load(Ordering::Acquire) { v.push((Cmd::Update, tr("重启以更新", "Restart to Update"))) }
-    v.push((Cmd::Quit, tr("退出 Quiet", "Quit Quiet")));
+    v.push((Cmd::Quit, tr("退出 Waydocs", "Quit Waydocs")));
     v
 }
 

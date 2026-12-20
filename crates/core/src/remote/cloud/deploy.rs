@@ -124,8 +124,8 @@ impl<'a> Cloudflare<'a> {
     }
 
     fn error(&self, path: &str, f: Failed) -> Error {
-        if f.status == 401 || f.code == 10000 || f.code == 9109 { return Error::Auth("Cloudflare didn't accept this token: make a new one with the page Quiet opens".into()) }
-        if f.status == 403 { return Error::Other(format!("this token isn't allowed to do that ({path}): make it with the permissions Quiet's link fills in ({})", f.message)) }
+        if f.status == 401 || f.code == 10000 || f.code == 9109 { return Error::Auth("Cloudflare didn't accept this token: make a new one with the page Waydocs opens".into()) }
+        if f.status == 403 { return Error::Other(format!("this token isn't allowed to do that ({path}): make it with the permissions Waydocs's link fills in ({})", f.message)) }
         Error::Other(format!("Cloudflare: {} ({path})", f.message))
     }
 
@@ -401,7 +401,7 @@ pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
     }
     let Some((acc, name)) = found else { return Err(Error::NotFound(format!("no Worker serving {host} in the Cloudflare account this token reaches: make the token while signed in to the account you deployed with"))) };
     let bindings = cf.bindings(&acc, &name)?;
-    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a Quiet sync server"))) }
+    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a Waydocs sync server"))) }
     let db = bindings.iter().find(|b| b["type"] == "d1" && b["name"] == "DB").and_then(|b| b["id"].as_str().or(b["database_id"].as_str())).map(String::from)
         .ok_or_else(|| Error::Other(format!("{name} has no database (DB)")))?;
     let key = new_key();
@@ -473,7 +473,7 @@ mod tests {
                     let ty = req.headers.iter().find(|(k, _)| k == "Content-Type").unwrap().1.clone();
                     let boundary = ty.split("boundary=").nth(1).unwrap().to_string();
                     let body = String::from_utf8(req.body.unwrap()).unwrap();
-                    assert!(body.contains("Quiet's self-hosted sync server"), "the worker goes up");
+                    assert!(body.contains("Waydocs's self-hosted sync server"), "the worker goes up");
                     let meta: Value = serde_json::from_str(body.split(&format!("--{boundary}")).nth(1).unwrap().split("\r\n\r\n").nth(1).unwrap().trim_end()).unwrap();
                     let tag = meta["migrations"]["new_tag"].as_str().map(String::from).or_else(|| self.scripts.lock().unwrap().iter().find(|s| s.0 == name).and_then(|s| s.1.clone()));
                     let mut s = self.scripts.lock().unwrap();

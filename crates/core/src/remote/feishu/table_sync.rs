@@ -870,7 +870,7 @@ fn views_round(fb: &dyn FeishuBase, app: &str, base: &mut Base, st: &mut BaseSta
     let hidden_here = |v: &View| -> BTreeSet<String> { v.opts.hidden.iter().filter_map(|f| l.fields.iter().find(|x| x.local == *f).map(|x| x.remote.clone())).collect() };
     let hidden_there = |b: &BView| -> BTreeSet<String> { b.property["hidden_fields"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect() };
     for v in &t.views {
-        if !v.opts.sorts.is_empty() || !v.opts.groups.is_empty() || !v.opts.colors.is_empty() || !v.opts.stats.is_empty() { out.lose(Loss::new(&v.name, "排序、分组、填色、统计只在 Quiet（飞书接口不支持）")) }
+        if !v.opts.sorts.is_empty() || !v.opts.groups.is_empty() || !v.opts.colors.is_empty() || !v.opts.stats.is_empty() { out.lose(Loss::new(&v.name, "排序、分组、填色、统计只在 Waydocs（飞书接口不支持）")) }
     }
     let mut vlinks = std::mem::take(&mut st.tables[li].views);
     let mut kept = vec![];

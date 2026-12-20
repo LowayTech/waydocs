@@ -333,7 +333,7 @@ pub(crate) fn update_pill(cx: &mut Context<Workspace>) -> Option<AnyElement> {
     let state = crate::update::state(cx);
     let tip = match &state {
         State::Ready(m, _) => crate::localized_format!("重启以升级到 {}", "Restart to update to {}", m.version),
-        State::Installing(m) => crate::localized_format!("Quiet 退出后安装 {}", "{} installs when Quiet quits", m.version),
+        State::Installing(m) => crate::localized_format!("Waydocs 退出后安装 {}", "{} installs when Waydocs quits", m.version),
         _ => return None,
     };
     let busy = matches!(state, State::Installing(_));

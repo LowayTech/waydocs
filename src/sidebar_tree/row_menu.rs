@@ -161,7 +161,7 @@ pub(crate) fn doc_menu(m: DocMenu, copy: Vec<MenuItem>, lock: MenuItem, sub_boun
                 .opens(move |window, cx| opens(DocAct::Sub(true), window, cx)),
         )
         .when(m.convertible, |d| d.child(
-            item("rm-convert", if m.markdown { "doc" } else { "doc-md" }, if m.markdown { crate::l10n::tr("转换为 Quiet 文档", "Convert to Quiet Document") } else { crate::l10n::tr("转换为 Markdown", "Convert to Markdown") })
+            item("rm-convert", if m.markdown { "doc" } else { "doc-md" }, if m.markdown { crate::l10n::tr("转换为 Waydocs 文档", "Convert to Waydocs Document") } else { crate::l10n::tr("转换为 Markdown", "Convert to Markdown") })
                 .on_hover(set_sub(false))
                 .on_click(ask(to, DocAct::Convert(!m.markdown))),
         ))
