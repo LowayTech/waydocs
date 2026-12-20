@@ -55,31 +55,36 @@ const css = `
 #lw .setup{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px;font-size:13px}
 #lw .empty{text-align:center;color:var(--mut);padding:28px 8px}#lw .empty b{display:block;font-size:30px;margin-bottom:6px}
 #lw .sync{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut)}
-#lw-nick{position:fixed;inset:0;z-index:30;overflow:auto;background:#0a0a0b;color:var(--fg)}
-#lw-nick::before{content:"";position:fixed;inset:0;background-image:radial-gradient(#ffffff1f 1px,transparent 1.2px);background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at 30% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 30% 40%,#000 20%,transparent 75%);pointer-events:none}
-#lw-nick::after{content:"";position:fixed;width:min(760px,90vw);aspect-ratio:1;right:-8vw;bottom:-22vw;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffffff55 0,#ffffff14 22%,transparent 46%),radial-gradient(#ffffff70 1px,transparent 1.4px) 0 0/9px 9px;-webkit-mask-image:radial-gradient(circle,#000 56%,transparent 71%);mask-image:radial-gradient(circle,#000 56%,transparent 71%);box-shadow:inset -40px -30px 90px #0009;opacity:.85;pointer-events:none}
-#lw-nick .wrap{position:relative;z-index:1;min-height:100%;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:40px;max-width:1180px;margin:0 auto;padding:36px 32px}
-#lw-nick .wrap.solo{grid-template-columns:1fr;justify-items:center}
-#lw-nick .brand{font-size:30px;font-weight:600;line-height:1;letter-spacing:-.04em;margin-bottom:56px;display:flex;align-items:center;gap:12px}#lw-nick .brand img{width:34px;height:34px;border-radius:9px}
-#lw-nick .hero h1{margin:0;font-size:clamp(38px,5.2vw,68px);font-weight:600;line-height:1.02;letter-spacing:-.035em}
-#lw-nick .hero h1 em{display:block;font:italic 400 clamp(42px,5.8vw,76px)/1 var(--serif);letter-spacing:-.01em;background:linear-gradient(180deg,#fff,#9a9aa2);-webkit-background-clip:text;background-clip:text;color:transparent}
-#lw-nick .hero p{margin:22px 0 0;max-width:430px;color:var(--mut);font-size:17px;line-height:1.5;text-align:left}
-#lw-nick .box{background:linear-gradient(180deg,#ffffff0d,#ffffff05);border:1px solid #ffffff1c;border-radius:26px;padding:34px 30px 24px;width:min(410px,100%);justify-self:end;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 90px #000a,inset 0 1px 0 #ffffff14}
-#lw-nick .wrap.solo .box{justify-self:center}
-#lw-nick .box h2{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-.02em;text-align:left}
-#lw-nick .box h2 em{font:italic 400 26px var(--serif)}
-#lw-nick .box p{margin:0 0 20px;color:var(--mut);font-size:14px;text-align:left;line-height:1.45}
-#lw-nick label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px 2px}
-#lw-nick input{width:100%;margin-bottom:14px;display:block;height:48px;padding:0 15px;border:1px solid #ffffff1f;border-radius:14px;background:#00000066;color:var(--fg);font:inherit;font-size:15px}
-#lw-nick input::placeholder{color:#5d5d65}
-#lw-nick input:focus{outline:none;border-color:#ffffff66;box-shadow:0 0 0 3px #ffffff14}
-#lw-nick .pw{position:relative}#lw-nick .pw input{padding-right:72px}#lw-nick .pw button{position:absolute;right:6px;top:7px;height:34px;border:0;background:none;color:var(--mut);font:600 12px inherit;cursor:pointer;border-radius:9px;padding:0 10px}#lw-nick .pw button:hover{color:var(--fg)}
-#lw-nick .alt{display:block;text-align:center;margin-top:16px;font-size:13px;font-weight:500;color:var(--mut);text-decoration:none}#lw-nick .alt:hover{color:var(--fg)}
-#lw-nick .err,#lw-nick .ok{border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.4}#lw-nick .err{background:var(--badbg);color:var(--bad)}#lw-nick .ok{background:var(--okbg);color:var(--ok)}
-#lw-nick .btn{width:100%;height:50px;padding:0;border:0;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;color:#0b0b0c;background:linear-gradient(180deg,#fff,#c9c9ce);box-shadow:0 10px 28px #ffffff1f,inset 0 -2px 0 #00000014;transition:transform .12s,filter .12s}#lw-nick .btn:hover{transform:translateY(-1px);filter:brightness(1.04)}#lw-nick .btn:disabled{opacity:.6;cursor:default;transform:none}
-#lw-nick button,#lw-nick h1,#lw-nick h2,#lw-nick input,#lw-nick select{font-family:inherit}
-#lw-nick .box p.foot{margin:22px 0 0;font-size:11.5px;color:#6a6a72;text-align:center}
-@media (max-width:900px){#lw-nick .wrap{grid-template-columns:1fr;gap:26px;padding:28px 20px}#lw-nick .brand{margin-bottom:26px}#lw-nick .box{justify-self:center}#lw-nick .hero p{font-size:15px}}
+@font-face{font-family:QuietInter;src:url("./fonts/Inter-Regular.ttf")}
+@font-face{font-family:QuietInter;src:url("./fonts/Inter-SemiBold.ttf");font-weight:600}
+#lw-nick{position:fixed;inset:0;z-index:30;overflow:auto;background:#fff;color:#171717;--mut:#606060;--line:#dedede;--bg2:white;--fg:#171717;--acc:#171717;--accfg:white;font:14px/1.5 QuietInter,system-ui,sans-serif}
+#lw-nick .wrap{min-height:100%;display:grid;place-items:center;padding:32px 22px}
+#lw-nick .box{width:min(100%,332px);min-width:0;overflow-wrap:anywhere}
+#lw-nick img{display:block;margin:0 auto 16px;width:44px;height:44px;border-radius:10px}
+#lw-nick h2{margin:0 0 26px;font-size:23px;letter-spacing:-.04em;text-align:center;font-weight:600}
+#lw-nick em{font-style:normal}
+#lw-nick p{color:var(--mut);margin:0 0 18px}
+#lw-nick label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+#lw-nick input,#lw-nick .btn{display:block;width:100%;height:36px;border-radius:7px;font:inherit;box-shadow:0 1px 2px #0000000d}
+#lw-nick input{background:var(--bg2);margin-bottom:16px;padding:0 11px}
+#lw-nick input::placeholder{color:var(--mut);opacity:1}
+#lw-nick input:focus,#lw-nick :focus-visible{outline:2px solid #9998;outline-offset:1px}
+#lw-nick .pw{position:relative}
+#lw-nick .pw input{padding-right:76px}
+#lw-nick .eye{position:absolute;right:4px;top:4px;bottom:4px;border:none;border-radius:4px;background:none;color:var(--mut);cursor:pointer;font:inherit;font-size:12px}
+#lw-nick .eye:hover{background:#8882}
+#lw-nick .btn{margin-top:22px;padding:0;font-weight:600}
+#lw-nick .btn:hover{opacity:.9}
+#lw-nick .btn:disabled{opacity:.6;cursor:wait}
+#lw-nick .alt{display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--mut);text-decoration:none}
+#lw-nick .alt:hover{text-decoration:underline}
+#lw-nick .err{color:#c12929}
+#lw-nick .ok{color:#167045}
+@media(max-width:600px){#lw-nick input,#lw-nick .btn{height:44px;font-size:16px}}
+@media(prefers-color-scheme:dark){
+  #lw-nick{background:#141414;color:#fafafa;--mut:#aaa;--line:#414141;--bg2:#202020;--fg:#fafafa;--acc:#fafafa;--accfg:#171717}
+  #lw-nick .err{color:#ff9898}#lw-nick .ok{color:#85dbab}
+}
 #lw .adm{display:grid;gap:8px;margin-bottom:12px}#lw .adm select,#lw select.sel{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:inherit}
 #lw .adm input[type=text],#lw .adm input[type=email]{width:100%}
 #lw .note{font-size:12px;color:var(--mut);margin:0 0 12px;line-height:1.45}#lw .okmsg{background:var(--okbg);color:var(--ok);border-radius:10px;padding:9px 11px;margin-bottom:12px;font-size:13px}
@@ -158,21 +163,18 @@ const authError = (e) => {
 function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
     const d = $(`<div id="lw-nick"><div class="wrap">
-      <div class="hero"><div class="brand"><img src="favicon-32.png" alt="">Loway</div>
-        <h1>Documentos que o time <em>escreve junto.</em></h1>
-        <p>Notas, tarefas e conversa em tempo real, num só lugar.</p></div>
       <div class="box">
-      <form class="lg"><h2>Entrar</h2><p>Use o e-mail e a senha do seu acesso.</p>
-        <label>E-mail</label><input type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <label>Senha</label><div class="pw"><input type="password" name="p" placeholder="Sua senha" autocomplete="current-password" required><button type="button" class="eye">Mostrar</button></div>
-        <div class="err" hidden></div><button class="btn">Entrar</button>
+      <img src="favicon.svg" alt="Loway"><form class="lg"><h2>Entrar no Waydocs</h2>
+        <label for="lw-e">E-mail</label><input id="lw-e" type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="lw-p">Senha</label><div class="pw"><input id="lw-p" type="password" name="p" placeholder="Sua senha" autocomplete="current-password" required><button type="button" class="eye">Mostrar</button></div>
+        <div class="err" role="alert" hidden></div><button class="btn">Entrar</button>
         <a href="#" class="alt">Primeiro acesso ou esqueci a senha</a></form>
       <form class="rs" hidden><h2>Criar <em>senha</em></h2><p>Digite o e-mail do seu acesso. Enviaremos um link para você criar a senha.</p>
-        <label>E-mail</label><input type="email" name="r" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <div class="err" hidden></div><div class="ok" hidden></div><button class="btn">Enviar link</button>
+        <label for="lw-r">E-mail</label><input id="lw-r" type="email" name="r" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <div class="err" role="alert" hidden></div><div class="ok" role="status" hidden></div><button class="btn">Enviar link</button>
         <a href="#" class="alt">Voltar para o login</a></form>
-      <p class="foot">Acesso restrito. Peça ao administrador para liberar o seu e-mail.</p></div></div></div>`);
-        const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
+      </div></div></div>`);
+    const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
     const eye = d.querySelector(".eye"); eye.onclick = () => { const i = lg.querySelector("input[type=password],input[name=p]"); const show = i.type === "password"; i.type = show ? "text" : "password"; eye.textContent = show ? "Ocultar" : "Mostrar"; };
     const show = (el, msg) => { el.hidden = !msg; el.textContent = msg || ""; };
     lg.onsubmit = async (ev) => {
