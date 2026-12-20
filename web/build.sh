@@ -16,11 +16,30 @@ wb=${WASM_BINDGEN:-$HOME/.local/wasm-bindgen-$ver/bin/wasm-bindgen}
 cd "$repo"
 # FAST=1: the everyday release profile and no wasm-opt, for quick rebuilds.
 profile=${FAST:+release}; profile=${profile:-web}
-cargo build --profile $profile --target wasm32-unknown-unknown --bin quiet_md
-"$wb" --target web --no-typescript --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/quiet_md.wasm"
-if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
-  wasm-opt -Oz --enable-bulk-memory --enable-simd --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types \
-    "$out/quiet_md_bg.wasm" -o "$out/quiet_md_bg.wasm.opt" && mv "$out/quiet_md_bg.wasm.opt" "$out/quiet_md_bg.wasm"
+# Cache only generated editor files. Never reuse the frontend or service worker.
+cache=${EDITOR_CACHE_DIR:-}
+if [[ $profile == web && -n $cache && $EDITOR_CACHE_HIT == true && -s "$cache/SHA256SUMS" ]] &&
+   (cd "$cache" && sha256sum --check --quiet SHA256SUMS); then
+  echo "Reusing optimized Rust editor (JS + WASM + assets)"
+  cp "$cache"/{quiet_md.js,quiet_md_bg.wasm,assets-late.bin,guides.bin,l10n-*.bin} "$out/"
+else
+  cargo build --profile $profile --target wasm32-unknown-unknown --bin quiet_md
+  "$wb" --target web --no-typescript --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/quiet_md.wasm"
+  if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
+    wasm-opt -Oz --enable-bulk-memory --enable-simd --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types \
+      "$out/quiet_md_bg.wasm" -o "$out/quiet_md_bg.wasm.opt" && mv "$out/quiet_md_bg.wasm.opt" "$out/quiet_md_bg.wasm"
+  fi
+  # What the first screen doesn't draw (build.rs LATE), fetched after it.
+  cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/assets-late.bin" "$out/"
+  # The guides' words, all a first visit waits for (their pictures are in assets-late.bin).
+  cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/guides.bin" "$out/"
+  # The interface's other languages, one file each, fetched for the language in use (src/l10n.rs).
+  cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/"l10n-*.bin "$out/"
+  if [[ $profile == web && -n $cache ]]; then
+    mkdir -p "$cache"
+    cp "$out"/{quiet_md.js,quiet_md_bg.wasm,assets-late.bin,guides.bin,l10n-*.bin} "$cache/"
+    (cd "$cache" && sha256sum quiet_md.js quiet_md_bg.wasm *.bin > SHA256SUMS)
+  fi
 fi
 # The parts fetched when first needed (crates/web-parts, src/web_parts.rs): quiet_<part>.js and its wasm.
 for part in katex mermaid; do
@@ -38,12 +57,6 @@ for part in katex mermaid; do
       "$out/quiet_${part}_bg.wasm" -o "$out/quiet_${part}_bg.wasm.opt" && mv "$out/quiet_${part}_bg.wasm.opt" "$out/quiet_${part}_bg.wasm"
   fi
 done
-# What the first screen doesn't draw (build.rs LATE), fetched after it.
-cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/assets-late.bin" "$out/"
-# The guides' words, all a first visit waits for (their pictures are in assets-late.bin).
-cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/guides.bin" "$out/"
-# The interface's other languages, one file each, fetched for the language in use (src/l10n.rs).
-cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/"l10n-*.bin "$out/"
 mkdir -p "$out/fonts" "$out/libraries"
 cp "$here"/fonts/* "$out/fonts/"
 cp "$here/index.html" "$out/"

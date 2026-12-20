@@ -54,11 +54,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: web-build
-          cache-on-failure: true
-
       - name: Identify WebAssembly tools
         id: tools
         run: |
@@ -84,8 +79,31 @@ jobs:
             dist-web/quiet_mermaid_bg.wasm
           key: wasm-mermaid-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.tools.outputs.binaryen }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', '.cargo/**', 'web/build.sh', 'scripts/build-web.sh', 'crates/web-parts/**', 'crates/core/**', 'vendor/pele-rs/**', 'cloud/selfhost/worker.js') }}
 
+      # Hash tracked build inputs, including local Rust dependencies and embedded assets.
+      # The web shell is copied separately and the service worker is stamped on every build.
+      - name: Fingerprint editor inputs
+        id: editor-inputs
+        run: |
+          key=$(git ls-files -s -z -- . ':(exclude,glob)web/*.js' ':(exclude,glob)web/*.html' ':(exclude,glob)web/*.webmanifest' ':(exclude,glob)web/*.png' ':(exclude,glob)web/*.svg' ':!.github' | sha256sum | cut -d' ' -f1)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Cache optimized Rust editor
+        id: editor
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .wasm-editor
+          key: wasm-editor-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.tools.outputs.binaryen }}-${{ steps.editor-inputs.outputs.key }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.editor.outputs.cache-hit != 'true' || steps.katex.outputs.cache-hit != 'true' || steps.mermaid.outputs.cache-hit != 'true'
+        with:
+          key: web-build
+          cache-on-failure: true
+
       - name: Build (scripts/build-web.sh)
         env:
+          EDITOR_CACHE_HIT: ${{ steps.editor.outputs.cache-hit }}
+          EDITOR_CACHE_DIR: ${{ github.workspace }}/.wasm-editor
           KATEX_CACHE_HIT: ${{ steps.katex.outputs.cache-hit }}
           MERMAID_CACHE_HIT: ${{ steps.mermaid.outputs.cache-hit }}
         run: bash scripts/build-web.sh dist-web
