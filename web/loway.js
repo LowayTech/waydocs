@@ -56,10 +56,26 @@ const css = `
 #lw .setup{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px;font-size:13px}
 #lw .empty{text-align:center;color:var(--mut);padding:28px 8px}#lw .empty b{display:block;font-size:30px;margin-bottom:6px}
 #lw .sync{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut)}
-#lw-nick{position:fixed;inset:0;z-index:30;background:#0008;display:grid;place-items:center;backdrop-filter:blur(3px)}
-#lw-nick div{background:var(--bg);color:var(--fg);border-radius:16px;padding:22px;width:min(360px,92vw);box-shadow:0 20px 60px #0006}
-#lw-nick h2{margin:0 0 6px;font-size:18px}#lw-nick p{margin:0 0 14px;color:var(--mut);font-size:13.5px}
-#lw-nick input{width:100%;margin-bottom:10px;display:block}#lw-nick .alt{display:block;text-align:center;margin-top:12px;font-size:13px;color:var(--acc);text-decoration:none}#lw-nick .err,#lw-nick .ok{border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:13px}#lw-nick .err{background:var(--badbg);color:var(--bad)}#lw-nick .ok{background:var(--okbg);color:var(--ok)}#lw-nick .btn{width:100%;padding:11px}
+#lw-nick{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(900px 520px at 15% 0%,#6366f155,transparent 60%),radial-gradient(800px 500px at 100% 100%,#0ea5e944,transparent 60%),var(--bg2)}
+#lw-nick>div{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:22px;padding:34px 30px 26px;width:min(400px,100%);box-shadow:0 30px 80px #0004}
+#lw-nick .logo{display:flex;flex-direction:column;align-items:center;margin-bottom:22px}
+#lw-nick .logo img{width:60px;height:60px;border-radius:16px;box-shadow:0 8px 24px #4f46e555;margin-bottom:12px}
+#lw-nick h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;text-align:center}
+#lw-nick p{margin:6px 0 20px;color:var(--mut);font-size:14px;text-align:center;line-height:1.45}
+#lw-nick label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px 2px}
+#lw-nick input{width:100%;margin-bottom:14px;display:block;height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;font-size:15px}
+#lw-nick input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#lw-nick .pw{position:relative}#lw-nick .pw input{padding-right:64px}#lw-nick .pw button{position:absolute;right:6px;top:6px;height:34px;border:0;background:none;color:var(--acc);font:600 12px inherit;cursor:pointer;border-radius:8px;padding:0 10px}
+#lw-nick .alt{display:block;text-align:center;margin-top:16px;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none}#lw-nick .alt:hover{text-decoration:underline}
+#lw-nick .err,#lw-nick .ok{border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.4}#lw-nick .err{background:var(--badbg);color:var(--bad)}#lw-nick .ok{background:var(--okbg);color:var(--ok)}
+#lw-nick .btn{width:100%;height:46px;padding:0;border-radius:12px;font-size:15px;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;box-shadow:0 8px 20px #4f46e540;border:0;font-weight:700;cursor:pointer}#lw-nick .btn:disabled{opacity:.6;cursor:default}#lw-nick .btn.ghost{background:var(--bg2);color:var(--fg);box-shadow:none;margin-top:10px}
+#lw-nick button,#lw-nick h2,#lw-nick input,#lw-nick select{font-family:inherit}
+#lw-nick .foot{margin:22px 0 0;font-size:11.5px;color:var(--mut);text-align:center}
+#lw .adm{display:grid;gap:8px;margin-bottom:12px}#lw .adm select,#lw select.sel{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:inherit}
+#lw .adm input[type=text],#lw .adm input[type=email]{width:100%}
+#lw .note{font-size:12px;color:var(--mut);margin:0 0 12px;line-height:1.45}#lw .okmsg{background:var(--okbg);color:var(--ok);border-radius:10px;padding:9px 11px;margin-bottom:12px;font-size:13px}
+#lw .mem{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#lw .mem .grow{flex:1;min-width:140px}#lw .mem .n{font-weight:600}#lw .mem .w{font-size:12px;color:var(--mut);word-break:break-all}
+#lw .card.off{opacity:.55}#lw nav button{padding:8px 4px;font-size:12.5px}
 #lw main.chat{display:flex;flex-direction:column;padding:0}#lw .msgs{flex:1;overflow:auto;padding:14px 16px}#lw main.chat form{margin:0;padding:10px 12px;border-top:1px solid var(--line)}
 #lw .msg{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start}#lw .msg .b{background:var(--bg2);border-radius:12px;padding:7px 11px;max-width:100%;min-width:0}#lw .msg.mine{flex-direction:row-reverse}#lw .msg.mine .b{background:var(--acc);color:var(--accfg)}
 #lw .msg .n{font-size:11px;font-weight:700;opacity:.75}#lw .msg .tx{white-space:pre-wrap;word-break:break-word}#lw .msg .h{font-size:10.5px;opacity:.6;margin-top:2px}
@@ -70,14 +86,17 @@ const css = `
 document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
 
 const btn = $(`<button id="lw-btn" title="Equipe, tarefas e notas"><i></i><span>Equipe</span><b hidden>0</b></button>`);
-const panel = $(`<aside id="lw"><header><h1>Waydocs</h1><span class="me" title="Sair da conta"></span><button class="out" title="Sair">Sair</button><button class="x" title="Fechar (Esc)">×</button></header><nav><button data-t="tasks" class="on">Tarefas</button><button data-t="chat">Chat</button><button data-t="comments">Comentários</button><button data-t="people">Pessoas</button></nav><main></main><div class="sync"><span class="dot"></span><span class="st">Conectando…</span></div></aside>`);
+const panel = $(`<aside id="lw"><header><h1>Waydocs</h1><span class="me" title="Sair da conta"></span><button class="out" title="Sair">Sair</button><button class="x" title="Fechar (Esc)">×</button></header><nav><button data-t="tasks" class="on">Tarefas</button><button data-t="chat">Chat</button><button data-t="comments">Comentários</button><button data-t="people">Pessoas</button><button data-t="admin" hidden>Admin</button></nav><main></main><div class="sync"><span class="dot"></span><span class="st">Conectando…</span></div></aside>`);
 document.body.append(btn, panel);
 const main = panel.querySelector("main");
 // the wasm editor listens to the whole page for keys and pointer events and keeps the focus: what
 // happens inside the panel and the nickname dialog stays there, so typing in them works
 for (const el of [panel, btn]) for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) el.addEventListener(t, (e) => { if (e.type !== "keydown" || e.key !== "Escape") e.stopPropagation(); });
 
-let chat = [], comments = [];
+let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: "", email: "", role: "editor" };
+// No e-mail is kept in this code: who may come in, and who is an administrator, is the `members` collection
+// (documents with `active` and `role`: admin | editor | viewer); the Firestore rules read it too.
+const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
 const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "enviando…"; };
 let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
 const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 60000;
@@ -108,17 +127,19 @@ const authError = (e) => {
 function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
     const d = $(`<div id="lw-nick"><div>
-      <h2>Entrar no Waydocs</h2>
-      <form class="lg"><p>Acesso só para o time.</p>
-        <input type="email" name="e" placeholder="e-mail" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <input type="password" name="p" placeholder="senha" autocomplete="current-password" required>
+      <div class="logo"><img src="icon-192.png" alt=""><h2>Waydocs</h2></div>
+      <form class="lg"><p>Entre com o e-mail e a senha do seu acesso.</p>
+        <label>E-mail</label><input type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label>Senha</label><div class="pw"><input type="password" name="p" placeholder="Sua senha" autocomplete="current-password" required><button type="button" class="eye">Mostrar</button></div>
         <div class="err" hidden></div><button class="btn">Entrar</button>
-        <a href="#" class="alt">Primeiro acesso / esqueci a senha</a></form>
+        <a href="#" class="alt">Primeiro acesso ou esqueci a senha</a></form>
       <form class="rs" hidden><p>Digite o e-mail do seu acesso. Enviaremos um link para você criar a senha.</p>
-        <input type="email" name="r" placeholder="e-mail" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label>E-mail</label><input type="email" name="r" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <div class="err" hidden></div><div class="ok" hidden></div><button class="btn">Enviar link</button>
-        <a href="#" class="alt">Voltar para o login</a></form></div></div>`);
+        <a href="#" class="alt">Voltar para o login</a></form>
+      <p class="foot">Acesso restrito. Peça ao administrador para liberar o seu e-mail.</p></div></div>`);
     const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
+    const eye = d.querySelector(".eye"); eye.onclick = () => { const i = lg.querySelector("input[type=password],input[name=p]"); const show = i.type === "password"; i.type = show ? "text" : "password"; eye.textContent = show ? "Ocultar" : "Mostrar"; };
     const show = (el, msg) => { el.hidden = !msg; el.textContent = msg || ""; };
     lg.onsubmit = async (ev) => {
       ev.preventDefault(); const [em, pw] = lg.querySelectorAll("input"), b = lg.querySelector(".btn"), er = lg.querySelector(".err");
@@ -144,6 +165,15 @@ function loginDialog({ signIn, reset }) {
     setTimeout(() => lg.querySelector("input").focus(), 50);
   });
 }
+// A signed-in account the admin has not released (or has switched off): nothing is loaded, only this screen.
+function blockedDialog(email, signOutFn) {
+  const d = $(`<div id="lw-nick"><div><div class="logo"><img src="icon-192.png" alt=""><h2>Acesso não liberado</h2></div>
+    <p>A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.</p>
+    <button class="btn">Sair</button></div></div>`);
+  d.querySelector(".btn").onclick = signOutFn;
+  for (const t of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel"]) d.addEventListener(t, (e) => e.stopPropagation());
+  document.body.append(d);
+}
 function render() {
   // a live update must not eat what is being typed
   const sel = "#lw-new input, #lw-msg input, #lw-msg textarea", inp = main.querySelector(sel), typed = inp?.value || "", had = inp && document.activeElement === inp;
@@ -161,8 +191,31 @@ function draw() {
   panel.querySelector(".sync .dot").className = "dot" + (status === "on" ? " on" : "");
   panel.querySelector(".me").innerHTML = me ? `${av(me.nick)}@${esc(me.nick)}` : "";
   if (!configured) { main.innerHTML = `<div class="setup"><b>Falta configurar o Firebase.</b><br>Preencha <code>web/loway-config.js</code>.</div>`; return; }
-  const e = err ? `<div class="err">${esc(err)}</div>` : "";
+  panel.querySelector('nav [data-t="admin"]').hidden = !me?.admin;
+  const e = (err ? `<div class="err">${esc(err)}</div>` : "") + (me && !me.canWrite ? `<div class="setup" style="margin-bottom:12px">Seu perfil é <b>somente leitura</b>: você vê tudo, mas não cria nem edita.</div>` : "");
   main.className = "";
+  if (tab === "admin" && me?.admin) {
+    const rows = [...members].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)).map((m) => {
+      const self = m.role === "admin";
+      return `<div class="card ${m.active ? "" : "off"}"><div class="mem">${av(m.name || m.email, true)}<div class="grow"><div class="n">${esc(m.name || "(sem nome)")} ${self ? `<span class="tag me">admin</span>` : m.active ? `<span class="tag me">ativo</span>` : `<span class="tag">desativado</span>`}</div><div class="w">${esc(m.email)}</div></div></div>
+        ${self ? "" : `<div class="row"><select class="sel" data-role="${esc(m.email)}">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${m.role === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="btn sm ${m.active ? "ghost" : ""}" data-m="toggle" data-id="${esc(m.email)}">${m.active ? "Desativar" : "Ativar"}</button>
+        <button class="btn ghost sm" data-m="resend" data-id="${esc(m.email)}">Enviar e-mail de senha</button>
+        <button class="btn ghost sm" data-m="drop" data-id="${esc(m.email)}">Remover</button></div>`}</div>`; }).join("");
+    main.innerHTML = `${e}${admMsg ? `<div class="${admMsg.ok ? "okmsg" : "err"}">${esc(admMsg.text)}</div>` : ""}
+      <p class="note">Crie o acesso de alguém: a conta é criada e a pessoa recebe um e-mail para definir a própria senha. Ninguém, nem você, vê a senha.</p>
+      <form id="lw-adm" class="adm"><input type="text" name="n" placeholder="Nome (apelido que aparece para o time)" maxlength="40" required value="${esc(admDraft.name)}">
+        <input type="email" name="m" placeholder="E-mail" autocapitalize="none" spellcheck="false" required value="${esc(admDraft.email)}">
+        <select name="r">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${admDraft.role === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="btn">Criar acesso e enviar e-mail</button></form>
+      <div class="chips"><span class="chip on">Pessoas<em>${members.length}</em></span></div>${rows || `<div class="empty"><b>👤</b>Nenhum acesso criado ainda.</div>`}`;
+    const f = main.querySelector("#lw-adm");
+    f.oninput = () => { admDraft = { name: f.n.value, email: f.m.value, role: f.r.value }; };
+    f.onsubmit = (ev) => { ev.preventDefault(); admMsg = null; const v = { ...admDraft }; api.addMember(v.name.trim(), v.email.trim().toLowerCase(), v.role); };
+    main.querySelectorAll("[data-m]").forEach((x) => x.onclick = () => api.member(x.dataset.m, x.dataset.id));
+    main.querySelectorAll("[data-role]").forEach((x) => x.onchange = () => api.member("role", x.dataset.role, x.value));
+    return;
+  }
   if (tab === "tasks") {
     const f = { all: () => true, free: (t) => !t.assigneeUid && t.status !== "done", mine: (t) => t.assigneeUid === me?.uid && t.status !== "done", done: (t) => t.status === "done" };
     const list = tasks.filter(f[filter]);
@@ -221,23 +274,30 @@ let api = {};
 async function start() {
   render();
   if (!configured) return;
-  const [{ initializeApp }, { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged }, fs] = await Promise.all([
+  const [{ initializeApp, deleteApp }, { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, createUserWithEmailAndPassword }, fs] = await Promise.all([
     import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-firestore.js`)]);
-  const { collection, doc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot, query, orderBy, serverTimestamp } = fs;
+  const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot, query, orderBy, serverTimestamp } = fs;
   const app = initializeApp(firebaseConfig), auth = getAuth(app);
   const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
   auth.languageCode = "pt-BR"; // the e-mail with the link comes in Portuguese
   // the session is kept by Firebase; signing in again (or out) is seen here
   let user = await new Promise((res) => { const off = onAuthStateChanged(auth, (u) => { off(); res(u); }); });
   if (!user) user = await loginDialog({ signIn: async (mail, pass) => (await signInWithEmailAndPassword(auth, mail, pass)).user, reset: (mail) => sendPasswordResetEmail(auth, mail) });
-  const nick = user.displayName || (user.email || "?").split("@")[0];
-  me = { uid: user.uid, nick };
-  const leave = async () => { if (confirm("Sair da conta @" + nick + "?")) { await signOut(auth); location.reload(); } };
+  const mail = (user.email || "").toLowerCase();
+  // who may come in (and who administers) is the `members` collection; the rules check the same document
+  let mine = null;
+  try { const s = await getDoc(doc(db, "members", mail)); mine = s.exists() ? s.data() : null; } catch (e) { console.warn("waydocs: members", e); }
+  const signOutNow = async () => { await signOut(auth); location.reload(); };
+  if (!(mine && mine.active === true)) { status = "off"; blockedDialog(mail, signOutNow); return; }
+  const admin = mine.role === "admin";
+  const nick = (mine.name || user.displayName || mail.split("@")[0]).trim();
+  me = { uid: user.uid, nick, mail, admin, canWrite: admin || mine.role === "editor" };
+  const leave = async () => { if (confirm("Sair da conta @" + nick + "?")) await signOutNow(); };
   panel.querySelector(".out").onclick = leave;
   panel.querySelector(".me").onclick = leave;
   // signed out in another tab
   onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (web/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
-  const guard = (f) => async (...a) => { err = ""; try { await f(...a); } catch (e) { fail(e); } };
+  const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
 
   onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
   onSnapshot(collection(db, "presence"), (s) => { people = s.docs.map((d) => ({ uid: d.id, ...d.data() })); render(); }, fail);
@@ -265,6 +325,35 @@ async function start() {
     comment: guard((text, n) => addDoc(collection(db, "comments"), { text, noteId: n.id, noteTitle: n.title || "", by: nick, byUid: me.uid, ts: serverTimestamp() })),
     rmComment: guard((id) => deleteDoc(doc(db, "comments", id))),
   };
+
+  // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
+  if (admin) {
+    onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ email: d.id, ...d.data() })); render(); }, fail);
+    const say = (ok, text) => { admMsg = { ok, text }; render(); };
+    const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (web/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
+    const pass = () => { const u = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...u)); }; // never shown nor kept: the person sets their own
+    const sendLink = (email) => sendPasswordResetEmail(auth, email);
+    api.addMember = adm(async (name, email, role) => {
+      say(true, "Criando o acesso…");
+      if (members.some((m) => m.email === email)) throw new Error("Esse e-mail já está na lista.");
+      await setDoc(doc(db, "members", email), { name, email, role: role === "viewer" ? "viewer" : "editor", active: true, createdBy: nick, createdAt: serverTimestamp() });
+      // the login itself is made in a second Firebase app, so this admin session stays as it is
+      const sec = initializeApp(firebaseConfig, "criar-" + Date.now()), sa = getAuth(sec);
+      try { await createUserWithEmailAndPassword(sa, email, pass()); }
+      catch (e) { if (e?.code !== "auth/email-already-in-use") { await deleteDoc(doc(db, "members", email)).catch(() => {}); throw e; } }
+      finally { try { await signOut(sa); } catch {} try { await deleteApp(sec); } catch {} }
+      await sendLink(email);
+      admDraft = { name: "", email: "", role: "editor" };
+      say(true, `Acesso criado. Enviamos para ${email} um e-mail com o link para criar a senha.`);
+    });
+    api.member = adm(async (what, email, value) => {
+      const r = doc(db, "members", email);
+      if (what === "toggle") { const m = members.find((x) => x.email === email); await updateDoc(r, { active: !m?.active }); say(true, m?.active ? `${email} foi desativado: não entra mais.` : `${email} foi ativado.`); }
+      else if (what === "role") { await updateDoc(r, { role: value === "viewer" ? "viewer" : "editor" }); say(true, "Perfil atualizado."); }
+      else if (what === "resend") { await sendLink(email); say(true, `E-mail com o link de senha enviado para ${email}.`); }
+      else if (what === "drop") { if (!confirm(`Remover ${email}? A pessoa perde o acesso na hora.`)) return; await deleteDoc(r); say(true, `${email} removido. Para apagar também o login no Firebase, use scripts/members.mjs purge.`); }
+    });
+  }
 
   // notes and folders: the library's files, shared through Firestore (collection "files")
   const S = window.LOWAY_SYNC;
@@ -319,4 +408,4 @@ async function start() {
   render();
 }
 start().catch((e) => { status = "fail"; err = e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); });
-setInterval(() => { if (panel.classList.contains("open")) render(); }, 30000);
+setInterval(() => { const a = document.activeElement; if (panel.classList.contains("open") && !(main.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) render(); }, 30000);
