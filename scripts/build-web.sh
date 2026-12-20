@@ -113,7 +113,7 @@ cat > "$out/_headers" <<'EOF'
 EOF
 
 fail=0
-for f in index.html quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin; do
+for f in index.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin; do
   [ -e "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }
 done
 if grep -q "COLE" "$out/loway-config.js"; then echo "loway-config.js ainda tem valor de exemplo (COLE...)" >&2; fail=1; fi

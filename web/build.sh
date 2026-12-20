@@ -24,6 +24,13 @@ if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
 fi
 # The parts fetched when first needed (crates/web-parts, src/web_parts.rs): quiet_<part>.js and its wasm.
 for part in katex mermaid; do
+  # Reuse only exact CI cache hits with both generated files present.
+  hit_var=${(U)part}_CACHE_HIT
+  if [[ $profile == web && ${(P)hit_var} == true && -s "$out/quiet_${part}.js" && -s "$out/quiet_${part}_bg.wasm" ]]; then
+    echo "Reusing optimized $part (JS + WASM)"
+    continue
+  fi
+  echo "Building $part"
   cargo build --profile $profile --target wasm32-unknown-unknown -p quiet_web_parts --lib --features $part
   "$wb" --target web --no-typescript --out-name quiet_$part --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/quiet_web_parts.wasm"
   if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
