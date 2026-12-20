@@ -117,7 +117,7 @@ pub fn tick(cx: &mut App) {
 
     let _ = handle.update(cx, |w: &mut Workspace, win, cx| {
         for top in TO_OPEN.with(|o| std::mem::take(&mut *o.borrow_mut())) { w.add_top_quietly(&Path::new("/").join(top), win, cx); }
-        if let Some(id) = open { if w.entries.iter().any(|e| e.id == id) { w.try_open(&id, win, cx); } }
+        if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.try_open(&id, win, cx); }
         let (id, title) = match (w.view, w.current.as_ref()) {
             (View::Doc, Some(id)) => (id.clone(), w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default()),
             _ => (String::new(), String::new()),
