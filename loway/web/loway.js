@@ -55,6 +55,17 @@ const css = `
 @font-face{font-family:QuietInter;src:url("./fonts/Inter-SemiBold.ttf");font-weight:600}
 #lw-nick{position:fixed;inset:0;z-index:30;overflow:auto;background:#fff;color:#171717;--mut:#606060;--line:#dedede;--bg2:white;--fg:#171717;--acc:#171717;--accfg:white;font:14px/1.5 QuietInter,system-ui,sans-serif}
 #lw-nick .wrap{min-height:100%;display:grid;place-items:center;padding:32px 22px}
+#lw-nick .wrap.login{grid-template-columns:1fr 1fr;padding:0}
+#lw-nick .login .box{width:min(calc(100% - 44px),332px);margin:24px 0}
+#lw-nick .wrap:not(.login) .sky{display:none}
+#lw-nick .sky{align-self:stretch;width:100%;display:grid;place-items:center;background:radial-gradient(ellipse,#191919,#070707 70%);overflow:hidden}
+#lw-nick canvas{width:min(100%,95vh,920px);aspect-ratio:1;height:auto;cursor:grab;touch-action:none}
+#lw-nick canvas:active{cursor:grabbing}
+@media(max-width:760px){
+  #lw-nick .wrap.login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  #lw-nick canvas{width:min(58vw,30vh);min-width:140px}
+  #lw-nick .login .box{margin:28px 0}
+}
 #lw-nick .box{width:min(100%,332px);min-width:0;overflow-wrap:anywhere}
 #lw-nick img{display:block;margin:0 auto 16px;width:44px;height:44px;border-radius:10px}
 #lw-nick h2{margin:0 0 26px;font-size:23px;letter-spacing:-.04em;text-align:center;font-weight:600}
@@ -156,7 +167,7 @@ const authError = (e) => {
 };
 function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
-    const d = $(`<div id="lw-nick"><div class="wrap">
+    const d = $(`<div id="lw-nick"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
       <div class="box">
       <img src="favicon.svg" alt="Loway"><form class="lg"><h2>Entrar no Waydocs</h2>
         <label for="lw-e">E-mail</label><input id="lw-e" type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -168,13 +179,14 @@ function loginDialog({ signIn, reset }) {
         <div class="err" role="alert" hidden></div><div class="ok" role="status" hidden></div><button class="btn">Enviar link</button>
         <a href="#" class="alt">Voltar para o login</a></form>
       </div></div></div>`);
+    const globe = new AbortController();
     const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
     const eye = d.querySelector(".eye"); eye.onclick = () => { const i = lg.querySelector("input[type=password],input[name=p]"); const show = i.type === "password"; i.type = show ? "text" : "password"; eye.textContent = show ? "Ocultar" : "Mostrar"; };
     const show = (el, msg) => { el.hidden = !msg; el.textContent = msg || ""; };
     lg.onsubmit = async (ev) => {
       ev.preventDefault(); const [em, pw] = lg.querySelectorAll("input"), b = lg.querySelector(".btn"), er = lg.querySelector(".err");
       b.disabled = true; b.textContent = "Entrando…"; show(er, "");
-      try { const user = await signIn(em.value.trim(), pw.value); d.remove(); res(user); }
+      try { const user = await signIn(em.value.trim(), pw.value); globe.abort(); d.remove(); res(user); }
       catch (e) { show(er, authError(e)); b.disabled = false; b.textContent = "Entrar"; pw.value = ""; pw.focus(); }
     };
     rs.onsubmit = async (ev) => {
@@ -192,6 +204,9 @@ function loginDialog({ signIn, reset }) {
     d.querySelectorAll(".alt").forEach((a, k) => a.onclick = (ev) => { ev.preventDefault(); swap(k === 0); });
     for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) d.addEventListener(t, (e) => e.stopPropagation());
     document.body.append(d);
+    import("./login-globe.js?v=__BUILD__")
+      .then(({mount}) => mount(d.querySelector("canvas"), globe.signal))
+      .catch(() => { if (!globe.signal.aborted) d.querySelector(".wrap").classList.remove("login"); });
     setTimeout(() => lg.querySelector("input").focus(), 50);
   });
 }
