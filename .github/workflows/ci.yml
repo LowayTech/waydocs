@@ -1,18 +1,10 @@
 name: CI
 
 # Waydocs is a web-only tool (Rust compiled to WebAssembly), so CI covers only the wasm32 build:
-# - every push to main: the quick job (clippy for wasm32 and the layering check, a few minutes);
-# - pull requests and manual runs: also the full web build (scripts/build-web.sh), kept as an artifact.
-# The Linux, Windows, macOS, Android and iOS jobs, and the desktop packaging, were removed.
-# Publishing to Cloudflare Pages is deploy-web.yml.
+# Build and check on PRs and main. Only main can publish to docs.loway.dev.
 on:
   push:
     branches: [main]
-    # Docs-only pushes skip CI.
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'site/**'
   pull_request:
     paths-ignore:
       - '**/*.md'
@@ -57,7 +49,6 @@ jobs:
   # The whole web build, the one that is published: web profile + wasm-opt, every file under Cloudflare's 25 MiB.
   web-build:
     name: Web build
-    if: github.event_name != 'push'
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
@@ -78,3 +69,24 @@ jobs:
           path: dist-web
           if-no-files-found: error
           retention-days: 7
+
+  deploy:
+    name: Publish Waydocs
+    needs: [quick, web-build]
+    if: github.repository == 'LowayTech/waydocs' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://docs.loway.dev
+    concurrency: waydocs-production
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: waydocs-web
+          path: dist-web
+      - uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist-web --project-name=waydocs --branch=main --commit-hash=${{ github.sha }}
