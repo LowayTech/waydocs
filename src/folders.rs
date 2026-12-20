@@ -1,9 +1,17 @@
  
 use gpui::*;
 
+#[cfg(target_family = "wasm")]
+pub(crate) mod loway;
+
 /// What a 新建 row makes.
 #[derive(Clone, Copy)]
-pub(crate) enum Make { Doc, Markdown, Table, Board, Folder }
+pub(crate) enum Make {
+    Doc, Markdown, Table,
+    #[cfg(target_family = "wasm")]
+    Spreadsheet,
+    Board, Folder,
+}
 
 /// The 新建 menu's submenus: 从模板新建, 导入.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -78,14 +86,22 @@ impl EventEmitter<CreateAsk> for CreateMenu {}
 
 /// The kinds the 新建 menu makes, in order: id, illustration, label, what it makes.
 fn create_list() -> Vec<(&'static str, &'static str, &'static str, Make)> {
-    vec![
+    let items = vec![
         ("create-document", "doc", tr("文档", "Document"), Make::Doc),
         ("create-markdown", "markdown", "Markdown", Make::Markdown),
         // 数据库 above 画板 (the maintainer, 2026-11-25: the more finished of the two first).
         ("create-table", "datatable", crate::l10n::text("数据库"), Make::Table),
         ("create-board", "board", crate::l10n::text("画板"), Make::Board),
         ("create-folder", "folder", tr("文件夹", "Folder"), Make::Folder),
-    ]
+    ];
+    #[cfg(target_family = "wasm")]
+    if loway::can_create_sheet() {
+        let mut items = items;
+        let label = if crate::l10n::lang() == crate::l10n::Lang::Pt { "Planilha" } else { "Spreadsheet" };
+        items.insert(3, ("create-spreadsheet", "spreadsheet", label, Make::Spreadsheet));
+        return items;
+    }
+    items
 }
 
 impl CreateMenu {

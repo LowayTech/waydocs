@@ -109,7 +109,7 @@ impl Workspace {
     /// 新建 › 数据库: a standalone `.sqlite` file in `parent`, opened at once.
     pub(crate) fn create_table(&mut self, parent: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         self.shut_create_menu(cx);
-        // Waydocs on the web has no SQLite: this entry is the team's spreadsheets (web/loway-sheets.js), opened by the panel
+        // Waydocs on the web has no SQLite: this entry is the team's spreadsheets (loway/web/loway-sheets.js), opened by the panel
         #[cfg(target_family = "wasm")]
         if !crate::platform::web_client() {
             if let Some(w) = web_sys::window() { let _ = js_sys::Reflect::set(&w, &"LOWAY_SHEETS".into(), &true.into()); }
@@ -162,6 +162,8 @@ impl Workspace {
             Make::Doc => self.create_doc(false, parent, window, cx),
             Make::Markdown => self.create_doc(true, parent, window, cx),
             Make::Table => self.create_table(parent, window, cx),
+            #[cfg(target_family = "wasm")]
+            Make::Spreadsheet => crate::folders::loway::create_sheet(),
             Make::Board => self.create_board(parent, window, cx),
             Make::Folder => self.new_folder(parent, window, cx),
         }

@@ -364,13 +364,21 @@ async function start() {
   // spreadsheets: the editor is a separate module, loaded the first time someone opens it
   let sheets = null;
   sbtn.hidden = false;
-  sbtn.onclick = async () => { try { sheets ??= (await import("./loway-sheets.js?v=__BUILD__")).init({ db, fs, me, nick }); sheets.open(); } catch (e) { fail(e); } };
+  const openSheets = async (create) => {
+    try {
+      const module = await import("./loway-sheets.js?v=__BUILD__");
+      sheets ??= module.init({ db, fs, me, nick });
+      await sheets.open(create);
+    } catch (e) { fail(e); }
+  };
+  sbtn.onclick = () => openSheets(false);
+  if (me.canWrite) window.LOWAY_CREATE_SHEET = () => openSheets(true);
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
     onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ email: d.id, ...d.data() })); render(); }, fail);
     const say = (ok, text) => { admMsg = { ok, text }; render(); };
-    const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (web/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
+    const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (loway/firebase/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
     const pass = () => { const u = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...u)); }; // never shown nor kept: the person sets their own
     const sendLink = (email) => sendPasswordResetEmail(auth, email);
     api.addMember = adm(async (name, email, role) => {
@@ -391,7 +399,7 @@ async function start() {
       if (what === "toggle") { const m = members.find((x) => x.email === email); await updateDoc(r, { active: !m?.active }); say(true, m?.active ? `${email} foi desativado: não entra mais.` : `${email} foi ativado.`); }
       else if (what === "role") { await updateDoc(r, { role: value === "viewer" ? "viewer" : "editor" }); say(true, "Perfil atualizado."); }
       else if (what === "resend") { await sendLink(email); say(true, `E-mail com o link de senha enviado para ${email}.`); }
-      else if (what === "drop") { if (!confirm(`Remover ${email}? A pessoa perde o acesso na hora.`)) return; await deleteDoc(r); say(true, `${email} removido. Para apagar também o login no Firebase, use scripts/members.mjs purge.`); }
+      else if (what === "drop") { if (!confirm(`Remover ${email}? A pessoa perde o acesso na hora.`)) return; await deleteDoc(r); say(true, `${email} removido. Para apagar também o login no Firebase, use loway/firebase/members.mjs purge.`); }
     });
   }
 

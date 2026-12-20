@@ -74,16 +74,21 @@ export function init(ctx) {
 
   let docs = [], err = "", cur = null, uni = null, wb = null, loading = false, dirty = false, timer = 0, saved = "", opening = 0;
   const status = (t, bad) => { st.textContent = t; st.classList.toggle("bad", !!bad); };
-  const fail = (e) => { console.warn("waydocs sheets:", e); err = e?.code === "permission-denied" ? "Sem permissão: publique a versão mais recente de web/firestore.rules." : e?.message || String(e); if (cur) status(err, true); drawList(); };
+  const fail = (e) => { console.warn("waydocs sheets:", e); err = e?.code === "permission-denied" ? "Sem permissão: publique a versão mais recente de loway/firebase/firestore.rules." : e?.message || String(e); if (cur) status(err, true); drawList(); };
 
   function drawList() {
+    const previous = list.querySelector(".new input");
+    const focused = previous && previous === document.activeElement;
     const when = (ts) => ts?.toDate ? ts.toDate().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "agora";
     list.innerHTML = `${err ? `<div class="err">${esc(err)}</div>` : ""}
       <form class="new"><input type="text" placeholder="Nome da nova planilha" maxlength="80" ${me.canWrite ? "" : "disabled"} required><button class="btn" ${me.canWrite ? "" : "disabled"}>Nova planilha</button></form>
       ${docs.length ? `<div class="grid">${docs.map((d) => `<div class="card" data-open="${d.id}"><div class="ico">▦</div><b>${esc(d.name || "Sem título")}</b><small>por @${esc(d.by || "?")} · ${when(d.ts)}</small>
         <div class="row"><button class="btn ghost sm" data-open="${d.id}">Abrir</button>${me.canWrite && (d.createdBy === me.uid || me.admin) ? `<button class="btn ghost sm" data-del="${d.id}">Excluir</button>` : ""}</div></div>`).join("")}</div>` : `<div class="empty">Nenhuma planilha ainda.<br>Crie a primeira acima.</div>`}`;
+    const input = list.querySelector(".new input");
+    if (previous) input.value = previous.value;
+    if (focused) input.focus();
     list.querySelector(".new").onsubmit = async (ev) => {
-      ev.preventDefault(); const i = ev.target.querySelector("input"), name = i.value.trim(); if (!name) return; i.value = ""; err = "";
+      ev.preventDefault(); if (!me.canWrite) return; const i = ev.target.querySelector("input"), name = i.value.trim(); if (!name) return; i.value = ""; err = "";
       try { const r = await addDoc(collection(db, "sheets"), { name, data: "", createdBy: me.uid, by: nick, byUid: me.uid, ts: serverTimestamp() }); openSheet(r.id); } catch (e) { fail(e); }
     };
     list.querySelectorAll("[data-open]").forEach((x) => x.onclick = (ev) => { ev.stopPropagation(); openSheet(x.dataset.open); });
@@ -121,7 +126,7 @@ export function init(ctx) {
     const id = cur.id; dirty = false; status("Salvando…");
     try {
       const data = await pack(wb.save());
-      if (data.length > MAX) { status("Planilha grande demais para salvar (limite ≈ 1 MB compactada).", true); return; }
+      if (data.length > MAX) { dirty = true; status("Planilha grande demais para salvar (limite ≈ 1 MB compactada).", true); return; }
       saved = data;
       await updateDoc(doc(db, "sheets", id), { data, by: nick, byUid: me.uid, ts: serverTimestamp() });
       if (cur?.id === id) status("Salvo ✓");
@@ -139,7 +144,7 @@ export function init(ctx) {
       q(".load").style.display = "none"; status(me.canWrite ? "Salvo ✓" : "Somente leitura");
     } catch (e) { fail(e); }
   }
-  async function closeSheet() { await save(); cur = null; root.classList.remove("editing"); back.hidden = true; h1.hidden = false; title.hidden = true; status(""); drawList(); }
+  async function closeSheet() { await save(); if (dirty) return; cur = null; root.classList.remove("editing"); back.hidden = true; h1.hidden = false; title.hidden = true; status(""); drawList(); }
 
   back.onclick = closeSheet;
   title.onchange = async () => { const n = title.value.trim(); if (cur && n && n !== cur.name) { cur.name = n; try { await updateDoc(doc(db, "sheets", cur.id), { name: n, by: nick, byUid: me.uid, ts: serverTimestamp() }); } catch (e) { fail(e); } } };
@@ -162,5 +167,12 @@ export function init(ctx) {
   }, fail);
 
   drawList();
-  return { open() { root.classList.add("open"); if (!cur) drawList(); } };
+  return {
+    async open(create = false) {
+      root.classList.add("open");
+      if (create && me.canWrite && cur) await closeSheet();
+      if (!cur) drawList();
+      if (create && me.canWrite && !cur) list.querySelector(".new input").focus();
+    }
+  };
 }
