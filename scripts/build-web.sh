@@ -78,7 +78,7 @@ zsh "$repo/web/build.sh" "$out"
 
 # ---- 3. frontend do Waydocs ----------------------------------------------------------------------
 log "3/5 Frontend do Waydocs"
-for f in loway.js loway-config.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png index.html; do
+for f in loway.js loway-config.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html; do
   [ -f "web/$f" ] || die "web/$f nao existe"
   cp "web/$f" "$out/$f"
 done

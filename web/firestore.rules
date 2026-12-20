@@ -60,6 +60,16 @@ service cloud.firestore {
       allow write: if editor() && request.resource.data.byUid == request.auth.uid;
     }
 
+    // Planilhas: todos leem; editor cria e salva; so quem criou (ou o admin) exclui.
+    match /sheets/{id} {
+      allow read: if member();
+      allow create: if editor()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.byUid == request.auth.uid;
+      allow update: if editor() && request.resource.data.byUid == request.auth.uid;
+      allow delete: if isAdmin() || (editor() && resource.data.createdBy == request.auth.uid);
+    }
+
     // Chat do time: todos leem; editor envia; so o autor apaga a propria mensagem (o admin apaga qualquer uma).
     match /chat/{id} {
       allow read: if member();

@@ -80,7 +80,7 @@
 80|Falha ao mover para pastas reais
 81| (cópia recuperada)
 82|Quadro
-83|Banco de dados
+83|Planilha
 84|Mostrar barra lateral
 85|Abrir no navegador
 86|Voltar à visualização
@@ -476,7 +476,7 @@
 480|Convertido para Markdown
 481|Convertido para um documento do Waydocs
 482|Novo quadro
-483|Novo banco de dados
+483|Nova planilha
 484|Pasta sem título
 485|Refeito:
 486|Desfeito:

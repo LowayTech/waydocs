@@ -1,7 +1,7 @@
 ﻿// Waydocs service worker: the app shell (page, wasm, fonts, panel) is kept so the PWA opens
 // at once and offline; Firebase (firebase.googleapis.com, gstatic, firestore) is never touched here.
 // Bump VERSION on every build so a new one replaces the old copy.
-const VERSION = "waydocs-11";
+const VERSION = "waydocs-14";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

@@ -127,11 +127,25 @@ pub fn tick(cx: &mut App) {
         set(&o, "id", &id.into());
         set(&o, "title", &title.into());
         // where in the page the caret is: the block's place and its first words
-        if let Some((unit, text)) = w.editor.as_ref().filter(|_| has).and_then(|e| e.read(cx).caret_snippet()) {
+        if let Some((unit, off, text)) = w.editor.as_ref().filter(|_| has).and_then(|e| e.read(cx).caret_snippet()) {
             set(&o, "block", &unit.into());
+            set(&o, "off", &off.into());
             set(&o, "snippet", &text.into());
         }
         set(&window, "LOWAY_NOW", &o);
+        // where the others' carets (`window.LOWAY_PEERS`: [{uid, block, off}]) fall on this screen, for their name tags
+        let rects = Array::new();
+        if has && let Some(ed) = w.editor.as_ref() && let Some(list) = get(&window, "LOWAY_PEERS").dyn_ref::<Array>() {
+            let peers: Vec<JsValue> = list.iter().collect();
+            let at: Vec<(u32, u32)> = peers.iter().map(|p| (get(p, "block").as_f64().unwrap_or(0.0).max(0.0) as u32, get(p, "off").as_f64().unwrap_or(0.0).max(0.0) as u32)).collect();
+            for (p, r) in peers.iter().zip(ed.read(cx).peer_rects(&at)) {
+                let Some([x, y, h]) = r else { continue };
+                let q = Object::new();
+                set(&q, "uid", &get(p, "uid")); set(&q, "x", &x.into()); set(&q, "y", &y.into()); set(&q, "h", &h.into());
+                rects.push(&q);
+            }
+        }
+        set(&window, "LOWAY_RECTS", &rects);
         if arrived { cx.notify(); }
     });
 }

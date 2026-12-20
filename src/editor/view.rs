@@ -901,12 +901,29 @@ impl Editor {
 
     /// Where the caret is, for the team panel's presence (src/app/loway.rs): the block's place among
     /// the page's stops and its first words. `None` in a 画板 or a 数据表 file.
-    pub fn caret_snippet(&self) -> Option<(u32, String)> {
+    pub fn caret_snippet(&self) -> Option<(u32, u32, String)> {
         if self.board_file || self.table_file { return None }
         let head = self.core.sel.head.block;
         let ix = self.core.units().iter().position(|u| u.id == head)? as u32;
         let t = self.core.text_of(head)?;
-        Some((ix, t.text.chars().take(70).collect()))
+        Some((ix, self.core.sel.head.offset as u32, t.text.chars().take(70).collect()))
+    }
+
+    /// Where other people's carets (block place and offset, as `caret_snippet` gave them) are on screen now, in
+    /// window coordinates `[x, top, height]`; `None` for one whose line is not drawn (scrolled away, hidden).
+    pub fn peer_rects(&self, peers: &[(u32, u32)]) -> Vec<Option<[f32; 3]>> {
+        if self.board_file || self.table_file { return vec![None; peers.len()] }
+        let units = self.core.units();
+        peers.iter().map(|&(u, off)| {
+            let u = units.get(u as usize)?;
+            if self.core.is_hidden(u.id) { return None }
+            let off = match self.core.text_of(u.id) {
+                Some(t) if u.text => { let mut o = (off as usize).min(t.text.len()); while !t.text.is_char_boundary(o) { o -= 1 } o }
+                _ => 0,
+            };
+            let b = self.probe(super::overlays::Probe::Point(Pos::new(u.id, off)))?;
+            Some([f32::from(b.origin.x), f32::from(b.origin.y), f32::from(b.size.height)])
+        }).collect()
     }
 
     /// The caret back where `caret_place` found it, as the page opens; nothing when the page has

@@ -12,10 +12,9 @@ const configured = !String(firebaseConfig.apiKey).startsWith("COLE");
 
 const css = `
 #lw,#lw *,#lw-btn,#lw-nick,#lw-nick *{box-sizing:border-box}
-#lw,#lw-btn,#lw-nick{--bg:#fff;--bg2:#f6f6f7;--fg:#18181b;--mut:#71717a;--line:#e4e4e7;--acc:#4f46e5;--accfg:#fff;--ok:#16a34a;--okbg:#dcfce7;--warn:#a16207;--warnbg:#fef9c3;--bad:#b91c1c;--badbg:#fee2e2;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-color-scheme:dark){#lw,#lw-btn,#lw-nick{--bg:#16161a;--bg2:#202026;--fg:#f4f4f5;--mut:#a1a1aa;--line:#2e2e36;--acc:#818cf8;--accfg:#10101a;--ok:#4ade80;--okbg:#14301f;--warn:#facc15;--warnbg:#33290a;--bad:#f87171;--badbg:#3a1616}}
+#lw,#lw-btn,#lw-sbtn,#lw-nick{--bg:#0b0b0c;--bg2:#151517;--fg:#f5f5f6;--mut:#8b8b92;--line:#26262a;--acc:#ececef;--accfg:#0b0b0c;--ok:#4ade80;--okbg:#14301f;--warn:#facc15;--warnbg:#33290a;--bad:#f87171;--badbg:#3a1616;--serif:"Instrument Serif","Cormorant Garamond",Georgia,serif;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 #lw-btn{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:9px 14px 9px 12px;font:600 13px/1 inherit;background:var(--bg);color:var(--fg);box-shadow:0 4px 18px #0003;cursor:pointer;transition:transform .12s}
-#lw-btn:hover{transform:translateY(-1px)}
+#lw-btn:hover,#lw-sbtn:hover{transform:translateY(-1px)}#lw-sbtn{position:fixed;right:16px;bottom:64px;z-index:20;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:600 13px/1 inherit;background:var(--bg);color:var(--fg);box-shadow:0 4px 18px #0003;cursor:pointer;transition:transform .12s}
 #lw-btn i{width:8px;height:8px;border-radius:50%;background:#a1a1aa}#lw-btn i.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e33}
 #lw-btn b{background:var(--acc);color:var(--accfg);border-radius:999px;padding:2px 7px;font-size:11px}
 #lw{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:21;background:var(--bg);color:var(--fg);border-left:1px solid var(--line);box-shadow:-8px 0 32px #0003;display:none;flex-direction:column;font-size:14px;line-height:1.4}
@@ -56,21 +55,31 @@ const css = `
 #lw .setup{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px;font-size:13px}
 #lw .empty{text-align:center;color:var(--mut);padding:28px 8px}#lw .empty b{display:block;font-size:30px;margin-bottom:6px}
 #lw .sync{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut)}
-#lw-nick{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(900px 520px at 15% 0%,#6366f155,transparent 60%),radial-gradient(800px 500px at 100% 100%,#0ea5e944,transparent 60%),var(--bg2)}
-#lw-nick>div{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:22px;padding:34px 30px 26px;width:min(400px,100%);box-shadow:0 30px 80px #0004}
-#lw-nick .logo{display:flex;flex-direction:column;align-items:center;margin-bottom:22px}
-#lw-nick .logo img{width:60px;height:60px;border-radius:16px;box-shadow:0 8px 24px #4f46e555;margin-bottom:12px}
-#lw-nick h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;text-align:center}
-#lw-nick p{margin:6px 0 20px;color:var(--mut);font-size:14px;text-align:center;line-height:1.45}
+#lw-nick{position:fixed;inset:0;z-index:30;overflow:auto;background:#0a0a0b;color:var(--fg)}
+#lw-nick::before{content:"";position:fixed;inset:0;background-image:radial-gradient(#ffffff1f 1px,transparent 1.2px);background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at 30% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 30% 40%,#000 20%,transparent 75%);pointer-events:none}
+#lw-nick::after{content:"";position:fixed;width:min(760px,90vw);aspect-ratio:1;right:-8vw;bottom:-22vw;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffffff55 0,#ffffff14 22%,transparent 46%),radial-gradient(#ffffff70 1px,transparent 1.4px) 0 0/9px 9px;-webkit-mask-image:radial-gradient(circle,#000 56%,transparent 71%);mask-image:radial-gradient(circle,#000 56%,transparent 71%);box-shadow:inset -40px -30px 90px #0009;opacity:.85;pointer-events:none}
+#lw-nick .wrap{position:relative;z-index:1;min-height:100%;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:40px;max-width:1180px;margin:0 auto;padding:36px 32px}
+#lw-nick .wrap.solo{grid-template-columns:1fr;justify-items:center}
+#lw-nick .brand{font-size:30px;font-weight:600;line-height:1;letter-spacing:-.04em;margin-bottom:56px;display:flex;align-items:center;gap:12px}#lw-nick .brand img{width:34px;height:34px;border-radius:9px}
+#lw-nick .hero h1{margin:0;font-size:clamp(38px,5.2vw,68px);font-weight:600;line-height:1.02;letter-spacing:-.035em}
+#lw-nick .hero h1 em{display:block;font:italic 400 clamp(42px,5.8vw,76px)/1 var(--serif);letter-spacing:-.01em;background:linear-gradient(180deg,#fff,#9a9aa2);-webkit-background-clip:text;background-clip:text;color:transparent}
+#lw-nick .hero p{margin:22px 0 0;max-width:430px;color:var(--mut);font-size:17px;line-height:1.5;text-align:left}
+#lw-nick .box{background:linear-gradient(180deg,#ffffff0d,#ffffff05);border:1px solid #ffffff1c;border-radius:26px;padding:34px 30px 24px;width:min(410px,100%);justify-self:end;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 90px #000a,inset 0 1px 0 #ffffff14}
+#lw-nick .wrap.solo .box{justify-self:center}
+#lw-nick .box h2{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-.02em;text-align:left}
+#lw-nick .box h2 em{font:italic 400 26px var(--serif)}
+#lw-nick .box p{margin:0 0 20px;color:var(--mut);font-size:14px;text-align:left;line-height:1.45}
 #lw-nick label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px 2px}
-#lw-nick input{width:100%;margin-bottom:14px;display:block;height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;font-size:15px}
-#lw-nick input:focus{outline:2px solid var(--acc);outline-offset:-1px}
-#lw-nick .pw{position:relative}#lw-nick .pw input{padding-right:64px}#lw-nick .pw button{position:absolute;right:6px;top:6px;height:34px;border:0;background:none;color:var(--acc);font:600 12px inherit;cursor:pointer;border-radius:8px;padding:0 10px}
-#lw-nick .alt{display:block;text-align:center;margin-top:16px;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none}#lw-nick .alt:hover{text-decoration:underline}
+#lw-nick input{width:100%;margin-bottom:14px;display:block;height:48px;padding:0 15px;border:1px solid #ffffff1f;border-radius:14px;background:#00000066;color:var(--fg);font:inherit;font-size:15px}
+#lw-nick input::placeholder{color:#5d5d65}
+#lw-nick input:focus{outline:none;border-color:#ffffff66;box-shadow:0 0 0 3px #ffffff14}
+#lw-nick .pw{position:relative}#lw-nick .pw input{padding-right:72px}#lw-nick .pw button{position:absolute;right:6px;top:7px;height:34px;border:0;background:none;color:var(--mut);font:600 12px inherit;cursor:pointer;border-radius:9px;padding:0 10px}#lw-nick .pw button:hover{color:var(--fg)}
+#lw-nick .alt{display:block;text-align:center;margin-top:16px;font-size:13px;font-weight:500;color:var(--mut);text-decoration:none}#lw-nick .alt:hover{color:var(--fg)}
 #lw-nick .err,#lw-nick .ok{border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.4}#lw-nick .err{background:var(--badbg);color:var(--bad)}#lw-nick .ok{background:var(--okbg);color:var(--ok)}
-#lw-nick .btn{width:100%;height:46px;padding:0;border-radius:12px;font-size:15px;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;box-shadow:0 8px 20px #4f46e540;border:0;font-weight:700;cursor:pointer}#lw-nick .btn:disabled{opacity:.6;cursor:default}#lw-nick .btn.ghost{background:var(--bg2);color:var(--fg);box-shadow:none;margin-top:10px}
-#lw-nick button,#lw-nick h2,#lw-nick input,#lw-nick select{font-family:inherit}
-#lw-nick .foot{margin:22px 0 0;font-size:11.5px;color:var(--mut);text-align:center}
+#lw-nick .btn{width:100%;height:50px;padding:0;border:0;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;color:#0b0b0c;background:linear-gradient(180deg,#fff,#c9c9ce);box-shadow:0 10px 28px #ffffff1f,inset 0 -2px 0 #00000014;transition:transform .12s,filter .12s}#lw-nick .btn:hover{transform:translateY(-1px);filter:brightness(1.04)}#lw-nick .btn:disabled{opacity:.6;cursor:default;transform:none}
+#lw-nick button,#lw-nick h1,#lw-nick h2,#lw-nick input,#lw-nick select{font-family:inherit}
+#lw-nick .box p.foot{margin:22px 0 0;font-size:11.5px;color:#6a6a72;text-align:center}
+@media (max-width:900px){#lw-nick .wrap{grid-template-columns:1fr;gap:26px;padding:28px 20px}#lw-nick .brand{margin-bottom:26px}#lw-nick .box{justify-self:center}#lw-nick .hero p{font-size:15px}}
 #lw .adm{display:grid;gap:8px;margin-bottom:12px}#lw .adm select,#lw select.sel{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:inherit}
 #lw .adm input[type=text],#lw .adm input[type=email]{width:100%}
 #lw .note{font-size:12px;color:var(--mut);margin:0 0 12px;line-height:1.45}#lw .okmsg{background:var(--okbg);color:var(--ok);border-radius:10px;padding:9px 11px;margin-bottom:12px;font-size:13px}
@@ -81,17 +90,22 @@ const css = `
 #lw .msg .n{font-size:11px;font-weight:700;opacity:.75}#lw .msg .tx{white-space:pre-wrap;word-break:break-word}#lw .msg .h{font-size:10.5px;opacity:.6;margin-top:2px}
 #lw .msg .del{border:0;background:none;color:inherit;opacity:.5;cursor:pointer;font-size:11px;padding:0 0 0 6px}
 #lw .cm .tx{white-space:pre-wrap;word-break:break-word;margin-top:4px}
+#lw-carets{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+.lwc{position:absolute;left:0;top:0;width:2px;border-radius:1px;transition:transform .14s linear,opacity .15s;will-change:transform}
+.lwc b{position:absolute;left:-1px;top:-18px;padding:3px 7px;border-radius:6px 6px 6px 0;font:600 11px/1.1 Inter,system-ui,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 2px 8px #0005}
+.lwc.flip b{top:auto;bottom:-18px;border-radius:0 6px 6px 6px}
 @media (max-width:640px){#lw{width:100vw;border-left:0}}
 `;
-document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: css }), Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }));
 
 const btn = $(`<button id="lw-btn" title="Equipe, tarefas e notas"><i></i><span>Equipe</span><b hidden>0</b></button>`);
+const sbtn = $(`<button id="lw-sbtn" title="Planilhas do time" hidden>▦ Planilhas</button>`);
 const panel = $(`<aside id="lw"><header><h1>Waydocs</h1><span class="me" title="Sair da conta"></span><button class="out" title="Sair">Sair</button><button class="x" title="Fechar (Esc)">×</button></header><nav><button data-t="tasks" class="on">Tarefas</button><button data-t="chat">Chat</button><button data-t="comments">Comentários</button><button data-t="people">Pessoas</button><button data-t="admin" hidden>Admin</button></nav><main></main><div class="sync"><span class="dot"></span><span class="st">Conectando…</span></div></aside>`);
-document.body.append(btn, panel);
+document.body.append(btn, sbtn, panel);
 const main = panel.querySelector("main");
 // the wasm editor listens to the whole page for keys and pointer events and keeps the focus: what
 // happens inside the panel and the nickname dialog stays there, so typing in them works
-for (const el of [panel, btn]) for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) el.addEventListener(t, (e) => { if (e.type !== "keydown" || e.key !== "Escape") e.stopPropagation(); });
+for (const el of [panel, btn, sbtn]) for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) el.addEventListener(t, (e) => { if (e.type !== "keydown" || e.key !== "Escape") e.stopPropagation(); });
 
 let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: "", email: "", role: "editor" };
 // No e-mail is kept in this code: who may come in, and who is an administrator, is the `members` collection
@@ -104,6 +118,23 @@ const COLORS = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899"
 const color = (n) => COLORS[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const av = (n, lg) => `<span class="av ${lg ? "lg" : ""}" style="background:${color(n)}">${esc((n || "?")[0].toUpperCase())}</span>`;
 const here = () => window.LOWAY_NOW || {};
+// other people's carets with their names, on the line they are editing (like Google Docs): the editor (src/app/loway.rs)
+// turns `window.LOWAY_PEERS` into screen positions `window.LOWAY_RECTS`; the tags are drawn here
+const caretLayer = $(`<div id="lw-carets"></div>`);
+document.body.append(caretLayer);
+window.LOWAY_PEERS = []; window.LOWAY_PEERS_INFO = {};
+const carets = new Map();
+setInterval(() => {
+  const rects = Array.isArray(window.LOWAY_RECTS) ? window.LOWAY_RECTS : [], info = window.LOWAY_PEERS_INFO || {}, seen = new Set();
+  for (const r of rects) {
+    const i = info[r.uid]; if (!i) continue; seen.add(r.uid);
+    let el = carets.get(r.uid);
+    if (!el) { el = $(`<div class="lwc" style="background:${i.color}"><b style="background:${i.color}">${esc(i.nick)}</b></div>`); caretLayer.append(el); carets.set(r.uid, el); }
+    el.style.height = Math.max(14, r.h) + "px"; el.style.transform = `translate(${Math.round(r.x)}px,${Math.round(r.y)}px)`; el.classList.toggle("flip", r.y < 26); el.style.opacity = 1;
+  }
+  for (const [uid, el] of carets) if (!seen.has(uid)) { el.remove(); carets.delete(uid); }
+  if (window.LOWAY_SHEETS) { window.LOWAY_SHEETS = false; sbtn.click(); }
+}, 120);
 
 const toggle = (on) => { panel.classList.toggle("open", on); if (on) render(); };
 btn.onclick = () => toggle(!panel.classList.contains("open"));
@@ -126,19 +157,22 @@ const authError = (e) => {
 };
 function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
-    const d = $(`<div id="lw-nick"><div>
-      <div class="logo"><img src="icon-192.png" alt=""><h2>Waydocs</h2></div>
-      <form class="lg"><p>Entre com o e-mail e a senha do seu acesso.</p>
+    const d = $(`<div id="lw-nick"><div class="wrap">
+      <div class="hero"><div class="brand"><img src="favicon-32.png" alt="">Loway</div>
+        <h1>Documentos que o time <em>escreve junto.</em></h1>
+        <p>Notas, tarefas e conversa em tempo real, num só lugar.</p></div>
+      <div class="box">
+      <form class="lg"><h2>Entrar</h2><p>Use o e-mail e a senha do seu acesso.</p>
         <label>E-mail</label><input type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label>Senha</label><div class="pw"><input type="password" name="p" placeholder="Sua senha" autocomplete="current-password" required><button type="button" class="eye">Mostrar</button></div>
         <div class="err" hidden></div><button class="btn">Entrar</button>
         <a href="#" class="alt">Primeiro acesso ou esqueci a senha</a></form>
-      <form class="rs" hidden><p>Digite o e-mail do seu acesso. Enviaremos um link para você criar a senha.</p>
+      <form class="rs" hidden><h2>Criar <em>senha</em></h2><p>Digite o e-mail do seu acesso. Enviaremos um link para você criar a senha.</p>
         <label>E-mail</label><input type="email" name="r" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <div class="err" hidden></div><div class="ok" hidden></div><button class="btn">Enviar link</button>
         <a href="#" class="alt">Voltar para o login</a></form>
-      <p class="foot">Acesso restrito. Peça ao administrador para liberar o seu e-mail.</p></div></div>`);
-    const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
+      <p class="foot">Acesso restrito. Peça ao administrador para liberar o seu e-mail.</p></div></div></div>`);
+        const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
     const eye = d.querySelector(".eye"); eye.onclick = () => { const i = lg.querySelector("input[type=password],input[name=p]"); const show = i.type === "password"; i.type = show ? "text" : "password"; eye.textContent = show ? "Ocultar" : "Mostrar"; };
     const show = (el, msg) => { el.hidden = !msg; el.textContent = msg || ""; };
     lg.onsubmit = async (ev) => {
@@ -167,10 +201,9 @@ function loginDialog({ signIn, reset }) {
 }
 // A signed-in account the admin has not released (or has switched off): nothing is loaded, only this screen.
 function blockedDialog(email, signOutFn) {
-  const d = $(`<div id="lw-nick"><div><div class="logo"><img src="icon-192.png" alt=""><h2>Acesso não liberado</h2></div>
+  const d = $(`<div id="lw-nick"><div class="wrap solo"><div class="box"><h2>Acesso <em>não liberado</em></h2>
     <p>A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.</p>
-    <button class="btn">Sair</button></div></div>`);
-  d.querySelector(".btn").onclick = signOutFn;
+    <button class="btn">Sair</button></div></div></div>`);  d.querySelector(".btn").onclick = signOutFn;
   for (const t of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel"]) d.addEventListener(t, (e) => e.stopPropagation());
   document.body.append(d);
 }
@@ -326,6 +359,11 @@ async function start() {
     rmComment: guard((id) => deleteDoc(doc(db, "comments", id))),
   };
 
+  // spreadsheets: the editor is a separate module, loaded the first time someone opens it
+  let sheets = null;
+  sbtn.hidden = false;
+  sbtn.onclick = async () => { try { sheets ??= (await import("./loway-sheets.js")).init({ db, fs, me, nick }); sheets.open(); } catch (e) { fail(e); } };
+
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
     onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ email: d.id, ...d.data() })); render(); }, fail);
@@ -396,14 +434,27 @@ async function start() {
   }, fail);
 
   // presence: what I have open, by nickname; a heartbeat keeps "online" true
-  let last = "";
+  // the caret's place (block and offset) goes too, so the others can show my name on my line
+  let last = "", lastAt = 0;
+  const keyOf = (n) => `${n.id}|${n.title}|${n.block}|${n.off}|${n.snippet}`;
   const beat = (force) => {
-    const n = here(), key = `${n.id}|${n.title}|${n.block}|${n.snippet}`;
+    const n = here(), key = keyOf(n);
     if (!force && key === last && document.hidden) return;
-    last = key;
-    setDoc(doc(db, "presence", me.uid), { nick, noteId: n.id || "", noteTitle: n.title || "", block: n.block ?? null, snippet: n.snippet || "", ts: serverTimestamp() }).catch(fail);
+    last = key; lastAt = Date.now();
+    setDoc(doc(db, "presence", me.uid), { nick, noteId: n.id || "", noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() }).catch(fail);
   };
-  beat(true); setInterval(() => beat(false), 20000); setInterval(() => { const n = here(); if (`${n.id}|${n.title}|${n.block}|${n.snippet}` !== last) beat(true); }, 2000);
+  beat(true); setInterval(() => beat(false), 20000);
+  setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 700) beat(true); }, 400);
+  // who else is on this same note, and where (read by the editor, which answers with screen positions)
+  const peers = () => {
+    const cur = here(), list = [], info = {};
+    for (const p of people) {
+      if (p.uid === me.uid || !online(p) || !cur.id || p.noteId !== cur.id || p.block == null) continue;
+      list.push({ uid: p.uid, block: p.block, off: p.off || 0 }); info[p.uid] = { nick: p.nick, color: color(p.nick) };
+    }
+    window.LOWAY_PEERS_INFO = info; window.LOWAY_PEERS = list;
+  };
+  setInterval(peers, 300);
   document.addEventListener("visibilitychange", () => !document.hidden && beat(true));
   render();
 }
