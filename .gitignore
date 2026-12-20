@@ -27,6 +27,7 @@ serviceAccount*.json
 service-account*.json
 /.secrets/
 /scripts/node_modules/
+/loway/firebase/node_modules/
 
 # Waydocs web build output (scripts/build-web.sh)
 /dist-web/

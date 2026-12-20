@@ -223,7 +223,7 @@ function draw() {
   panel.querySelector(".st").textContent = { on: "Conectado · tempo real", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
   panel.querySelector(".sync .dot").className = "dot" + (status === "on" ? " on" : "");
   panel.querySelector(".me").innerHTML = me ? `${av(me.nick)}@${esc(me.nick)}` : "";
-  if (!configured) { main.innerHTML = `<div class="setup"><b>Falta configurar o Firebase.</b><br>Preencha <code>web/loway-config.js</code>.</div>`; return; }
+  if (!configured) { main.innerHTML = `<div class="setup"><b>Falta configurar o Firebase.</b><br>Preencha <code>loway/web/loway-config.js</code>.</div>`; return; }
   panel.querySelector('nav [data-t="admin"]').hidden = !me?.admin;
   const e = (err ? `<div class="err">${esc(err)}</div>` : "") + (me && !me.canWrite ? `<div class="setup" style="margin-bottom:12px">Seu perfil é <b>somente leitura</b>: você vê tudo, mas não cria nem edita.</div>` : "");
   main.className = "";

@@ -1,4 +1,4 @@
-//! Waydocs: the window's side of the team panel (web/loway.js).
+//! Waydocs: the window's side of the team panel (loway/web/loway.js).
 //! - Every tick the open page is published on `window.LOWAY_NOW` (`{id, title, block, snippet}`) for the
 //!   presence, and a page the panel asked for (`window.LOWAY_OPEN = id`) is opened.
 //! - The notes and project folders are shared through Firestore. A project folder is a top-level folder

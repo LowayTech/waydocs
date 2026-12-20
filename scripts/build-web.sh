@@ -8,7 +8,7 @@
 #      Cargo.lock e wasm-opt (binaryen). Instala o que faltar (Linux; no macOS use brew).
 #   2. Roda web/build.sh (perfil `web` + wasm-opt): quiet_md.js, o .wasm otimizado, katex/mermaid, l10n-*.bin,
 #      assets-late.bin, guides.bin, fontes e index.html.
-#   3. Junta o frontend do Waydocs por cima: loway.js, loway-config.js, loway-sw.js, manifest e icones.
+#   3. Empacota o frontend do Waydocs a partir de loway/web/.
 #      A versao do service worker vira a do commit, entao cada deploy troca o cache dos usuarios.
 #   4. Gera libraries/loway.qmdb (o pacote de biblioteca que o index.html carrega). Origem: a pasta
 #      web/library/ se existir (empacotada por web/bundle.py); senao, uma biblioteca vazia (as notas vivem no Firestore).
@@ -78,15 +78,16 @@ zsh "$repo/web/build.sh" "$out"
 
 # ---- 3. frontend do Waydocs ----------------------------------------------------------------------
 log "3/5 Frontend do Waydocs"
+frontend="$repo/loway/web"
 for f in loway.js loway-config.js loway-sheets.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html; do
-  [ -f "web/$f" ] || die "web/$f nao existe"
-  cp "web/$f" "$out/$f"
+  [ -f "$frontend/$f" ] || die "$frontend/$f nao existe"
+  cp "$frontend/$f" "$out/$f"
 done
 stamp=$( (git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S) | head -n1)
-sed -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"waydocs-$stamp\";/" web/loway-sw.js > "$out/loway-sw.js"
+sed -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"waydocs-$stamp\";/" "$frontend/loway-sw.js" > "$out/loway-sw.js"
 grep -q "waydocs-$stamp" "$out/loway-sw.js" || die "nao consegui carimbar a versao do service worker"
 for f in index.html loway.js; do
-  sed "s/__BUILD__/$stamp/g" "web/$f" > "$out/$f"
+  sed "s/__BUILD__/$stamp/g" "$frontend/$f" > "$out/$f"
 done
 echo "service worker: waydocs-$stamp"
 

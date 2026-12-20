@@ -1,5 +1,5 @@
 ﻿// Waydocs: configuração do Firebase (projeto waydocs-e4d1d). Estes valores são públicos por desenho;
-// quem protege os dados são as regras do Firestore (web/firestore.rules) e o login.
+// quem protege os dados são as regras do Firestore (loway/firebase/firestore.rules) e o login.
 export const firebaseConfig = {
   apiKey: "AIzaSyAOXhQAYVlLLbqi9muLu1d4Pw8YsR94kL4",
   authDomain: "waydocs-e4d1d.firebaseapp.com",

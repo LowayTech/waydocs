@@ -11,7 +11,7 @@
 //       removeu pelo app). Sem --yes so mostra o que apagaria. Nunca apaga um admin.
 //
 // Uso (PowerShell):
-//   cd scripts; npm install
+//   cd loway/firebase; npm install
 //   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\caminho\fora-do-repo\waydocs-chave.json"
 //   node members.mjs bootstrap --admin voce@exemplo.com
 import { applicationDefault, initializeApp } from 'firebase-admin/app';

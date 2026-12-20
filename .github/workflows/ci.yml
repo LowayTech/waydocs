@@ -84,7 +84,7 @@ jobs:
       - name: Fingerprint editor inputs
         id: editor-inputs
         run: |
-          key=$(git ls-files -s -z -- . ':(exclude,glob)web/*.js' ':(exclude,glob)web/*.html' ':(exclude,glob)web/*.webmanifest' ':(exclude,glob)web/*.png' ':(exclude,glob)web/*.svg' ':!.github' | sha256sum | cut -d' ' -f1)
+          key=$(git ls-files -s -z -- . ':(exclude,glob)web/*.js' ':(exclude,glob)web/*.html' ':(exclude,glob)web/*.webmanifest' ':(exclude,glob)web/*.png' ':(exclude,glob)web/*.svg' ':!loway/web' ':!loway/firebase' ':!.github' | sha256sum | cut -d' ' -f1)
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
       - name: Cache optimized Rust editor

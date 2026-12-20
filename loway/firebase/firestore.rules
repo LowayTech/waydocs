@@ -5,7 +5,7 @@ service cloud.firestore {
     // Nenhum e-mail fica aqui. Quem entra e o que pode fazer vem da colecao `members`:
     // um documento por pessoa, com id = e-mail em minusculas, e os campos
     //   active: true/false   role: 'admin' | 'editor' | 'viewer'   name: apelido
-    // O primeiro admin e criado uma vez (scripts/members.mjs bootstrap); depois o admin gerencia pelo app.
+    // O primeiro admin e criado uma vez (loway/firebase/members.mjs bootstrap); depois o admin gerencia pelo app.
     function mail() {
       return request.auth.token.email.lower();
     }
