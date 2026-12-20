@@ -11,12 +11,8 @@ window.LOWAY_SYNC = window.LOWAY_SYNC || { inbox: [], ready: false, push() {} };
 const configured = !String(firebaseConfig.apiKey).startsWith("COLE");
 
 const css = `
-#lw,#lw *,#lw-btn,#lw-nick,#lw-nick *{box-sizing:border-box}
-#lw,#lw-btn,#lw-sbtn,#lw-nick{--bg:#0b0b0c;--bg2:#151517;--fg:#f5f5f6;--mut:#8b8b92;--line:#26262a;--acc:#ececef;--accfg:#0b0b0c;--ok:#4ade80;--okbg:#14301f;--warn:#facc15;--warnbg:#33290a;--bad:#f87171;--badbg:#3a1616;--serif:"Instrument Serif","Cormorant Garamond",Georgia,serif;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-#lw-btn{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:9px 14px 9px 12px;font:600 13px/1 inherit;background:var(--bg);color:var(--fg);box-shadow:0 4px 18px #0003;cursor:pointer;transition:transform .12s}
-#lw-btn:hover,#lw-sbtn:hover{transform:translateY(-1px)}#lw-sbtn{position:fixed;right:16px;bottom:64px;z-index:20;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:600 13px/1 inherit;background:var(--bg);color:var(--fg);box-shadow:0 4px 18px #0003;cursor:pointer;transition:transform .12s}
-#lw-btn i{width:8px;height:8px;border-radius:50%;background:#a1a1aa}#lw-btn i.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e33}
-#lw-btn b{background:var(--acc);color:var(--accfg);border-radius:999px;padding:2px 7px;font-size:11px}
+#lw,#lw *,#lw-nick,#lw-nick *{box-sizing:border-box}
+#lw,#lw-nick{--bg:#0b0b0c;--bg2:#151517;--fg:#f5f5f6;--mut:#8b8b92;--line:#26262a;--acc:#ececef;--accfg:#0b0b0c;--ok:#4ade80;--okbg:#14301f;--warn:#facc15;--warnbg:#33290a;--bad:#f87171;--badbg:#3a1616;--serif:"Instrument Serif","Cormorant Garamond",Georgia,serif;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 #lw{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:21;background:var(--bg);color:var(--fg);border-left:1px solid var(--line);box-shadow:-8px 0 32px #0003;display:none;flex-direction:column;font-size:14px;line-height:1.4}
 #lw.open{display:flex;animation:lwin .16s ease-out}
 @keyframes lwin{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
@@ -103,14 +99,12 @@ const css = `
 `;
 document.head.append(Object.assign(document.createElement("style"), { textContent: css }), Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }));
 
-const btn = $(`<button id="lw-btn" title="Equipe, tarefas e notas"><i></i><span>Equipe</span><b hidden>0</b></button>`);
-const sbtn = $(`<button id="lw-sbtn" title="Planilhas do time" hidden>▦ Planilhas</button>`);
 const panel = $(`<aside id="lw"><header><h1>Waydocs</h1><span class="me" title="Sair da conta"></span><button class="out" title="Sair">Sair</button><button class="x" title="Fechar (Esc)">×</button></header><nav><button data-t="tasks" class="on">Tarefas</button><button data-t="chat">Chat</button><button data-t="comments">Comentários</button><button data-t="people">Pessoas</button><button data-t="admin" hidden>Admin</button></nav><main></main><div class="sync"><span class="dot"></span><span class="st">Conectando…</span></div></aside>`);
-document.body.append(btn, sbtn, panel);
+document.body.append(panel);
 const main = panel.querySelector("main");
 // the wasm editor listens to the whole page for keys and pointer events and keeps the focus: what
 // happens inside the panel and the nickname dialog stays there, so typing in them works
-for (const el of [panel, btn, sbtn]) for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) el.addEventListener(t, (e) => { if (e.type !== "keydown" || e.key !== "Escape") e.stopPropagation(); });
+for (const el of [panel]) for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) el.addEventListener(t, (e) => { if (e.type !== "keydown" || e.key !== "Escape") e.stopPropagation(); });
 
 let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: "", email: "", role: "editor" };
 // No e-mail is kept in this code: who may come in, and who is an administrator, is the `members` collection
@@ -138,17 +132,17 @@ setInterval(() => {
     el.style.height = Math.max(14, r.h) + "px"; el.style.transform = `translate(${Math.round(r.x)}px,${Math.round(r.y)}px)`; el.classList.toggle("flip", r.y < 26); el.style.opacity = 1;
   }
   for (const [uid, el] of carets) if (!seen.has(uid)) { el.remove(); carets.delete(uid); }
-  if (window.LOWAY_SHEETS) { window.LOWAY_SHEETS = false; sbtn.click(); }
+  if (window.LOWAY_SHEETS) { window.LOWAY_SHEETS = false; window.LOWAY_OPEN_SHEETS?.(); }
 }, 120);
 
 const toggle = (on) => { panel.classList.toggle("open", on); if (on) render(); };
-btn.onclick = () => toggle(!panel.classList.contains("open"));
+window.LOWAY_TOGGLE_TEAM = () => toggle(!panel.classList.contains("open"));
 panel.querySelector(".x").onclick = () => toggle(false);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
 
 panel.querySelectorAll("nav button").forEach((b) => b.onclick = () => { tab = b.dataset.t; panel.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b)); render(); });
 
-// Access is only for the accounts the admin made (scripts/seed-users.mjs): e-mail and password. There is no
+// Access is only for the accounts the admin made (loway/firebase/members.mjs): e-mail and password. There is no
 // sign-up. First access (or a forgotten password): the e-mail gets a link to set one, with the same answer
 // whether the e-mail has an account or not.
 const GENERIC_RESET = "Se este e-mail tiver acesso, enviamos um link para criar a senha. Confira a caixa de entrada e o spam.";
@@ -220,9 +214,7 @@ function render() {
 
 function draw() {
   const nOn = people.filter(online).length;
-  const b = btn.querySelector("b"); b.hidden = !nOn; b.textContent = nOn;
-  btn.querySelector("i").className = status === "on" ? "on" : "";
-  panel.querySelector(".st").textContent = { on: "Conectado · tempo real", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
+  panel.querySelector(".st").textContent = { on: "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
   panel.querySelector(".sync .dot").className = "dot" + (status === "on" ? " on" : "");
   panel.querySelector(".me").innerHTML = me ? `${av(me.nick)}@${esc(me.nick)}` : "";
   if (!configured) { main.innerHTML = `<div class="setup"><b>Falta configurar o Firebase.</b><br>Preencha <code>loway/web/loway-config.js</code>.</div>`; return; }
@@ -331,14 +323,14 @@ async function start() {
   panel.querySelector(".out").onclick = leave;
   panel.querySelector(".me").onclick = leave;
   // signed out in another tab
-  onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (web/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
+  onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (loway/firebase/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
   const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
 
   onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
   onSnapshot(collection(db, "presence"), (s) => { people = s.docs.map((d) => ({ uid: d.id, ...d.data() })); render(); }, fail);
 
   // chat and comments fail on their own (e.g. rules not published yet) without taking the rest of the panel down
-  const soft = (what) => (e) => { console.warn("waydocs:", what, e); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de web/firestore.rules no Firebase.`; render(); } };
+  const soft = (what) => (e) => { console.warn("waydocs:", what, e); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
   onSnapshot(query(collection(db, "chat"), orderBy("ts", "desc"), fs.limit(150)), (s) => { chat = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("chat"));
   onSnapshot(query(collection(db, "comments"), orderBy("ts", "desc")), (s) => { comments = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("comentários"));
 
@@ -363,7 +355,6 @@ async function start() {
 
   // spreadsheets: the editor is a separate module, loaded the first time someone opens it
   let sheets = null;
-  sbtn.hidden = false;
   const openSheets = async (create) => {
     try {
       const module = await import("./loway-sheets.js?v=__BUILD__");
@@ -371,7 +362,7 @@ async function start() {
       await sheets.open(create);
     } catch (e) { fail(e); }
   };
-  sbtn.onclick = () => openSheets(false);
+  window.LOWAY_OPEN_SHEETS = () => openSheets(false);
   if (me.canWrite) window.LOWAY_CREATE_SHEET = () => openSheets(true);
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`

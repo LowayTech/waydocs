@@ -2481,6 +2481,8 @@ impl Workspace {
             (!e.preview).then(|| e.html_file.clone().map(|p| (p, e.html_source.is_some(), e.html_code.is_some()))).flatten()
         });
         let extra = if html.is_some() { 2. * (HEADER_ACTIONS_H + HEADER_ACTIONS_GAP) } else { 0. };
+        let team = crate::folders::team_button();
+        let extra = extra + if team.is_some() { 72. } else { 0. };
         let room = pane_w - left - crate::ui::header_right_inset() - 4. * HEADER_ACTIONS_H - 8. - 16. - extra;
         if room < 360. && !crumbs.is_empty() {
             let path: Vec<crate::folders::Crumb> = [(start.clone(), top_target.clone())].into_iter()
@@ -2581,6 +2583,7 @@ impl Workspace {
                     .h(px(HEADER_ACTIONS_H)).flex_none()
                     .flex()
                     .items_center()
+                    .children(team)
                     .when_some(html, |d, (path, available, code)| d
                         .child(seg("html-browser", "globe").tip(crate::l10n::tr("在浏览器中打开", "Open in Browser"), None)
                             .on_click(move |_, _, cx| cx.open_with_system(&path)))

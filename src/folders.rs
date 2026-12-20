@@ -4,6 +4,13 @@ use gpui::*;
 #[cfg(target_family = "wasm")]
 pub(crate) mod loway;
 
+pub(crate) fn team_button() -> Option<crate::design::Button> {
+    #[cfg(target_family = "wasm")]
+    { loway::team_button() }
+    #[cfg(not(target_family = "wasm"))]
+    { None }
+}
+
 /// What a 新建 row makes.
 #[derive(Clone, Copy)]
 pub(crate) enum Make {
