@@ -336,6 +336,7 @@ async function start() {
   me = { uid: user.uid, nick, mail, admin, canWrite: admin || mine.role === "editor" };
   const leave = async () => { if (confirm("Sair da conta @" + nick + "?")) await signOutNow(); };
   panel.querySelector(".out").onclick = leave;
+  window.LOWAY_SIGN_OUT = leave;
   panel.querySelector(".me").onclick = leave;
   // signed out in another tab
   onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (loway/firebase/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
