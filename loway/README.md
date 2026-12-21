@@ -11,15 +11,26 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Sincronização do editor, presença e pastas | `src/app/loway.rs` |
 | Ações do Waydocs no menu de criação | `src/folders/loway.rs` |
 | Componentes, ícones e tema do Quiet | `src/design/`, `src/ui.rs`, `src/theme.rs` |
+| Os mesmos componentes em CSS, para as telas em HTML | `loway/web/quiet-ui.css` |
 | Empacotamento do Waydocs | `scripts/build-web.sh` |
 
 Use `bash scripts/build-web.sh dist-web` para montar o Waydocs. O script copia uma lista explícita de arquivos públicos. A pasta de administração e as regras do Firestore ficam fora de `dist-web`. Para administrar membros, execute os comandos descritos em `loway/firebase/members.mjs` a partir de `loway/firebase/`.
 
 O botão Equipe usa o componente Button do Quiet nas barras de documentos e pastas. Ele chama `LOWAY_TOGGLE_TEAM` para abrir o painel. O login usa campos HTML com a tipografia e as dimensões do Quiet para funcionar antes do carregamento do editor.
 
+## Interface em HTML
+
+O login, o painel Equipe e as Planilhas são desenhados em HTML. Eles usam `loway/web/quiet-ui.css`, que traduz para CSS os tokens e componentes do design system do Quiet (`src/design/`, docs/design/COMPONENTS.md). Cada classe corresponde a um componente: `q-btn` (Button, com `primary`, `outline`, `secondary`, `ghost`, `destructive`, `link` e os tamanhos `lg`, `sm`, `tool`, `xs`), `q-field` (Field, Select e Textarea), `q-label`, `q-check`, `q-badge`, `q-kbd`, `q-avatar` (com `t0` a `t8`, as cores de Avatar::tinted), `q-dot`, `q-notice`, `q-seg` (Segmented), `q-card`, `q-popover`, `q-dialog`, `q-toast` e `q-empty`. Use essas classes em telas novas em vez de estilos próprios. O painel Equipe segue o layout da gaveta de Histórico de versões (`src/history/drawer.rs`).
+
+O código Rust é a referência. Quando um valor do design system mudar, atualize também `quiet-ui.css`. O tema claro ou escuro acompanha o editor: `src/app/loway.rs` publica `window.LOWAY_DARK`, e `loway.js` aplica esse valor em `html[data-quiet]`. Até o editor carregar, `index.html` usa o tema do sistema.
+
 O menu de criação usa o mesmo componente GPUI do Quiet para todas as opções. A ação Planilha está disponível quando o painel registra `LOWAY_CREATE_SHEET` para quem tem permissão de edição. Ela abre o formulário de nome. O Firestore continua validando cada gravação. As planilhas pertencem à equipe e ficam na coleção `sheets`. A pasta do documento atual não determina o destino.
 
 A ação Database conserva o comportamento anterior do fork. No Waydocs web sem SQLite, ela abre a lista de planilhas. O aplicativo nativo conserva a criação de bancos de dados do Quiet.
+
+## Imagens no Firestore
+
+As imagens (`png`, `jpg`, `webp`, `bmp`) vão para a coleção `files` em AVIF, com o lado maior em 1600 px (depois 1100 e 800 px, até caberem no limite de 700 KB). O caminho continua o mesmo, e o navegador que inseriu a imagem guarda o original. A codificação roda em um Web Worker (`loway/web/loway-images.js`) com o codificador do jSquash vendorizado em `loway/web/avif/`, para não travar o editor. Se o worker não carregar, a imagem vai em WebP, ou em JPEG no Safari, que não gera WebP. Quando uma imagem em AVIF chega do Firestore, ela é convertida para WebP (PNG no Safari) antes de entrar no editor, porque o decodificador do editor não lê AVIF. Uma imagem que ficaria maior em AVIF vai como está.
 
 ## Atualizar a base
 

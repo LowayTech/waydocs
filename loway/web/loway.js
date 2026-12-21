@@ -10,50 +10,42 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 window.LOWAY_SYNC = window.LOWAY_SYNC || { inbox: [], ready: false, push() {} };
 const configured = !String(firebaseConfig.apiKey).startsWith("COLE");
 
+// Quiet's components and tokens come from quiet-ui.css (index.html); here only how the panel is laid out:
+// version history's drawer (src/history/drawer.rs), a Popover under the header, 8 off the window's edges.
 const css = `
-#lw,#lw *,#lw-nick,#lw-nick *{box-sizing:border-box}
-#lw,#lw-nick{--bg:#0b0b0c;--bg2:#151517;--fg:#f5f5f6;--mut:#8b8b92;--line:#26262a;--acc:#ececef;--accfg:#0b0b0c;--ok:#4ade80;--okbg:#14301f;--warn:#facc15;--warnbg:#33290a;--bad:#f87171;--badbg:#3a1616;--serif:"Instrument Serif","Cormorant Garamond",Georgia,serif;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-#lw{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:21;background:var(--bg);color:var(--fg);border-left:1px solid var(--line);box-shadow:-8px 0 32px #0003;display:none;flex-direction:column;font-size:14px;line-height:1.4}
-#lw.open{display:flex;animation:lwin .16s ease-out}
-@keyframes lwin{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
-#lw header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
-#lw header h1{font-size:16px;margin:0;font-weight:700;flex:1}
-#lw .me{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);cursor:pointer}
-#lw .out{border:1px solid var(--line);background:none;color:var(--mut);border-radius:8px;padding:3px 9px;font:600 12px inherit;cursor:pointer}#lw .x{border:0;background:none;cursor:pointer;font-size:22px;line-height:1;color:var(--mut);padding:0 2px}
-#lw nav{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line)}
-#lw nav button{flex:1;padding:8px;border:0;border-radius:8px;background:none;font:600 13px inherit;color:var(--mut);cursor:pointer}
-#lw nav button.on{background:var(--bg2);color:var(--fg)}
-#lw main{flex:1;overflow:auto;padding:14px 16px}
-#lw form{display:flex;gap:8px;margin-bottom:6px}
-#lw input[type=text],#lw-nick input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:inherit}
-#lw input:focus,#lw-nick input:focus{outline:2px solid var(--acc);outline-offset:-1px}
-#lw .btn,#lw-nick .btn{border:0;border-radius:9px;padding:8px 13px;background:var(--acc);color:var(--accfg);font:600 12.5px inherit;cursor:pointer}
-#lw .btn:hover{filter:brightness(1.08)}
-#lw .btn.ghost{background:var(--bg2);color:var(--fg)}#lw .btn.sm{padding:5px 10px;font-size:12px}
-#lw .link{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin:0 0 12px}
-#lw .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-#lw .chip{border:1px solid var(--line);background:none;color:var(--mut);border-radius:999px;padding:4px 10px;font:600 12px inherit;cursor:pointer}
-#lw .chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-#lw .chip em{font-style:normal;opacity:.65;margin-left:4px}
-#lw .card{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
-#lw .card.done{opacity:.6}#lw .card.done .t{text-decoration:line-through}
-#lw .t{font-weight:600;word-break:break-word}
-#lw .m{font-size:12px;color:var(--mut);margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#lw .row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-#lw .tag{border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;background:var(--bg2);color:var(--mut)}
-#lw .tag.me{background:var(--okbg);color:var(--ok)}#lw .tag.free{background:var(--warnbg);color:var(--warn)}#lw .tag.doing{background:var(--bg2);color:var(--fg)}
-#lw .av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;flex:none}
-#lw .av.lg{width:34px;height:34px;font-size:14px}
-#lw .person{display:flex;gap:12px;align-items:center}#lw .person .grow{flex:1;min-width:0}
-#lw .person .sn{color:var(--fg);opacity:.8;font-style:italic}#lw .person .n{font-weight:600}#lw .person .w{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lw .dot{width:9px;height:9px;border-radius:50%;background:#a1a1aa;flex:none}#lw .dot.on{background:#22c55e;box-shadow:0 0 0 3px #22c55e33}
-#lw .err{background:var(--badbg);color:var(--bad);border-radius:10px;padding:9px 11px;margin-bottom:12px;font-size:13px}
-#lw .setup{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px;font-size:13px}
-#lw .empty{text-align:center;color:var(--mut);padding:28px 8px}#lw .empty b{display:block;font-size:30px;margin-bottom:6px}
-#lw .sync{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut)}
-@font-face{font-family:QuietInter;src:url("./fonts/Inter-Regular.ttf")}
-@font-face{font-family:QuietInter;src:url("./fonts/Inter-SemiBold.ttf");font-weight:600}
-#lw-nick{position:fixed;inset:0;z-index:30;overflow:auto;background:#fff;color:#171717;--mut:#606060;--line:#dedede;--bg2:white;--fg:#171717;--acc:#171717;--accfg:white;font:14px/1.5 QuietInter,system-ui,sans-serif}
+#lw{position:fixed;top:calc(56px + env(safe-area-inset-top));right:8px;bottom:calc(8px + max(env(safe-area-inset-bottom),var(--lw-kb,0px)));width:min(400px,calc(100vw - 16px));z-index:21;display:none;flex-direction:column;overflow:hidden}
+#lw.open{display:flex;animation:lwin .15s ease-out}
+@keyframes lwin{from{transform:translateY(-4px);opacity:0}to{transform:none;opacity:1}}
+#lw header{flex:none;display:flex;flex-direction:column;gap:10px;padding:14px 14px 8px}
+#lw header .top{display:flex;align-items:center;gap:8px}
+#lw header h1{flex:1;min-width:0;margin:0;font-size:15px;line-height:22px;font-weight:600}
+#lw .me .q-avatar{margin-left:-2px}
+#lw main{flex:1;min-height:0;padding:6px 14px 14px;display:flex;flex-direction:column;gap:12px}
+#lw form{flex:none;display:flex;gap:8px}
+#lw .q-seg{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}#lw .q-seg::-webkit-scrollbar{display:none}#lw .q-seg>button{flex:1 0 auto}
+#lw .link{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--q-muted-fg);min-width:0}
+#lw .link b{font-weight:500;color:var(--q-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lw .list{display:flex;flex-direction:column;gap:8px}
+#lw .q-card.done{opacity:.6}#lw .q-card.done .t{text-decoration:line-through}#lw .q-card.off{opacity:.5}
+#lw .t{font-weight:500;line-height:20px}
+#lw .m{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;line-height:16px;color:var(--q-muted-fg)}
+#lw .m .q-icon{width:12px;height:12px}
+#lw .row{display:flex;gap:6px;flex-wrap:wrap}
+#lw .who{display:flex;gap:10px;align-items:center;min-width:0}#lw .who .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#lw .who .n{display:flex;align-items:center;gap:6px;font-weight:500;line-height:20px;min-width:0}
+#lw .who .w{font-size:12px;line-height:16px;color:var(--q-muted-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lw .who .w b{font-weight:500;color:var(--q-fg)}
+#lw .who .sn{font-style:italic}
+#lw .adm{flex-direction:column;gap:8px}
+#lw main.chat{padding:0}#lw .msgs{flex:1;min-height:0;padding:6px 14px 14px;display:flex;flex-direction:column;gap:14px}#lw main.chat form{padding:12px;border-top:1px solid var(--q-border)}
+#lw .msg{display:flex;gap:8px;align-items:flex-start}#lw .msg .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#lw .msg .h{display:flex;align-items:center;gap:6px}#lw .msg .n{font-size:13px;font-weight:500}#lw .msg .h .q-caption{flex:1}
+#lw .tx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:20px}
+#lw .sync{flex:none;display:flex;align-items:center;gap:8px;border-top:1px solid var(--q-border);padding:12px 14px}
+#lw-carets{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+.lwc{position:absolute;left:0;top:0;width:2px;border-radius:1px;background:var(--q-tint-fg);transition:transform .14s linear,opacity .15s;will-change:transform}
+.lwc b{position:absolute;left:-1px;top:-18px;padding:3px 6px;border-radius:4px 4px 4px 0;background:var(--q-tint-fg);color:var(--q-bg);font:500 11px/1.1 var(--q-font);white-space:nowrap;box-shadow:var(--q-shadow-sm)}
+.lwc.flip b{top:auto;bottom:-18px;border-radius:0 4px 4px 4px}
+#lw-nick{position:fixed;inset:0 0 var(--lw-kb,0px);z-index:30;overflow:auto;background:var(--q-bg)}
 #lw-nick .wrap{min-height:100%;display:grid;place-items:center;padding:32px 22px}
 #lw-nick .wrap.login{grid-template-columns:1fr 1fr;padding:0}
 #lw-nick .login .box{width:min(calc(100% - 44px),332px);margin:24px 0}
@@ -67,50 +59,43 @@ const css = `
   #lw-nick .login .box{margin:28px 0}
 }
 #lw-nick .box{width:min(100%,332px);min-width:0;overflow-wrap:anywhere}
-#lw-nick img{display:block;margin:0 auto 16px;width:44px;height:44px;border-radius:10px}
-#lw-nick h2{margin:0 0 26px;font-size:23px;letter-spacing:-.04em;text-align:center;font-weight:600}
+#lw-nick form{display:flex;flex-direction:column;gap:16px}
+#lw-nick img{display:block;margin:0 auto 8px;width:44px;height:44px;border-radius:10px}
+#lw-nick h2{margin:0 0 8px;font-size:24px;line-height:32px;text-align:center;font-weight:600}
 #lw-nick em{font-style:normal}
-#lw-nick p{color:var(--mut);margin:0 0 18px}
-#lw-nick label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
-#lw-nick input,#lw-nick .btn{display:block;width:100%;height:36px;border-radius:7px;font:inherit;box-shadow:0 1px 2px #0000000d}
-#lw-nick input{background:var(--bg2);margin-bottom:16px;padding:0 11px}
-#lw-nick input::placeholder{color:var(--mut);opacity:1}
-#lw-nick input:focus,#lw-nick :focus-visible{outline:2px solid #9998;outline-offset:1px}
+#lw-nick p{margin:0}
+#lw-nick .q-label{margin-bottom:12px}
 #lw-nick .pw{position:relative}
-#lw-nick .pw input{padding-right:76px}
-#lw-nick .eye{position:absolute;right:4px;top:4px;bottom:4px;border:none;border-radius:4px;background:none;color:var(--mut);cursor:pointer;font:inherit;font-size:12px}
-#lw-nick .eye:hover{background:#8882}
-#lw-nick .btn{margin-top:22px;padding:0;font-weight:600}
-#lw-nick .btn:hover{opacity:.9}
-#lw-nick .btn:disabled{opacity:.6;cursor:wait}
-#lw-nick .alt{display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--mut);text-decoration:none}
-#lw-nick .alt:hover{text-decoration:underline}
-#lw-nick .err{color:#c12929}
-#lw-nick .ok{color:#167045}
-@media(max-width:600px){#lw-nick input,#lw-nick .btn{height:44px;font-size:16px}}
-@media(prefers-color-scheme:dark){
-  #lw-nick{background:#141414;color:#fafafa;--mut:#aaa;--line:#414141;--bg2:#202020;--fg:#fafafa;--acc:#fafafa;--accfg:#171717}
-  #lw-nick .err{color:#ff9898}#lw-nick .ok{color:#85dbab}
-}
-#lw .adm{display:grid;gap:8px;margin-bottom:12px}#lw .adm select,#lw select.sel{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:inherit}
-#lw .adm input[type=text],#lw .adm input[type=email]{width:100%}
-#lw .note{font-size:12px;color:var(--mut);margin:0 0 12px;line-height:1.45}#lw .okmsg{background:var(--okbg);color:var(--ok);border-radius:10px;padding:9px 11px;margin-bottom:12px;font-size:13px}
-#lw .mem{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#lw .mem .grow{flex:1;min-width:140px}#lw .mem .n{font-weight:600}#lw .mem .w{font-size:12px;color:var(--mut);word-break:break-all}
-#lw .card.off{opacity:.55}#lw nav button{padding:8px 4px;font-size:12.5px}
-#lw main.chat{display:flex;flex-direction:column;padding:0}#lw .msgs{flex:1;overflow:auto;padding:14px 16px}#lw main.chat form{margin:0;padding:10px 12px;border-top:1px solid var(--line)}
-#lw .msg{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start}#lw .msg .b{background:var(--bg2);border-radius:12px;padding:7px 11px;max-width:100%;min-width:0}#lw .msg.mine{flex-direction:row-reverse}#lw .msg.mine .b{background:var(--acc);color:var(--accfg)}
-#lw .msg .n{font-size:11px;font-weight:700;opacity:.75}#lw .msg .tx{white-space:pre-wrap;word-break:break-word}#lw .msg .h{font-size:10.5px;opacity:.6;margin-top:2px}
-#lw .msg .del{border:0;background:none;color:inherit;opacity:.5;cursor:pointer;font-size:11px;padding:0 0 0 6px}
-#lw .cm .tx{white-space:pre-wrap;word-break:break-word;margin-top:4px}
-#lw-carets{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
-.lwc{position:absolute;left:0;top:0;width:2px;border-radius:1px;transition:transform .14s linear,opacity .15s;will-change:transform}
-.lwc b{position:absolute;left:-1px;top:-18px;padding:3px 7px;border-radius:6px 6px 6px 0;font:600 11px/1.1 Inter,system-ui,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 2px 8px #0005}
-.lwc.flip b{top:auto;bottom:-18px;border-radius:0 6px 6px 6px}
-@media (max-width:640px){#lw{width:100vw;border-left:0}}
+#lw-nick .pw .q-field{padding-right:76px}
+#lw-nick .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+#lw-nick .eye:active{top:50%}
+#lw-nick .q-btn.primary{margin-top:8px}
+#lw-nick .alt{align-self:center;color:var(--q-muted-fg)}
+#lw-nick .ok{color:var(--q-success-fg);line-height:1.5}
+#lw-nick .q-dialog h2{margin:0;font-size:18px;line-height:28px;font-weight:500}#lw-nick .q-dialog p{margin-top:8px}
+@media (max-width:640px){#lw{top:calc(56px + env(safe-area-inset-top));left:8px;width:auto}#lw header{padding:12px 12px 8px}#lw main{padding:6px 12px 12px}#lw .msgs{padding:6px 12px 12px}}
 `;
-document.head.append(Object.assign(document.createElement("style"), { textContent: css }), Object.assign(document.createElement("link"), { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
+// The on-screen keyboard: how much of the page it covers (iOS does not shrink the layout viewport for it), so the
+// panel, the login and the sheets end above it and what is typed stays in sight. Pinch zoom is not a keyboard.
+{ const vv = window.visualViewport;
+  if (vv) { const set = () => document.documentElement.style.setProperty("--lw-kb", (vv.scale > 1.01 ? 0 : Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop))) + "px");
+    vv.addEventListener("resize", set); vv.addEventListener("scroll", set); set(); } }
 
-const panel = $(`<aside id="lw"><header><h1>Waydocs</h1><span class="me" title="Sair da conta"></span><button class="out" title="Sair">Sair</button><button class="x" title="Fechar (Esc)">×</button></header><nav><button data-t="tasks" class="on">Tarefas</button><button data-t="chat">Chat</button><button data-t="comments">Comentários</button><button data-t="people">Pessoas</button><button data-t="admin" hidden>Admin</button></nav><main></main><div class="sync"><span class="dot"></span><span class="st">Conectando…</span></div></aside>`);
+// Avatar::tinted (src/design/status.rs): the name's hash picks one of the chip colours; the carets take its text colour
+const tint = (n) => { let h = 0; for (const c of String(n ?? "").trim()) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return h % 9; };
+const av = (n, size = "") => `<span class="q-avatar ${size} t${tint(n)}">${esc([...String(n || "?")][0].toUpperCase())}</span>`;
+// Quiet's icons (assets/icons, Nucleo UI Outline 18 and the project's own), drawn the way src/design/base.rs draws them
+const ICONS = {
+  x: '<line x1="14" y1="4" x2="4" y2="14"/><line x1="4" y1="4" x2="14" y2="14"/>',
+  file: '<line x1="5.75" y1="6.75" x2="7.75" y2="6.75"/><line x1="5.75" y1="9.75" x2="12.25" y2="9.75"/><line x1="5.75" y1="12.75" x2="12.25" y2="12.75"/><path d="M2.75,14.25V3.75c0-1.105,.895-2,2-2h5.586c.265,0,.52,.105,.707,.293l3.914,3.914c.188,.188,.293,.442,.293,.707v7.586c0,1.105-.895,2-2,2H4.75c-1.105,0-2-.895-2-2Z"/><path d="M15.16,6.25h-3.41c-.552,0-1-.448-1-1V1.852"/>',
+};
+const icon = (n, body = ICONS[n]) => `<svg class="q-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const empty = (title, hint = "") => `<div class="q-empty"><b>${title}</b>${hint ? `<span>${hint}</span>` : ""}</div>`;
+const notice = (text, tone = "") => `<div class="q-notice"><span class="q-dot ${tone}"></span><div>${text}</div></div>`;
+const panel = $(`<aside id="lw" class="q-ui q-popover q-raised"><header><div class="top"><h1>Waydocs</h1><button class="me q-btn ghost" title="Sair da conta" hidden></button><button class="out q-btn ghost" title="Sair">Sair</button><button class="x q-btn ghost xs square" title="Fechar (Esc)">${icon("x")}</button></div>
+  <nav class="q-seg" role="tablist"><button role="tab" data-t="tasks" aria-selected="true">Tarefas</button><button role="tab" data-t="chat">Chat</button><button role="tab" data-t="comments">Comentários</button><button role="tab" data-t="people">Pessoas</button><button role="tab" data-t="admin" hidden>Admin</button></nav></header>
+  <main class="q-scroll"></main><div class="sync"><span class="q-dot muted"></span><span class="st q-caption">Conectando…</span></div></aside>`);
 document.body.append(panel);
 const main = panel.querySelector("main");
 // the wasm editor listens to the whole page for keys and pointer events and keeps the focus: what
@@ -124,9 +109,6 @@ const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
 const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "enviando…"; };
 let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
 const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 60000;
-const COLORS = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#14b8a6"];
-const color = (n) => COLORS[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
-const av = (n, lg) => `<span class="av ${lg ? "lg" : ""}" style="background:${color(n)}">${esc((n || "?")[0].toUpperCase())}</span>`;
 const here = () => window.LOWAY_NOW || {};
 // other people's carets with their names, on the line they are editing (like Google Docs): the editor (src/app/loway.rs)
 // turns `window.LOWAY_PEERS` into screen positions `window.LOWAY_RECTS`; the tags are drawn here
@@ -139,11 +121,13 @@ setInterval(() => {
   for (const r of rects) {
     const i = info[r.uid]; if (!i) continue; seen.add(r.uid);
     let el = carets.get(r.uid);
-    if (!el) { el = $(`<div class="lwc" style="background:${i.color}"><b style="background:${i.color}">${esc(i.nick)}</b></div>`); caretLayer.append(el); carets.set(r.uid, el); }
+    if (!el) { el = $(`<div class="lwc t${i.tint}"><b>${esc(i.nick)}</b></div>`); caretLayer.append(el); carets.set(r.uid, el); }
     el.style.height = Math.max(14, r.h) + "px"; el.style.transform = `translate(${Math.round(r.x)}px,${Math.round(r.y)}px)`; el.classList.toggle("flip", r.y < 26); el.style.opacity = 1;
   }
   for (const [uid, el] of carets) if (!seen.has(uid)) { el.remove(); carets.delete(uid); }
   if (window.LOWAY_SHEETS) { window.LOWAY_SHEETS = false; window.LOWAY_OPEN_SHEETS?.(); }
+  // the editor's look (src/app/loway.rs), for quiet-ui.css
+  if (typeof window.LOWAY_DARK === "boolean") { const look = window.LOWAY_DARK ? "dark" : "light"; if (document.documentElement.dataset.quiet !== look) { document.documentElement.dataset.quiet = look; dispatchEvent(new Event("quiet-look")); } }
 }, 120);
 
 const toggle = (on) => { panel.classList.toggle("open", on); if (on) render(); };
@@ -151,7 +135,7 @@ window.LOWAY_TOGGLE_TEAM = () => toggle(!panel.classList.contains("open"));
 panel.querySelector(".x").onclick = () => toggle(false);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
 
-panel.querySelectorAll("nav button").forEach((b) => b.onclick = () => { tab = b.dataset.t; panel.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b)); render(); });
+panel.querySelectorAll("nav button").forEach((b) => b.onclick = () => { tab = b.dataset.t; panel.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b)); render(); });
 
 // Access is only for the accounts the admin made (loway/firebase/members.mjs): e-mail and password. There is no
 // sign-up. First access (or a forgotten password): the e-mail gets a link to set one, with the same answer
@@ -167,17 +151,17 @@ const authError = (e) => {
 };
 function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
-    const d = $(`<div id="lw-nick"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
+    const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
       <div class="box">
-      <img src="favicon.svg" alt="Loway"><form class="lg"><h2>Entrar no Waydocs</h2>
-        <label for="lw-e">E-mail</label><input id="lw-e" type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <label for="lw-p">Senha</label><div class="pw"><input id="lw-p" type="password" name="p" placeholder="Sua senha" autocomplete="current-password" required><button type="button" class="eye">Mostrar</button></div>
-        <div class="err" role="alert" hidden></div><button class="btn">Entrar</button>
-        <a href="#" class="alt">Primeiro acesso ou esqueci a senha</a></form>
-      <form class="rs" hidden><h2>Criar <em>senha</em></h2><p>Digite o e-mail do seu acesso. Enviaremos um link para você criar a senha.</p>
-        <label for="lw-r">E-mail</label><input id="lw-r" type="email" name="r" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <div class="err" role="alert" hidden></div><div class="ok" role="status" hidden></div><button class="btn">Enviar link</button>
-        <a href="#" class="alt">Voltar para o login</a></form>
+      <form class="lg"><img src="favicon.svg" alt="Loway"><h2>Entrar no Waydocs</h2>
+        <div><label class="q-label" for="lw-e">E-mail</label><input class="q-field" id="lw-e" type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div><label class="q-label" for="lw-p">Senha</label><div class="pw"><input class="q-field" id="lw-p" type="password" name="p" placeholder="Sua senha" autocomplete="current-password" required><button type="button" class="eye q-btn ghost xs">Mostrar</button></div></div>
+        <div class="err q-field-error" role="alert" hidden></div><button class="btn q-btn primary block">Entrar</button>
+        <a href="#" class="alt q-btn link">Primeiro acesso ou esqueci a senha</a></form>
+      <form class="rs" hidden><img src="favicon.svg" alt="Loway"><h2>Criar <em>senha</em></h2><p class="q-label muted">Digite o e-mail do seu acesso. Enviaremos um link para você criar a senha.</p>
+        <div><label class="q-label" for="lw-r">E-mail</label><input class="q-field" id="lw-r" type="email" name="r" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="err q-field-error" role="alert" hidden></div><div class="ok" role="status" hidden></div><button class="btn q-btn primary block">Enviar link</button>
+        <a href="#" class="alt q-btn link">Voltar para o login</a></form>
       </div></div></div>`);
     const globe = new AbortController();
     const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
@@ -212,9 +196,9 @@ function loginDialog({ signIn, reset }) {
 }
 // A signed-in account the admin has not released (or has switched off): nothing is loaded, only this screen.
 function blockedDialog(email, signOutFn) {
-  const d = $(`<div id="lw-nick"><div class="wrap solo"><div class="box"><h2>Acesso <em>não liberado</em></h2>
-    <p>A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.</p>
-    <button class="btn">Sair</button></div></div></div>`);  d.querySelector(".btn").onclick = signOutFn;
+  const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap solo"><div class="box q-dialog small q-raised"><div><h2>Acesso <em>não liberado</em></h2>
+    <p>A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.</p></div>
+    <footer><button class="btn q-btn primary">Sair</button></footer></div></div></div>`);  d.querySelector(".btn").onclick = signOutFn;
   for (const t of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel"]) d.addEventListener(t, (e) => e.stopPropagation());
   document.body.append(d);
 }
@@ -230,27 +214,27 @@ function render() {
 function draw() {
   const nOn = people.filter(online).length;
   panel.querySelector(".st").textContent = { on: "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
-  panel.querySelector(".sync .dot").className = "dot" + (status === "on" ? " on" : "");
-  panel.querySelector(".me").innerHTML = me ? `${av(me.nick)}@${esc(me.nick)}` : "";
-  if (!configured) { main.innerHTML = `<div class="setup"><b>Falta configurar o Firebase.</b><br>Preencha <code>loway/web/loway-config.js</code>.</div>`; return; }
+  panel.querySelector(".sync .q-dot").className = "q-dot " + ({ on: "success", off: "muted", fail: "destructive" }[status] || "muted");
+  const mine = panel.querySelector(".me"); mine.hidden = !me; mine.innerHTML = me ? `${av(me.nick, "xs")}@${esc(me.nick)}` : "";
+  if (!configured) { main.innerHTML = notice(`<b>Falta configurar o Firebase.</b><br>Preencha <code>loway/web/loway-config.js</code>.`); return; }
   panel.querySelector('nav [data-t="admin"]').hidden = !me?.admin;
-  const e = (err ? `<div class="err">${esc(err)}</div>` : "") + (me && !me.canWrite ? `<div class="setup" style="margin-bottom:12px">Seu perfil é <b>somente leitura</b>: você vê tudo, mas não cria nem edita.</div>` : "");
+  const e = (err ? notice(esc(err), "destructive") : "") + (me && !me.canWrite ? notice(`Seu perfil é <b>somente leitura</b>: você vê tudo, mas não cria nem edita.`) : "");
   main.className = "";
   if (tab === "admin" && me?.admin) {
     const rows = [...members].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)).map((m) => {
       const self = m.role === "admin";
-      return `<div class="card ${m.active ? "" : "off"}"><div class="mem">${av(m.name || m.email, true)}<div class="grow"><div class="n">${esc(m.name || "(sem nome)")} ${self ? `<span class="tag me">admin</span>` : m.active ? `<span class="tag me">ativo</span>` : `<span class="tag">desativado</span>`}</div><div class="w">${esc(m.email)}</div></div></div>
-        ${self ? "" : `<div class="row"><select class="sel" data-role="${esc(m.email)}">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${m.role === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-        <button class="btn sm ${m.active ? "ghost" : ""}" data-m="toggle" data-id="${esc(m.email)}">${m.active ? "Desativar" : "Ativar"}</button>
-        <button class="btn ghost sm" data-m="resend" data-id="${esc(m.email)}">Enviar e-mail de senha</button>
-        <button class="btn ghost sm" data-m="drop" data-id="${esc(m.email)}">Remover</button></div>`}</div>`; }).join("");
-    main.innerHTML = `${e}${admMsg ? `<div class="${admMsg.ok ? "okmsg" : "err"}">${esc(admMsg.text)}</div>` : ""}
-      <p class="note">Crie o acesso de alguém: a conta é criada e a pessoa recebe um e-mail para definir a própria senha. Ninguém, nem você, vê a senha.</p>
-      <form id="lw-adm" class="adm"><input type="text" name="n" placeholder="Nome (apelido que aparece para o time)" maxlength="40" required value="${esc(admDraft.name)}">
-        <input type="email" name="m" placeholder="E-mail" autocapitalize="none" spellcheck="false" required value="${esc(admDraft.email)}">
-        <select name="r">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${admDraft.role === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-        <button class="btn">Criar acesso e enviar e-mail</button></form>
-      <div class="chips"><span class="chip on">Pessoas<em>${members.length}</em></span></div>${rows || `<div class="empty"><b>👤</b>Nenhum acesso criado ainda.</div>`}`;
+      return `<div class="q-card small ${m.active ? "" : "off"}"><div class="who">${av(m.name || m.email, "lg")}<div class="grow"><div class="n">${esc(m.name || "(sem nome)")} ${self ? `<span class="q-badge success">admin</span>` : m.active ? `<span class="q-badge success">ativo</span>` : `<span class="q-badge">desativado</span>`}</div><div class="w">${esc(m.email)}</div></div></div>
+        ${self ? "" : `<div class="row"><select class="q-field sm" style="width:auto" data-role="${esc(m.email)}">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${m.role === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="q-btn tool ${m.active ? "outline" : "primary"}" data-m="toggle" data-id="${esc(m.email)}">${m.active ? "Desativar" : "Ativar"}</button>
+        <button class="q-btn outline tool" data-m="resend" data-id="${esc(m.email)}">Enviar e-mail de senha</button>
+        <button class="q-btn destructive tool" data-m="drop" data-id="${esc(m.email)}">Remover</button></div>`}</div>`; }).join("");
+    main.innerHTML = `${e}${admMsg ? notice(esc(admMsg.text), admMsg.ok ? "success" : "destructive") : ""}
+      <p class="q-label muted">Crie o acesso de alguém: a conta é criada e a pessoa recebe um e-mail para definir a própria senha. Ninguém, nem você, vê a senha.</p>
+      <form id="lw-adm" class="adm"><input class="q-field" type="text" name="n" placeholder="Nome (apelido que aparece para o time)" maxlength="40" required value="${esc(admDraft.name)}">
+        <input class="q-field" type="email" name="m" placeholder="E-mail" autocapitalize="none" spellcheck="false" required value="${esc(admDraft.email)}">
+        <select class="q-field" name="r">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${admDraft.role === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="q-btn primary block">Criar acesso e enviar e-mail</button></form>
+      <div class="m">Pessoas <span class="q-badge">${members.length}</span></div><div class="list">${rows || empty("Nenhum acesso criado ainda.")}</div>`;
     const f = main.querySelector("#lw-adm");
     f.oninput = () => { admDraft = { name: f.n.value, email: f.m.value, role: f.r.value }; };
     f.onsubmit = (ev) => { ev.preventDefault(); admMsg = null; const v = { ...admDraft }; api.addMember(v.name.trim(), v.email.trim().toLowerCase(), v.role); };
@@ -262,10 +246,10 @@ function draw() {
     const f = { all: () => true, free: (t) => !t.assigneeUid && t.status !== "done", mine: (t) => t.assigneeUid === me?.uid && t.status !== "done", done: (t) => t.status === "done" };
     const list = tasks.filter(f[filter]);
     const cur = here();
-    main.innerHTML = `${e}<form id="lw-new"><input type="text" placeholder="Nova tarefa…" maxlength="200" required><button class="btn">Criar</button></form>
-      ${cur.id ? `<label class="link"><input type="checkbox" ${linkNote ? "checked" : ""}> vincular à nota aberta: <b>${esc(cur.title || "Sem título")}</b></label>` : `<div class="link"></div>`}
-      <div class="chips">${[["all", "Todas"], ["free", "Livres"], ["mine", "Minhas"], ["done", "Feitas"]].map(([k, l]) => `<button class="chip ${filter === k ? "on" : ""}" data-f="${k}">${l}<em>${tasks.filter(f[k]).length}</em></button>`).join("")}</div>
-      ${list.map(card).join("") || `<div class="empty"><b>✓</b>${filter === "all" ? "Nenhuma tarefa ainda. Crie a primeira acima." : "Nenhuma tarefa nesse filtro."}</div>`}`;
+    main.innerHTML = `${e}<form id="lw-new"><input class="q-field" type="text" placeholder="Nova tarefa…" maxlength="200" required><button class="q-btn primary">Criar</button></form>
+      ${cur.id ? `<label class="link"><input class="q-check" type="checkbox" ${linkNote ? "checked" : ""}> vincular à nota aberta: <b>${esc(cur.title || "Sem título")}</b></label>` : ""}
+      <div class="q-seg" role="tablist">${[["all", "Todas"], ["free", "Livres"], ["mine", "Minhas"], ["done", "Feitas"]].map(([k, l]) => `<button role="tab" aria-selected="${filter === k}" data-f="${k}">${l}<span class="q-muted">${tasks.filter(f[k]).length}</span></button>`).join("")}</div>
+      <div class="list">${list.map(card).join("") || (filter === "all" ? empty("Nenhuma tarefa ainda.", "Crie a primeira acima.") : empty("Nenhuma tarefa nesse filtro."))}</div>`;
     main.querySelector("#lw-new").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"); const v = i.value.trim(); if (v) { api.create(v, linkNote && cur.id ? { noteId: cur.id, noteTitle: cur.title || "" } : {}); i.value = ""; } };
     main.querySelector(".link input")?.addEventListener("change", (ev) => { linkNote = ev.target.checked; });
     main.querySelectorAll("[data-f]").forEach((x) => x.onclick = () => { filter = x.dataset.f; render(); });
@@ -273,24 +257,24 @@ function draw() {
     main.querySelectorAll("[data-open]").forEach((x) => x.onclick = () => openNote(x.dataset.open));
   } else if (tab === "chat") {
     main.className = "chat";
-    main.innerHTML = `<div class="msgs">${e}${[...chat].reverse().map((m) => { const mine = m.byUid === me?.uid;
-      return `<div class="msg ${mine ? "mine" : ""}">${av(m.by)}<div class="b"><div class="n">${mine ? "você" : "@" + esc(m.by)}</div><div class="tx">${esc(m.text)}</div><div class="h">${hour(m.ts)}${mine ? `<button class="del" data-a="rmChat" data-id="${m.id}" title="Apagar">apagar</button>` : ""}</div></div></div>`; }).join("") || `<div class="empty"><b>💬</b>Nenhuma mensagem ainda. Diga oi para o time.</div>`}</div>
-      <form id="lw-msg"><input type="text" placeholder="Mensagem para o time…" maxlength="2000" required autocomplete="off"><button class="btn">Enviar</button></form>`;
+    main.innerHTML = `<div class="msgs q-scroll">${e}${[...chat].reverse().map((m) => { const mine = m.byUid === me?.uid;
+      return `<div class="msg">${av(m.by, "md")}<div class="b"><div class="h"><span class="n">${mine ? "você" : "@" + esc(m.by)}</span><span class="q-caption">${hour(m.ts)}</span>${mine ? `<button class="q-btn ghost xs" data-a="rmChat" data-id="${m.id}" title="Apagar">apagar</button>` : ""}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join("") || empty("Nenhuma mensagem ainda.", "Diga oi para o time.")}</div>
+      <form id="lw-msg"><input class="q-field" type="text" placeholder="Mensagem para o time…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Enviar</button></form>`;
     main.querySelector("#lw-msg").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.say(v); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
   } else if (tab === "comments") {
     const cur = here(), list = comments.filter((c) => c.noteId === cur.id);
-    main.innerHTML = `${e}${cur.id ? `<div class="link">Comentários na nota: <b>${esc(cur.title || "Sem título")}</b></div>
-      <form id="lw-msg"><input type="text" placeholder="Comentar esta nota…" maxlength="2000" required autocomplete="off"><button class="btn">Comentar</button></form>
-      ${list.map((c) => `<div class="card cm"><div class="m" style="margin:0">${av(c.by)}<b>@${esc(c.by)}</b><span>${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div>${c.byUid === me?.uid ? `<div class="row"><button class="btn ghost sm" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || `<div class="empty"><b>📝</b>Sem comentários nesta nota.</div>`}`
-      : `<div class="empty"><b>📄</b>Abra uma nota para ver e escrever comentários.</div>`}`;
+    main.innerHTML = `${e}${cur.id ? `<div class="link">${icon("file")}Comentários na nota: <b>${esc(cur.title || "Sem título")}</b></div>
+      <form id="lw-msg"><input class="q-field" type="text" placeholder="Comentar esta nota…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Comentar</button></form>
+      <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || empty("Sem comentários nesta nota.")}</div>`
+      : empty("Abra uma nota para ver e escrever comentários.")}`;
     const f = main.querySelector("#lw-msg"); if (f) f.onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.comment(v, cur); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
   } else {
     const sorted = [...people].sort((a, b) => online(b) - online(a) || (a.nick || "").localeCompare(b.nick || ""));
-    main.innerHTML = `${e}${sorted.map((p) => `<div class="card person">${av(p.nick, true)}<div class="grow"><div class="n"><span class="dot ${online(p) ? "on" : ""}"></span> @${esc(p.nick)}${p.uid === me?.uid ? " (você)" : ""}</div>
-      <div class="w">${!online(p) ? "offline" : p.noteTitle ? `em “${esc(p.noteTitle)}”${p.noteId === here().id && p.uid !== me?.uid ? " · <b>na mesma nota que você</b>" : ""}` : "online, sem nota aberta"}</div>${online(p) && p.snippet ? `<div class="w sn">✎ ${esc(p.snippet)}</div>` : ""}</div>
-      ${online(p) && p.noteId && p.uid !== me?.uid ? `<button class="btn ghost sm" data-open="${esc(p.noteId)}">Abrir</button>` : ""}</div>`).join("") || `<div class="empty"><b>👥</b>Ninguém por aqui ainda.</div>`}`;
+    main.innerHTML = `${e}<div class="list">${sorted.map((p) => `<div class="q-card small"><div class="who">${av(p.nick, "lg")}<div class="grow"><div class="n"><span class="q-dot ${online(p) ? "success" : "muted"}"></span>@${esc(p.nick)}${p.uid === me?.uid ? " (você)" : ""}</div>
+      <div class="w">${!online(p) ? "offline" : p.noteTitle ? `em “${esc(p.noteTitle)}”${p.noteId === here().id && p.uid !== me?.uid ? " · <b>na mesma nota que você</b>" : ""}` : "online, sem nota aberta"}</div>${online(p) && p.snippet ? `<div class="w sn">${esc(p.snippet)}</div>` : ""}</div>
+      ${online(p) && p.noteId && p.uid !== me?.uid ? `<button class="q-btn outline tool" data-open="${esc(p.noteId)}">Abrir</button>` : ""}</div></div>`).join("") || empty("Ninguém por aqui ainda.")}</div>`;
     main.querySelectorAll("[data-open]").forEach((x) => x.onclick = () => openNote(x.dataset.open));
   }
 }
@@ -299,17 +283,17 @@ function openNote(id) { window.LOWAY_OPEN = id; toggle(false); }
 
 function card(t) {
   const mine = t.assigneeUid === me?.uid, free = !t.assigneeUid, done = t.status === "done";
-  const who = done ? `<span class="tag">concluída</span>` : free ? `<span class="tag free">livre</span>` : `<span class="tag ${mine ? "me" : "doing"}">${mine ? "com você" : "com @" + esc(t.assigneeNick)}</span>`;
+  const who = done ? `<span class="q-badge">concluída</span>` : free ? `<span class="q-badge warning">livre</span>` : `<span class="q-badge ${mine ? "success" : ""}">${mine ? "com você" : "com @" + esc(t.assigneeNick)}</span>`;
   const acts = [
-    free && !done ? `<button class="btn sm" data-a="claim" data-id="${t.id}">Assumir</button>` : "",
-    mine && !done ? `<button class="btn sm" data-a="finish" data-id="${t.id}">Concluir</button><button class="btn ghost sm" data-a="release" data-id="${t.id}">Soltar</button>` : "",
-    done && (mine || t.createdBy === me?.uid) ? `<button class="btn ghost sm" data-a="reopen" data-id="${t.id}">Reabrir</button>` : "",
-    t.noteId ? `<button class="btn ghost sm" data-open="${esc(t.noteId)}">Abrir nota</button>` : "",
-    t.createdBy === me?.uid ? `<button class="btn ghost sm" data-a="remove" data-id="${t.id}">Excluir</button>` : "",
+    free && !done ? `<button class="q-btn primary tool" data-a="claim" data-id="${t.id}">Assumir</button>` : "",
+    mine && !done ? `<button class="q-btn primary tool" data-a="finish" data-id="${t.id}">Concluir</button><button class="q-btn outline tool" data-a="release" data-id="${t.id}">Soltar</button>` : "",
+    done && (mine || t.createdBy === me?.uid) ? `<button class="q-btn outline tool" data-a="reopen" data-id="${t.id}">Reabrir</button>` : "",
+    t.noteId ? `<button class="q-btn outline tool" data-open="${esc(t.noteId)}">Abrir nota</button>` : "",
+    t.createdBy === me?.uid ? `<button class="q-btn destructive tool" data-a="remove" data-id="${t.id}">Excluir</button>` : "",
   ].join("");
-  return `<div class="card ${done ? "done" : ""}"><div class="t">${esc(t.title)}</div>
-    <div class="m">${who}${t.assigneeNick && !done ? av(t.assigneeNick) : ""}<span>criada por @${esc(t.createdByNick)}</span>${t.noteTitle ? `<span>· 📄 ${esc(t.noteTitle)}</span>` : ""}</div>
-    <div class="row">${acts}</div></div>`;
+  return `<div class="q-card small ${done ? "done" : ""}"><div class="t">${esc(t.title)}</div>
+    <div class="m">${who}${t.assigneeNick && !done ? av(t.assigneeNick, "xs") : ""}<span>criada por @${esc(t.createdByNick)}</span>${t.noteTitle ? `<span>·</span>${icon("file")}<span>${esc(t.noteTitle)}</span>` : ""}</div>
+    ${acts ? `<div class="row">${acts}</div>` : ""}</div>`;
 }
 
 let api = {};
@@ -374,7 +358,7 @@ async function start() {
   const openSheets = async (create) => {
     try {
       const module = await import("./loway-sheets.js?v=__BUILD__");
-      sheets ??= module.init({ db, fs, me, nick });
+      sheets ??= module.init({ db, fs, me, nick, icon });
       await sheets.open(create);
     } catch (e) { fail(e); }
   };
@@ -412,13 +396,38 @@ async function start() {
 
   // notes and folders: the library's files, shared through Firestore (collection "files")
   const S = window.LOWAY_SYNC;
+  S.canWrite = !!me.canWrite; // the editor offers renaming and deleting project folders only then (src/app/loway.rs)
   const MAX = 700_000; // Firestore's 1 MiB per document, base64 included
   const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const idOf = async (p) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p)))].map((x) => x.toString(16).padStart(2, "0")).join("");
-  // pictures are stored compressed: longest side 1600 px (then 1100), WebP (JPEG where the browser cannot encode it)
+  // pictures go to Firestore as AVIF (loway-images.js, a worker: longest side 1600 px, then 1100, 800, until it
+  // fits) under their own path; this page keeps what it had. Where the worker can't run, WebP as before (JPEG
+  // where the browser writes no WebP: Safari's canvas hands back a PNG, too big for Firestore).
+  // An AVIF that comes in is turned back into WebP / PNG before the editor reads it (its decoder has no AVIF).
   const isPic = (p) => /\.(png|jpe?g|webp|bmp)$/i.test(p);
-  async function shrink(bytes) {
+  const isAvif = (u) => u && u.length > 12 && String.fromCharCode(...u.subarray(4, 12)) === "ftypavif";
+  let worker = null, broken = false, seq = 0;
+  const jobs = new Map();
+  const work = (op, bytes) => new Promise((res, rej) => {
+    if (broken || typeof Worker === "undefined") return rej(new Error("sem worker de imagens"));
+    if (!worker) {
+      worker = new Worker(new URL("./loway-images.js?v=__BUILD__", import.meta.url), { type: "module" });
+      worker.onmessage = ({ data: { id, bytes, error } }) => { const j = jobs.get(id); jobs.delete(id); if (j) error ? j.rej(new Error(error)) : j.res(bytes); };
+      // a browser without module workers (or the files missing): every job fails and the fallbacks take over
+      worker.onerror = (e) => { e.preventDefault?.(); broken = true; for (const j of jobs.values()) j.rej(new Error("worker de imagens indisponível")); jobs.clear(); };
+    }
+    // a worker stuck or killed (a phone short of memory) must not hold the notes' sync: past a minute it starts over
+    const id = ++seq, stop = setTimeout(() => {
+      if (!jobs.has(id)) return;
+      worker.terminate(); worker = null;
+      for (const j of jobs.values()) j.rej(new Error("o worker de imagens não respondeu")); jobs.clear();
+    }, 60_000);
+    jobs.set(id, { res: (v) => { clearTimeout(stop); res(v); }, rej: (e) => { clearTimeout(stop); rej(e); } });
+    const copy = bytes.slice();
+    worker.postMessage({ id, op, bytes: copy, max: MAX }, [copy.buffer]);
+  });
+  async function webp(bytes) {
     if (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap === "undefined") return bytes;
     try {
       const img = await createImageBitmap(new Blob([bytes]));
@@ -426,26 +435,57 @@ async function start() {
         const k = Math.min(1, side / Math.max(img.width, img.height));
         const c = new OffscreenCanvas(Math.max(1, Math.round(img.width * k)), Math.max(1, Math.round(img.height * k)));
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        const blob = await c.convertToBlob({ type: "image/webp", quality: q });
+        let blob = await c.convertToBlob({ type: "image/webp", quality: q });
+        if (blob.type !== "image/webp") blob = await c.convertToBlob({ type: "image/jpeg", quality: q });
         const out = new Uint8Array(await blob.arrayBuffer());
         if (out.length <= MAX || side === 800) { img.close?.(); return out.length < bytes.length || bytes.length > MAX ? out : bytes; }
       }
     } catch (e) { console.warn("waydocs: não deu para comprimir a imagem", e); }
     return bytes;
   }
+  async function shrink(bytes) {
+    // an AVIF bigger than the picture itself (a tiny icon) is not worth it: the picture goes as it is
+    try { const out = await work("avif", bytes); return out.length < bytes.length || bytes.length > MAX ? out : bytes; }
+    catch (e) { console.warn("waydocs: AVIF indisponível, usando WebP", e); }
+    return webp(bytes);
+  }
+  // one picture after another, so a later change of the same file never lands before an earlier one
+  const opening = new Map();
+  const arrive = (f) => {
+    const wait = opening.get(f.path);
+    if (!wait && !isAvif(f.bytes)) { S.inbox.push(f); return; }
+    const p = (wait || Promise.resolve()).then(async () => {
+      if (isAvif(f.bytes) && !/\.avif$/i.test(f.path)) {
+        try { f.bytes = await work("open", f.bytes); } catch (e) { console.warn("waydocs: não deu para abrir a imagem AVIF", f.path, e); }
+      }
+      S.inbox.push(f);
+    });
+    opening.set(f.path, p);
+    p.finally(() => { if (opening.get(f.path) === p) opening.delete(f.path); });
+  };
+  // every path in `files` not deleted: a folder deleted (or renamed) here takes what is inside it along,
+  // or those files would make the folder again on the next load
+  const live = new Set();
+  const put = async (f) => {
+    const gone = !f.dir && !f.bytes;
+    await setDoc(doc(db, "files", await idOf(f.path)), { path: f.path, dir: !!f.dir, deleted: gone, data: f.bytes && !f.dir ? b64(f.bytes) : "", by: nick, byUid: me.uid, ts: serverTimestamp() });
+    if (gone) live.delete(f.path); else live.add(f.path);
+  };
   S.push = guard(async (list) => {
+    const sent = new Set(list.map((f) => f.path));
     for (const f of list) {
-      if (f.bytes && !f.dir && isPic(f.path) && f.bytes.length > 150_000) f.bytes = await shrink(f.bytes);
+      if (f.bytes && !f.dir && isPic(f.path) && !isAvif(f.bytes)) f.bytes = await shrink(f.bytes);
       if (f.bytes && f.bytes.length > MAX) { console.warn("waydocs: arquivo grande demais para o Firestore, não sincronizado:", f.path); continue; }
-      const gone = !f.dir && !f.bytes;
-      await setDoc(doc(db, "files", await idOf(f.path)), { path: f.path, dir: !!f.dir, deleted: gone, data: f.bytes && !f.dir ? b64(f.bytes) : "", by: nick, byUid: me.uid, ts: serverTimestamp() });
+      await put(f);
+      if (!f.dir && !f.bytes) for (const p of [...live]) if (p.startsWith(f.path + "/") && !sent.has(p)) await put({ path: p, bytes: null });
     }
   });
   onSnapshot(collection(db, "files"), (s) => {
     for (const c of s.docChanges()) {
       if (c.doc.metadata.hasPendingWrites) continue; // my own write, already here
       const d = c.doc.data();
-      S.inbox.push({ path: d.path, dir: !!d.dir, bytes: d.deleted || c.type === "removed" ? null : d.dir ? null : unb64(d.data || ""), deleted: !!d.deleted || c.type === "removed" });
+      if (d.deleted || c.type === "removed") live.delete(d.path); else live.add(d.path);
+      arrive({ path: d.path, dir: !!d.dir, bytes: d.deleted || c.type === "removed" ? null : d.dir ? null : unb64(d.data || ""), deleted: !!d.deleted || c.type === "removed" });
     }
     S.ready = true;
   }, fail);
@@ -467,7 +507,7 @@ async function start() {
     const cur = here(), list = [], info = {};
     for (const p of people) {
       if (p.uid === me.uid || !online(p) || !cur.id || p.noteId !== cur.id || p.block == null) continue;
-      list.push({ uid: p.uid, block: p.block, off: p.off || 0 }); info[p.uid] = { nick: p.nick, color: color(p.nick) };
+      list.push({ uid: p.uid, block: p.block, off: p.off || 0 }); info[p.uid] = { nick: p.nick, tint: tint(p.nick) };
     }
     window.LOWAY_PEERS_INFO = info; window.LOWAY_PEERS = list;
   };
