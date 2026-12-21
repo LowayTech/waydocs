@@ -175,6 +175,20 @@ struct Lightbox {
     diagram: Option<crate::mermaid::Diagram>,
 }
 
+/// `blocks` with each picture from the web named by its copy downloaded into `remote_dir`, where it is
+/// there (#849): its address alone left other apps an HTML picture to fetch, which WPS never showed.
+pub(crate) fn with_local_copies(blocks: &[Block], remote_dir: &Path) -> Vec<Block> {
+    fn walk(dir: &Path, b: &mut Block) {
+        if let BlockKind::Image { src, .. } = &mut b.kind
+            && (src.starts_with("http://") || src.starts_with("https://"))
+            && let p = dir.join(remote_name(src)) && p.fs_is_file() { *src = p.to_string_lossy().into_owned(); }
+        for c in &mut b.children { walk(dir, c) }
+    }
+    let mut out = blocks.to_vec();
+    for b in &mut out { walk(remote_dir, b) }
+    out
+}
+
 pub struct ImageUi {
     dims: RefCell<HashMap<PathBuf, Option<(f32, f32)>>>,
     /// Box of every image drawn this frame (window coordinates).
@@ -234,6 +248,9 @@ impl ImageUi {
     fn remote_path(&self, url: &str) -> PathBuf {
         self.remote_dir.join(remote_name(url))
     }
+
+    /// `blocks` for the clipboard, a picture from the web as the copy of it already downloaded (#849).
+    pub(super) fn with_local_copies(&self, blocks: &[Block]) -> Vec<Block> { with_local_copies(blocks, &self.remote_dir) }
 
     fn resolve(&self, src: &str) -> Src {
         if src.starts_with("http://") || src.starts_with("https://") {
@@ -2553,7 +2570,7 @@ pub(crate) fn local_file(src: &str) -> Option<PathBuf> {
 }
 
 /// File name of a remote image's download in `assets/remote`.
-fn remote_name(url: &str) -> String {
+pub(crate) fn remote_name(url: &str) -> String {
     let mut h = rustc_hash::FxHasher::default();
     url.hash(&mut h);
     format!("{:016x}", h.finish())

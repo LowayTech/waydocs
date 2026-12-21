@@ -761,6 +761,8 @@ mod tests {
     /// Craft exports as the page always has; another theme fills in its own values, the feishu base drawing its checkbox unfilled.
     #[test]
     fn export_css_follows_the_theme() {
+        // Another test may have picked a document font (themes' global); the sheets here are the default's.
+        themes::set_doc_font("");
         let literal = |s: &str| { let mut out = String::new(); for (i, part) in s.split('$').enumerate() { out.push_str(if i % 2 == 1 { part.split_once(':').map_or(part, |p| p.1) } else { part }) } out };
         assert_eq!(crate::theme::light(|| sheet(&Style::plain(false))), literal(CSS));
         let (craft, _, _) = themes::parse(include_str!("../assets/themes/craft.css"), &[]).unwrap();

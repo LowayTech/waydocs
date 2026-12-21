@@ -551,7 +551,7 @@ fn more_step(c: &mut Core, rng: &mut Rng, base: &mut Core) -> String {
         3 => {
             let ps = objects(c, |k| matches!(k, InlineKind::Reminder(_)));
             let Some(&p) = ps.get(rng.below(ps.len().max(1))) else { return "set_reminder(none)".into() };
-            c.set_reminder(p, &InlineReminder { expire: 1_800_000_000_000, notify: 1_799_999_000_000, should_notify: rng.chance(50), whole_day: rng.chance(50) });
+            c.set_reminder(p, &InlineReminder { expire: 1_800_000_000_000, notify: 1_799_999_000_000, should_notify: rng.chance(50), whole_day: rng.chance(50), countdown: false });
             format!("set_reminder({p:?})")
         }
         4 => {
@@ -1412,7 +1412,7 @@ fn object_step(c: &mut Core, rng: &mut Rng) -> String {
             "insert_button".into()
         }
         2 => {
-            c.insert_reminder(&InlineReminder { expire: 1_700_000_000_000, notify: 1_700_000_000_000, should_notify: rng.chance(50), whole_day: rng.chance(50) });
+            c.insert_reminder(&InlineReminder { expire: 1_700_000_000_000, notify: 1_700_000_000_000, should_notify: rng.chance(50), whole_day: rng.chance(50), countdown: false });
             "insert_reminder".into()
         }
         3 => {

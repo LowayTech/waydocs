@@ -322,6 +322,25 @@ async function start() {
   panel.querySelector(".out").onclick = leave;
   window.LOWAY_SIGN_OUT = leave;
   panel.querySelector(".me").onclick = leave;
+  // the interface language is the account's (prefs/{uid}), so it follows the person to any browser. The
+  // editor takes it from LOWAY_LANG and says which one it draws on LOWAY_LANG_NOW (src/app/loway.rs);
+  // the copy in localStorage is what it opens in before the account answers.
+  const myPrefs = doc(db, "prefs", me.uid), LANG_KEY = "waydocs.lang";
+  const keepLang = (lang) => {
+    localStorage.setItem(LANG_KEY, lang);
+    setDoc(myPrefs, { lang, ts: serverTimestamp() }).catch((e) => console.warn("waydocs: idioma", e));
+  };
+  getDoc(myPrefs).then((s) => s.data()?.lang, (e) => console.warn("waydocs: idioma", e)).then((account) => {
+    if (account) { localStorage.setItem(LANG_KEY, account); window.LOWAY_LANG = account; }
+    let seen;
+    setInterval(() => {
+      const now = window.LOWAY_LANG_NOW;
+      if (!now || now === seen) return;
+      // the first look is not a choice, unless one made here never reached the account
+      if (seen !== undefined || (!account && localStorage.getItem(LANG_KEY))) keepLang(now);
+      seen = now;
+    }, 400);
+  });
   // signed out in another tab
   onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (loway/firebase/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
   const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
