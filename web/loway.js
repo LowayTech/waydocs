@@ -112,7 +112,7 @@ let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: ""
 // (documents with `active` and `role`: admin | editor | viewer); the Firestore rules read it too.
 const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
 const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "enviando…"; };
-let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
+let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off", syncing = false;
 const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 60000;
 const COLORS = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#14b8a6"];
 const color = (n) => COLORS[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
@@ -220,7 +220,7 @@ function draw() {
   const nOn = people.filter(online).length;
   const b = btn.querySelector("b"); b.hidden = !nOn; b.textContent = nOn;
   btn.querySelector("i").className = status === "on" ? "on" : "";
-  panel.querySelector(".st").textContent = { on: "Conectado · tempo real", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
+  panel.querySelector(".st").textContent = { on: syncing ? "Sincronizando alterações…" : "Conectado · tempo real", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
   panel.querySelector(".sync .dot").className = "dot" + (status === "on" ? " on" : "");
   panel.querySelector(".me").innerHTML = me ? `${av(me.nick)}@${esc(me.nick)}` : "";
   if (!configured) { main.innerHTML = `<div class="setup"><b>Falta configurar o Firebase.</b><br>Preencha <code>web/loway-config.js</code>.</div>`; return; }
@@ -309,7 +309,7 @@ async function start() {
   if (!configured) return;
   const [{ initializeApp, deleteApp }, { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, createUserWithEmailAndPassword }, fs] = await Promise.all([
     import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-firestore.js`)]);
-  const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot, query, orderBy, serverTimestamp } = fs;
+  const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, writeBatch, onSnapshot, query, orderBy, serverTimestamp } = fs;
   const app = initializeApp(firebaseConfig), auth = getAuth(app);
   const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
   auth.languageCode = "pt-BR"; // the e-mail with the link comes in Portuguese
@@ -395,6 +395,7 @@ async function start() {
 
   // notes and folders: the library's files, shared through Firestore (collection "files")
   const S = window.LOWAY_SYNC;
+  S.canWrite = me.canWrite;
   const MAX = 700_000; // Firestore's 1 MiB per document, base64 included
   const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -416,19 +417,64 @@ async function start() {
     } catch (e) { console.warn("waydocs: não deu para comprimir a imagem", e); }
     return bytes;
   }
-  S.push = guard(async (list) => {
-    for (const f of list) {
-      if (f.bytes && !f.dir && isPic(f.path) && f.bytes.length > 150_000) f.bytes = await shrink(f.bytes);
-      if (f.bytes && f.bytes.length > MAX) { console.warn("waydocs: arquivo grande demais para o Firestore, não sincronizado:", f.path); continue; }
-      const gone = !f.dir && !f.bytes;
-      await setDoc(doc(db, "files", await idOf(f.path)), { path: f.path, dir: !!f.dir, deleted: gone, data: f.bytes && !f.dir ? b64(f.bytes) : "", by: nick, byUid: me.uid, ts: serverTimestamp() });
-    }
-  });
+  // Coalesce rapid edits per path and flush in batches so out-of-order writes never overwrite newer edits.
+  const pending = new Map(), seen = new Map();
+  let flushing = false, flushTimer = null;
+  const setSyncing = (v) => { if (syncing !== v) { syncing = v; panel.querySelector(".st").textContent = { on: syncing ? "Sincronizando alterações…" : "Conectado · tempo real", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status]; } };
+  const flushPush = async () => {
+    if (flushing || !pending.size) return;
+    flushing = true; setSyncing(true);
+    try {
+      while (pending.size) {
+        const items = [...pending.values()];
+        pending.clear();
+        const prepared = [];
+        for (const f of items) {
+          let bytes = f.bytes;
+          if (bytes && !f.dir && isPic(f.path) && bytes.length > 150_000) bytes = await shrink(bytes);
+          if (bytes && bytes.length > MAX) {
+            err = `Arquivo grande demais para sincronizar (> 700 KB): ${f.path}`;
+            render();
+            continue;
+          }
+          const gone = !f.dir && !bytes;
+          const data = bytes && !f.dir ? b64(bytes) : "";
+          const sig = `${f.dir ? "d" : gone ? "x" : "f"}:${data}`;
+          if (seen.get(f.path) === sig) continue;
+          prepared.push({ f, gone, data, sig, id: await idOf(f.path) });
+        }
+        // Firestore batches support up to 500 writes each
+        for (let i = 0; i < prepared.length; i += 400) {
+          const batch = writeBatch(db);
+          const slice = prepared.slice(i, i + 400);
+          for (const { f, gone, data, id } of slice) {
+            batch.set(doc(db, "files", id), { path: f.path, dir: !!f.dir, deleted: gone, data, by: nick, byUid: me.uid, ts: serverTimestamp() });
+          }
+          await batch.commit();
+          for (const { f, sig } of slice) seen.set(f.path, sig);
+        }
+      }
+    } catch (e) { fail(e); }
+    finally { flushing = false; setSyncing(pending.size > 0); if (pending.size) scheduleFlush(); }
+  };
+  const scheduleFlush = () => { if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = null; flushPush(); }, 120); };
+  S.push = (list) => {
+    if (!me.canWrite) return;
+    for (const f of list) pending.set(f.path, f);
+    setSyncing(true);
+    scheduleFlush();
+  };
   onSnapshot(collection(db, "files"), (s) => {
     for (const c of s.docChanges()) {
       if (c.doc.metadata.hasPendingWrites) continue; // my own write, already here
       const d = c.doc.data();
-      S.inbox.push({ path: d.path, dir: !!d.dir, bytes: d.deleted || c.type === "removed" ? null : d.dir ? null : unb64(d.data || ""), deleted: !!d.deleted || c.type === "removed" });
+      if (!d?.path) continue;
+      const deleted = !!d.deleted || c.type === "removed";
+      const data = deleted || d.dir ? "" : (d.data || "");
+      const sig = `${d.dir ? "d" : deleted ? "x" : "f"}:${data}`;
+      if (seen.get(d.path) === sig) continue;
+      seen.set(d.path, sig);
+      S.inbox.push({ path: d.path, dir: !!d.dir, bytes: deleted || d.dir ? null : unb64(data), deleted });
     }
     S.ready = true;
   }, fail);
@@ -444,7 +490,7 @@ async function start() {
     setDoc(doc(db, "presence", me.uid), { nick, noteId: n.id || "", noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() }).catch(fail);
   };
   beat(true); setInterval(() => beat(false), 20000);
-  setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 700) beat(true); }, 400);
+  setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 350) beat(true); }, 180);
   // who else is on this same note, and where (read by the editor, which answers with screen positions)
   const peers = () => {
     const cur = here(), list = [], info = {};

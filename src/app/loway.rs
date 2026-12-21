@@ -39,11 +39,12 @@ fn set(o: &JsValue, k: &str, v: &JsValue) { let _ = Reflect::set(o, &k.into(), v
 /// Where loway.js keeps the language last chosen here: the preferences live in memory and go with the page.
 const LANG_KEY: &str = "waydocs.lang";
 
-fn lang_of(code: Option<String>) -> Option<Lang> { let code = code?; Lang::ALL.into_iter().find(|l| l.code() == code) }
+fn lang_of(code: Option<String>) -> Option<Lang> { crate::l10n::lang_for_locale(&code?) }
 
 pub fn stored_lang() -> Option<Lang> { lang_of(web_sys::window()?.local_storage().ok()??.get_item(LANG_KEY).ok()?) }
 
 pub fn use_lang(l: Lang, cx: &mut App) {
+    if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok()).flatten() { let _ = s.set_item(LANG_KEY, l.code()); }
     if let Err(e) = crate::prefs::set(|p| p.set_lang(l), cx) { log::warn!("waydocs: language: {e}") }
 }
 
@@ -139,7 +140,11 @@ pub fn tick(cx: &mut App) {
         set(&window, "LOWAY_LANG", &JsValue::NULL);
         if l != crate::l10n::lang() { cx.spawn(async move |cx| { if crate::l10n::load(l).await { cx.update(|cx| use_lang(l, cx)); } }).detach(); }
     }
-    set(&window, "LOWAY_LANG_NOW", &crate::l10n::lang().code().into());
+    let lang_now = crate::l10n::lang().code();
+    set(&window, "LOWAY_LANG_NOW", &lang_now.into());
+    if let Some(s) = window.local_storage().ok().flatten() {
+        if s.get_item(LANG_KEY).ok().flatten().as_deref() != Some(lang_now) { let _ = s.set_item(LANG_KEY, lang_now); }
+    }
 
     // the library shared with the team, once the first answer from Firestore is in
     let sync = get(&window, "LOWAY_SYNC");
@@ -204,6 +209,7 @@ pub fn tick(cx: &mut App) {
         set(&window, "LOWAY_RECTS", &rects);
         if arrived {
             if PICS.with(|p| p.replace(false)) && let Some(ed) = w.editor.as_ref() { ed.update(cx, |e, cx| e.images_arrived(cx)); }
+            crate::disk_poll::poke();
             cx.notify();
         }
     });

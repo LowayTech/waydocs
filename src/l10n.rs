@@ -18,7 +18,7 @@ impl Lang {
     /// The `language` preference value.
     pub fn code(self) -> &'static str { match self { Lang::Zh => "zh", Lang::ZhTw => "zh-TW", Lang::En => "en", Lang::Ja => "ja", Lang::Ko => "ko", Lang::Fr => "fr", Lang::Es => "es", Lang::Ar => "ar", Lang::Tr => "tr", Lang::Vi => "vi", Lang::Pt => "pt" } }
     /// The language's own name, as Settings lists it.
-    pub fn name(self) -> &'static str { match self { Lang::Zh => "简体中文", Lang::ZhTw => "繁體中文", Lang::En => "English", Lang::Ja => "日本語", Lang::Ko => "한국어", Lang::Fr => "Français", Lang::Es => "Español", Lang::Ar => "العربية", Lang::Tr => "Türkçe", Lang::Vi => "Tiếng Việt", Lang::Pt => "Português" } }
+    pub fn name(self) -> &'static str { match self { Lang::Zh => "简体中文", Lang::ZhTw => "繁體中文", Lang::En => "English", Lang::Ja => "日本語", Lang::Ko => "한국어", Lang::Fr => "Français", Lang::Es => "Español", Lang::Ar => "العربية", Lang::Tr => "Türkçe", Lang::Vi => "Tiếng Việt", Lang::Pt => "Português (Brasil)" } }
 }
 
 static LANG: AtomicU8 = AtomicU8::new(Lang::En as u8);
@@ -103,18 +103,18 @@ mod strings;
 /// `lang`'s column in `strings::Row` (none for Chinese and English, which are written in the source).
 #[cfg(not(target_family = "wasm"))]
 fn column(lang: Lang) -> Option<usize> {
-    match lang { Lang::ZhTw => Some(0), Lang::Ja => Some(1), Lang::Ko => Some(2), Lang::Fr => Some(3), Lang::Es => Some(4), Lang::Ar => Some(5), Lang::Tr => Some(6), Lang::Vi => Some(7), Lang::Zh | Lang::En | Lang::Pt => None }
+    match lang { Lang::ZhTw => Some(0), Lang::Ja => Some(1), Lang::Ko => Some(2), Lang::Fr => Some(3), Lang::Es => Some(4), Lang::Ar => Some(5), Lang::Tr => Some(6), Lang::Vi => Some(7), Lang::Pt => Some(8), Lang::Zh | Lang::En => None }
 }
 
 #[cfg(not(target_family = "wasm"))]
 fn strings(lang: Lang) -> &'static [(&'static str, &'static str)] {
-    static LISTS: [std::sync::OnceLock<Vec<(&str, &str)>>; 8] = [const { std::sync::OnceLock::new() }; 8];
+    static LISTS: [std::sync::OnceLock<Vec<(&str, &str)>>; 9] = [const { std::sync::OnceLock::new() }; 9];
     column(lang).map_or(&[], |i| LISTS[i].get_or_init(|| strings::of(i).collect()).as_slice())
 }
 
 #[cfg(not(target_family = "wasm"))]
 pub fn get(lang: Lang, zh: &str) -> Option<&'static str> {
-    static MAPS: [std::sync::OnceLock<HashMap<&str, &str>>; 8] = [const { std::sync::OnceLock::new() }; 8];
+    static MAPS: [std::sync::OnceLock<HashMap<&str, &str>>; 9] = [const { std::sync::OnceLock::new() }; 9];
     let i = column(lang)?;
     MAPS[i].get_or_init(|| strings::of(i).collect()).get(zh).copied()
 }

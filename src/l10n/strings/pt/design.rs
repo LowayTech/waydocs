@@ -1,0 +1,20 @@
+//! Sistema de design e controles comuns (pt-BR).
+pub(super) const STRINGS: &[(&str, &str)] = &[
+    ("Craft for macOS 的文档样式：SF Pro 15 / 22，虚点分隔线，蓝色强调。", "Estilo de documento do Craft para macOS: SF Pro 15 / 22, divisores pontilhados e destaques em azul."),
+    ("飞书文档的正文样式：16 / 26，标题 Medium，蓝色链接。", "Estilo de texto do Feishu: 16 / 26, títulos Medium e links azuis."),
+    ("几秒前", "há alguns segundos"),
+    ("前天", "Anteontem"),
+    ("飞书基础样式不使用", "não usado pelo estilo base do Feishu"),
+    ("还原", "Restaurar"),
+    ("最大化", "Maximizar"),
+    ("今天 {h:02}:{mi:02}", "Hoje {h:02}:{mi:02}"),
+    ("昨天 {h:02}:{mi:02}", "Ontem {h:02}:{mi:02}"),
+    ("{mo}月{d}日 {h:02}:{mi:02}", "{d}/{mo} {h:02}:{mi:02}"),
+    ("等宽", "Monoespaçada"),
+    ("楷体·手写", "Kai e manuscritas"),
+    ("圆体", "Arredondadas"),
+    ("西文衬线", "Com serifa"),
+    ("西文无衬线", "Sem serifa"),
+    ("深色效果由浅色配色推算，主题不能单独写深色值", "a aparência escura é calculada a partir das cores claras; um tema não pode definir valores escuros próprios"),
+    ("飞书", "Feishu"),
+];
