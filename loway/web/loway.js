@@ -334,12 +334,13 @@ async function start() {
   // the interface language is the account's (prefs/{uid}), so it follows the person to any browser. The
   // editor takes it from LOWAY_LANG and says which one it draws on LOWAY_LANG_NOW (src/app/loway.rs);
   // the copy in localStorage is what it opens in before the account answers.
-  const myPrefs = doc(db, "prefs", me.uid), LANG_KEY = "waydocs.lang";
+  const myPrefs = doc(db, "prefs", me.uid), LANG_KEY = "waydocs.lang2";
+  // v:2 marks a language that was chosen: older documents only recorded the page's default (Chinese/English)
   const keepLang = (lang) => {
     localStorage.setItem(LANG_KEY, lang);
-    setDoc(myPrefs, { lang, ts: serverTimestamp() }).catch((e) => console.warn("waydocs: idioma", e));
+    setDoc(myPrefs, { lang, v: 2, ts: serverTimestamp() }).catch((e) => console.warn("waydocs: idioma", e));
   };
-  getDoc(myPrefs).then((s) => s.data()?.lang, (e) => console.warn("waydocs: idioma", e)).then((account) => {
+  getDoc(myPrefs).then((s) => { const d = s.data(); return d?.v >= 2 ? d.lang : undefined; },(e) => console.warn("waydocs: idioma", e)).then((account) => {
     if (account) { localStorage.setItem(LANG_KEY, account); window.LOWAY_LANG = account; }
     let seen;
     setInterval(() => {

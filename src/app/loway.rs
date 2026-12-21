@@ -37,7 +37,8 @@ fn get(o: &JsValue, k: &str) -> JsValue { Reflect::get(o, &k.into()).unwrap_or(J
 fn set(o: &JsValue, k: &str, v: &JsValue) { let _ = Reflect::set(o, &k.into(), v); }
 
 /// Where loway.js keeps the language last chosen here: the preferences live in memory and go with the page.
-const LANG_KEY: &str = "waydocs.lang";
+/// (`.lang2`: the old key held Chinese/English that was only the page's default, never a choice.)
+const LANG_KEY: &str = "waydocs.lang2";
 
 fn lang_of(code: Option<String>) -> Option<Lang> { crate::l10n::lang_for_locale(&code?) }
 

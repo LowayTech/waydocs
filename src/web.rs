@@ -129,7 +129,8 @@ pub fn main() {
         let root = store::Store::active_dir();
         let url = library_url();
         // the language chosen here before (Waydocs keeps it in localStorage, src/app/loway.rs)
-        let chosen = crate::app::loway::stored_lang();
+        // none chosen yet: Portuguese (before, the page opened in Chinese/English and kept that as "chosen")
+        let chosen = crate::app::loway::stored_lang().or(Some(crate::l10n::Lang::Pt));
         let (library, fonts, _) = futures::join!(fetch(&url), futures::future::join_all(FONTS.iter().map(|f| fetch_font(f))), crate::l10n::load(chosen.unwrap_or_else(|| crate::prefs::prefs().lang())));
         match library.and_then(|b| unpack(&b, &root)) {
             Ok(n) => log::info!("{n} files from {url}"),
