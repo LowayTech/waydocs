@@ -20,25 +20,41 @@ self.addEventListener("activate", (event) => {
 });
 
 // Safari can get an empty 421 before any script in index.html runs.
-// Only save the public shell for this exact build, never a library URL.
-async function rememberHome() {
+async function retryFetch(request, options) {
   try {
-    const response = await fetch("/", { cache: "no-store" });
+    const response = await fetch(request, options);
+    if (response.status !== 421) return response;
+    console.warn("Waydocs HTTP 421, retrying");
+  } catch (error) {
+    if (request.signal?.aborted || !navigator.onLine) throw error;
+    console.warn("Waydocs network interruption, retrying");
+  }
+  await new Promise(resolve => setTimeout(resolve, 650));
+  return fetch(request, { cache: "no-store" });
+}
+
+// Only save the public shell for this exact build, never a library URL.
+async function rememberHome(response) {
+  try {
+    response ??= await retryFetch("/", { cache: "no-store" });
     if (response.status !== 200 || response.redirected) return;
     const html = await response.clone().text();
-    if (html.includes("quiet_md.js?v=" + VERSION.slice("waydocs-".length))) {
+    if (html.includes(`href="./quiet_md.js?v=${VERSION.slice("waydocs-".length)}"`)) {
       await (await caches.open(VERSION)).put("/", response);
     }
   } catch (error) { console.warn("Waydocs offline page unavailable", error); }
 }
 
-async function home(request) {
+async function home(event, url) {
   try {
-    const response = await fetch(request);
-    if (response.status !== 421) return response;
-    // Bypass HTTP cache once. The browser chooses whether to open a new connection.
-    const retry = await fetch(request, { cache: "no-store" });
-    if (retry.status !== 421) return retry;
+    const response = await retryFetch(event.request);
+    if (response.status !== 421) {
+      // Repair a missing shell after an interrupted install or a rolling deploy.
+      if (url.pathname === "/" && !url.search && response.status === 200) {
+        event.waitUntil(rememberHome(response.clone()));
+      }
+      return response;
+    }
   } catch (error) { console.warn("Waydocs network unavailable", error); }
   try {
     const cached = await (await caches.open(VERSION)).match("/");
@@ -62,8 +78,7 @@ async function asset(request) {
     const hit = await cache.match(request);
     if (hit && hit.ok && hit.status !== 204) return hit;
   } catch (error) { console.warn("Waydocs cache unavailable", error); }
-  let response = await fetch(request);
-  if (response.status === 421) response = await fetch(request, { cache: "no-store" });
+  const response = await retryFetch(request);
   if (cache && response.status === 200) {
     cache.put(request, response.clone()).catch(error => console.warn("Waydocs cache write", error));
   }
@@ -76,7 +91,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== location.origin || request.headers.has("range")) return;
   if (request.mode === "navigate") {
     if (url.pathname !== "/" && url.pathname !== "/index.html") return;
-    event.respondWith(home(request));
+    event.respondWith(home(event, url));
     return;
   }
   if (/\.(wasm|bin|ttf|qmdb)$/.test(url.pathname) || url.searchParams.has("v")) {

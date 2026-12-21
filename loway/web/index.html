@@ -72,10 +72,29 @@
     return m;
   });
   // Keep the login independent of the editor module and GPU initialization.
-  import("./loway.js" + version).catch(e => window.waydocsFailure("Não foi possível carregar o login.", e));
+  // A failed module URL can stay rejected for this page. Retry the download
+  // once under a fresh URL, before initializing the editor or user session.
+  async function download(path, load) {
+    try {
+      return await load(path + version);
+    } catch (error) {
+      if (!(error instanceof TypeError) || !navigator.onLine) throw error;
+      console.warn("Waydocs retrying", path);
+      await new Promise(resolve => setTimeout(resolve, 800));
+      return load(path + version + "&retry=1");
+    }
+  }
+  const loadModule = url => import(url);
+  async function loadWasm(url) {
+    const response = await fetch(url);
+    if (response.status === 421) throw new TypeError("HTTP 421");
+    if (!response.ok) throw new Error("Editor HTTP " + response.status);
+    return response;
+  }
+  download("./loway.js", loadModule).catch(e => window.waydocsFailure("Não foi possível carregar o login.", e));
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./loway-sw.js", { updateViaCache: "none" }).catch(console.warn);
-  import("./quiet_md.js" + version)
-    .then(m => m.default({ module_or_path: "./quiet_md_bg.wasm" + version }))
+  download("./quiet_md.js", loadModule)
+    .then(async m => m.default({ module_or_path: await download("./quiet_md_bg.wasm", loadWasm) }))
     .catch(e => window.waydocsFailure("Não foi possível iniciar o editor.", e));
 </script>
 </body>
