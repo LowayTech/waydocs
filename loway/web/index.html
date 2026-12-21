@@ -50,6 +50,13 @@
     retry.textContent = "Tentar novamente";
     retry.onclick = () => location.reload();
     box.append(text, retry);
+    if (location.hostname === "docs.loway.dev") {
+      const alternate = document.createElement("a");
+      alternate.href = "https://waydocs-41m.pages.dev/";
+      alternate.rel = "noreferrer";
+      alternate.textContent = "Abrir pelo Cloudflare Pages";
+      box.append(alternate);
+    }
     document.body.append(box);
   };
   // The first panic of this page load (later ones are its fallout), for debugging.
