@@ -47,7 +47,9 @@ pub fn tick(cx: &mut App) {
             let _ = handle.update(cx, |w, window, cx| {
                 // as they were left, folded ones too: the first page shown (the default folder's)
                 // unfolded its folder before this came back
-                w.sidebar.update(cx, |s, _| s.expanded = saved.expanded.into_iter().collect());
+                // Waydocs: the project folders open with the page (what the reader folds lasts until a reload)
+                let tops: Vec<String> = w.store.top_keys_dirs().into_iter().map(|(k, _)| crate::shared_store::top_row(&k)).collect();
+                w.sidebar.update(cx, |s, _| { s.expanded = saved.expanded.into_iter().collect(); s.expanded.extend(tops); });
                 w.sidebar.update(cx, |s, _| s.folded_tops = saved.folded_tops.into_iter().collect());
                 w.sidebar.update(cx, |s, _| s.folded = saved.folded);
                 // a phone's browser opens on the page, its drawer shut (as app.rs starts a window)

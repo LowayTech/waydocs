@@ -20,7 +20,7 @@ const css = `
 #lw header .top{display:flex;align-items:center;gap:8px}
 #lw header h1{flex:1;min-width:0;margin:0;font-size:15px;line-height:22px;font-weight:600}
 #lw .me .q-avatar{margin-left:-2px}
-#lw main{flex:1;min-height:0;padding:6px 14px 14px;display:flex;flex-direction:column;gap:12px}
+#lw main{flex:1;min-height:0;overflow-y:auto;padding:6px 14px 14px;display:flex;flex-direction:column;gap:12px}#lw main>*{flex-shrink:0}#lw main>.msgs{flex-shrink:1}
 #lw form{flex:none;display:flex;gap:8px}
 #lw .q-seg{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}#lw .q-seg::-webkit-scrollbar{display:none}#lw .q-seg>button{flex:1 0 auto}
 #lw .link{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--q-muted-fg);min-width:0}
@@ -36,7 +36,7 @@ const css = `
 #lw .who .w{font-size:12px;line-height:16px;color:var(--q-muted-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lw .who .w b{font-weight:500;color:var(--q-fg)}
 #lw .who .sn{font-style:italic}
 #lw .adm{flex-direction:column;gap:8px}
-#lw main.chat{padding:0}#lw .msgs{flex:1;min-height:0;padding:6px 14px 14px;display:flex;flex-direction:column;gap:14px}#lw main.chat form{padding:12px;border-top:1px solid var(--q-border)}
+#lw main.chat{padding:0}#lw .msgs{flex:1;min-height:0;overflow-y:auto;padding:6px 14px 14px;display:flex;flex-direction:column;gap:14px}#lw main.chat form{padding:12px;border-top:1px solid var(--q-border)}
 #lw .msg{display:flex;gap:8px;align-items:flex-start}#lw .msg .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #lw .msg .h{display:flex;align-items:center;gap:6px}#lw .msg .n{font-size:13px;font-weight:500}#lw .msg .h .q-caption{flex:1}
 #lw .tx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:20px}
@@ -202,13 +202,22 @@ function blockedDialog(email, signOutFn) {
   for (const t of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel"]) d.addEventListener(t, (e) => e.stopPropagation());
   document.body.append(d);
 }
+// Live updates (every caret move of every person is a presence write) come in bursts: draw at most once per
+// frame, never while the panel is shut (opening it draws), and keep the list where the reader had scrolled it.
+let drawing = 0;
 function render() {
+  if (!panel.classList.contains("open")) return;
+  if (!drawing) drawing = requestAnimationFrame(() => { drawing = 0; renderNow(); });
+}
+function renderNow() {
+  const top = main.scrollTop;
   // a live update must not eat what is being typed
   const sel = "#lw-new input, #lw-msg input, #lw-msg textarea", inp = main.querySelector(sel), typed = inp?.value || "", had = inp && document.activeElement === inp;
   const box = main.querySelector(".msgs"), stick = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 60, keep = box?.scrollTop;
   draw();
   const n = main.querySelector(sel); if (n && typed) { n.value = typed; if (had) n.focus(); } else if (n && had) n.focus();
   const nb = main.querySelector(".msgs"); if (nb) nb.scrollTop = stick ? nb.scrollHeight : keep ?? 0;
+  main.scrollTop = top;
 }
 
 function draw() {
@@ -302,7 +311,7 @@ async function start() {
   if (!configured) throw new Error("Missing Firebase configuration");
   const [{ initializeApp, deleteApp }, { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, createUserWithEmailAndPassword }, fs] = await Promise.all([
     import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-firestore.js`)]);
-  const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, onSnapshot, query, orderBy, serverTimestamp } = fs;
+  const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, writeBatch, onSnapshot, query, orderBy, serverTimestamp } = fs;
   const app = initializeApp(firebaseConfig), auth = getAuth(app);
   const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
   auth.languageCode = "pt-BR"; // the e-mail with the link comes in Portuguese
@@ -346,7 +355,7 @@ async function start() {
   const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
 
   onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
-  onSnapshot(collection(db, "presence"), (s) => { people = s.docs.map((d) => ({ uid: d.id, ...d.data() })); render(); }, fail);
+  onSnapshot(collection(db, "presence"), (s) => { people = s.docs.map((d) => ({ uid: d.id, ...d.data() })); if (tab === "people") render(); else panel.querySelector(".st").textContent = { on: "Conectado · " + people.filter(online).length + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status]; }, fail);
 
   // chat and comments fail on their own (e.g. rules not published yet) without taking the rest of the panel down
   const soft = (what) => (e) => { console.warn("waydocs:", what, e); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
@@ -485,42 +494,91 @@ async function start() {
   // every path in `files` not deleted: a folder deleted (or renamed) here takes what is inside it along,
   // or those files would make the folder again on the next load
   const live = new Set();
-  const put = async (f) => {
-    const gone = !f.dir && !f.bytes;
-    await setDoc(doc(db, "files", await idOf(f.path)), { path: f.path, dir: !!f.dir, deleted: gone, data: f.bytes && !f.dir ? b64(f.bytes) : "", by: nick, byUid: me.uid, ts: serverTimestamp() });
-    if (gone) live.delete(f.path); else live.add(f.path);
+  const seenSig = new Map();
+  let syncing = false;
+  const setSyncing = (v) => {
+    if (syncing === v) return;
+    syncing = v;
+    const st = panel.querySelector(".st");
+    if (st && status === "on") st.textContent = syncing ? "Sincronizando alterações…" : "Conectado · tempo real";
   };
-  // Batches go out strictly one after another, and a file with a newer version already queued is skipped:
-  // before, a batch held up by a picture's compression let a later batch (the note, typed meanwhile) land
-  // first, and the old text then overwrote the new one in Firestore (it came back on every reload).
+  // Batches coalesce rapid edits per path (~120 ms) and go out strictly one after another via Firestore writeBatch,
+  // skipping any file superseded by a newer queued edit so an old write never overwrites a newer one.
   const newest = new Map(); // path -> number of the last batch that carries it
-  let batchNo = 0, queue = Promise.resolve();
-  const sendBatch = async (list, no) => {
-    const sent = new Set(list.map((f) => f.path));
-    for (const f of list) {
-      if (newest.get(f.path) !== no) continue; // a newer version of this file is on its way
-      if (f.bytes && !f.dir && isPic(f.path) && !isAvif(f.bytes)) f.bytes = await shrink(f.bytes);
-      if (newest.get(f.path) !== no) continue;
-      if (f.bytes && f.bytes.length > MAX) { console.warn("waydocs: arquivo grande demais para o Firestore, não sincronizado:", f.path); continue; }
-      await put(f);
-      if (!f.dir && !f.bytes) for (const p of [...live]) if (p.startsWith(f.path + "/") && !sent.has(p)) await put({ path: p, bytes: null });
+  const pending = new Map(); // path -> { f, no }
+  let batchNo = 0, queue = Promise.resolve(), flushTimer = null;
+  const sendBatch = async (entries) => {
+    setSyncing(true);
+    try {
+      const sent = new Set(entries.map(({ f }) => f.path));
+      const toWrite = [];
+      for (const { f, no } of entries) {
+        if (newest.get(f.path) !== no) continue; // a newer version of this file is on its way
+        let bytes = f.bytes;
+        if (bytes && !f.dir && isPic(f.path) && !isAvif(bytes)) bytes = await shrink(bytes);
+        if (newest.get(f.path) !== no) continue;
+        if (bytes && bytes.length > MAX) {
+          err = `Arquivo grande demais para sincronizar (> 700 KB): ${f.path}`;
+          render();
+          continue;
+        }
+        const gone = !f.dir && !bytes;
+        const data = bytes && !f.dir ? b64(bytes) : "";
+        const sig = `${f.dir ? "d" : gone ? "x" : "f"}:${data}`;
+        if (seenSig.get(f.path) === sig) continue;
+        toWrite.push({ path: f.path, dir: !!f.dir, gone, data, sig, id: await idOf(f.path) });
+        if (gone) {
+          for (const p of [...live]) {
+            if (p.startsWith(f.path + "/") && !sent.has(p)) {
+              toWrite.push({ path: p, dir: false, gone: true, data: "", sig: "x:", id: await idOf(p) });
+            }
+          }
+        }
+      }
+      for (let i = 0; i < toWrite.length; i += 400) {
+        const batch = writeBatch(db);
+        const slice = toWrite.slice(i, i + 400);
+        for (const item of slice) {
+          batch.set(doc(db, "files", item.id), { path: item.path, dir: item.dir, deleted: item.gone, data: item.data, by: nick, byUid: me.uid, ts: serverTimestamp() });
+        }
+        await batch.commit();
+        for (const item of slice) {
+          seenSig.set(item.path, item.sig);
+          if (item.gone) live.delete(item.path); else live.add(item.path);
+        }
+      }
+      for (const { f, no } of entries) if (newest.get(f.path) === no) newest.delete(f.path);
+    } finally {
+      if (pending.size === 0 && newest.size === 0) setSyncing(false);
     }
-    for (const p of sent) if (newest.get(p) === no) newest.delete(p);
+  };
+  const drainPending = () => {
+    flushTimer = null;
+    if (!pending.size) return;
+    const entries = [...pending.values()];
+    pending.clear();
+    const run = queue.then(() => sendBatch(entries));
+    queue = run.catch((e) => { fail(e); });
   };
   S.push = guard((list) => {
     const no = ++batchNo;
-    for (const f of list) newest.set(f.path, no);
-    const run = queue.then(() => sendBatch(list, no));
-    queue = run.catch(() => {}); // one failed batch must not stop the next
-    return run;
+    for (const f of list) { newest.set(f.path, no); pending.set(f.path, { f, no }); }
+    setSyncing(true);
+    if (!flushTimer) flushTimer = setTimeout(drainPending, 120);
   });
   onSnapshot(collection(db, "files"), (s) => {
     for (const c of s.docChanges()) {
       if (c.doc.metadata.hasPendingWrites) continue; // my own write, already here
       const d = c.doc.data();
+      if (!d?.path) continue;
       if (newest.has(d.path)) continue; // I have a newer version of it still to send: what came is older
-      if (d.deleted || c.type === "removed") live.delete(d.path); else live.add(d.path);
-      arrive({ path: d.path, dir: !!d.dir, bytes: d.deleted || c.type === "removed" ? null : d.dir ? null : unb64(d.data || ""), deleted: !!d.deleted || c.type === "removed" });
+      const deleted = !!d.deleted || c.type === "removed";
+      const data = deleted || d.dir ? "" : (d.data || "");
+      const sig = `${d.dir ? "d" : deleted ? "x" : "f"}:${data}`;
+      if (seenSig.get(d.path) === sig) continue;
+      seenSig.set(d.path, sig);
+      if (deleted) live.delete(d.path); else live.add(d.path);
+      arrive({ path: d.path, dir: !!d.dir, bytes: deleted || d.dir ? null : unb64(data), deleted });
     }
     S.ready = true;
   }, fail);
@@ -536,7 +594,7 @@ async function start() {
     setDoc(doc(db, "presence", me.uid), { nick, noteId: n.id || "", noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() }).catch(fail);
   };
   beat(true); setInterval(() => beat(false), 20000);
-  setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 700) beat(true); }, 400);
+  setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 350) beat(true); }, 180);
   // who else is on this same note, and where (read by the editor, which answers with screen positions)
   const peers = () => {
     const cur = here(), list = [], info = {};
