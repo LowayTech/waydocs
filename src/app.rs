@@ -1982,14 +1982,13 @@ impl Workspace {
     fn adopt_external(&mut self, id: &str, doc: crate::model::Document, cx: &mut Context<Self>) {
         #[cfg(target_family = "wasm")]
         let before = self.editor.as_ref().map(|e| e.read(cx).core.doc.clone());
-        let core = fdl_core::editor::core::Core::new(doc);
         let html = self.store.loaded_html(id);
         let receive = |e: &mut Editor, cx: &mut Context<Editor>| {
             if e.html_file.is_some() { e.refresh_html(html.clone(), cx); }
-            e.receive_markdown(&core, cx);
+            e.receive_external(&doc, cx);
         };
         let install = |w: &mut Self, cx: &mut Context<Self>| {
-            let shown = w.versions.update(cx, |v, _| v.preview.as_mut().map(|p| p.core = core.clone()).is_some());
+            let shown = w.versions.update(cx, |v, _| v.preview.as_mut().map(|p| { p.core.take_revision(doc.clone()); p.core.dirty = false; }).is_some());
             // a version on screen: the live text it goes back to is what changed
             if !shown && let Some(ed) = &w.editor { ed.update(cx, receive); }
             w.save_task = None;
@@ -1997,12 +1996,12 @@ impl Workspace {
             w.dirty_since = None;
             w.status = SaveStatus::Saved;
             if let Some(entry) = w.entries.edit().iter_mut().find(|e| e.id == id) {
-                entry.title = core.doc.title.text.clone();
-                entry.body = core.doc.plain_text().into();
-                entry.reminders = core.doc.reminders();
-                entry.links = core.doc.doc_links();
-                entry.tags = core.doc.tags();
-                entry.aliases = core.doc.aliases();
+                entry.title = doc.title.text.clone();
+                entry.body = doc.plain_text().into();
+                entry.reminders = doc.reminders();
+                entry.links = doc.doc_links();
+                entry.tags = doc.tags();
+                entry.aliases = doc.aliases();
             }
             cx.notify();
         };

@@ -471,19 +471,35 @@ async function start() {
     await setDoc(doc(db, "files", await idOf(f.path)), { path: f.path, dir: !!f.dir, deleted: gone, data: f.bytes && !f.dir ? b64(f.bytes) : "", by: nick, byUid: me.uid, ts: serverTimestamp() });
     if (gone) live.delete(f.path); else live.add(f.path);
   };
-  S.push = guard(async (list) => {
+  // Batches go out strictly one after another, and a file with a newer version already queued is skipped:
+  // before, a batch held up by a picture's compression let a later batch (the note, typed meanwhile) land
+  // first, and the old text then overwrote the new one in Firestore (it came back on every reload).
+  const newest = new Map(); // path -> number of the last batch that carries it
+  let batchNo = 0, queue = Promise.resolve();
+  const sendBatch = async (list, no) => {
     const sent = new Set(list.map((f) => f.path));
     for (const f of list) {
+      if (newest.get(f.path) !== no) continue; // a newer version of this file is on its way
       if (f.bytes && !f.dir && isPic(f.path) && !isAvif(f.bytes)) f.bytes = await shrink(f.bytes);
+      if (newest.get(f.path) !== no) continue;
       if (f.bytes && f.bytes.length > MAX) { console.warn("waydocs: arquivo grande demais para o Firestore, não sincronizado:", f.path); continue; }
       await put(f);
       if (!f.dir && !f.bytes) for (const p of [...live]) if (p.startsWith(f.path + "/") && !sent.has(p)) await put({ path: p, bytes: null });
     }
+    for (const p of sent) if (newest.get(p) === no) newest.delete(p);
+  };
+  S.push = guard((list) => {
+    const no = ++batchNo;
+    for (const f of list) newest.set(f.path, no);
+    const run = queue.then(() => sendBatch(list, no));
+    queue = run.catch(() => {}); // one failed batch must not stop the next
+    return run;
   });
   onSnapshot(collection(db, "files"), (s) => {
     for (const c of s.docChanges()) {
       if (c.doc.metadata.hasPendingWrites) continue; // my own write, already here
       const d = c.doc.data();
+      if (newest.has(d.path)) continue; // I have a newer version of it still to send: what came is older
       if (d.deleted || c.type === "removed") live.delete(d.path); else live.add(d.path);
       arrive({ path: d.path, dir: !!d.dir, bytes: d.deleted || c.type === "removed" ? null : d.dir ? null : unb64(d.data || ""), deleted: !!d.deleted || c.type === "removed" });
     }

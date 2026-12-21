@@ -1009,6 +1009,7 @@ impl Editor {
     pub fn receive_external(&mut self, next: &crate::model::Document, cx: &mut Context<Self>) {
         let mut core = self.core.clone();
         core.take_revision(next.clone());
+        core.dirty = false;
         let sel = core.sel;
         self.restore_top = self.scroll_top();
         self.receive_document(&core, cx);

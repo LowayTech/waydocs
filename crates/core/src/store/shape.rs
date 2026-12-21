@@ -18,11 +18,11 @@ pub(super) fn read(dir: &Path, observe: &mut impl FnMut(&Path)) -> (u64, bool) {
 /// Reuse the last shape while all filesystem inputs to its scan are unchanged.
 #[derive(Default)]
 pub struct FolderShape {
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     snapshot: Option<Snapshot>,
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 struct Snapshot {
     dir: PathBuf,
     since: std::time::Instant,
@@ -46,8 +46,38 @@ fn stamp(path: &Path) -> std::io::Result<Option<Stamp>> {
     }
 }
 
+#[cfg(unix)]
+fn settled(inputs: &[(PathBuf, Option<Stamp>)]) -> bool {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    inputs.iter().all(|(_, s)| s.as_ref().is_none_or(|s| now - s.modified.0.max(s.changed.0) >= 2))
+}
+
+#[cfg(windows)]
+#[derive(PartialEq)]
+struct Stamp { created: u64, modified: u64, size: u64 }
+
+#[cfg(windows)]
+fn stamp(path: &Path) -> std::io::Result<Option<Stamp>> {
+    use std::os::windows::fs::MetadataExt;
+    match std::fs::metadata(path) {
+        // A second-resolution stamp (e.g. FAT32) can stay equal across two directory edits.
+        Ok(m) if m.last_write_time() % 10_000_000 == 0 => Err(std::io::ErrorKind::Unsupported.into()),
+        Ok(m) => Ok(Some(Stamp { created: m.creation_time(), modified: m.last_write_time(), size: m.file_size() })),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+#[cfg(windows)]
+fn settled(inputs: &[(PathBuf, Option<Stamp>)]) -> bool {
+    // Windows FILETIME: 100-ns ticks since 1601-01-01 (11_644_473_600 s before UNIX_EPOCH).
+    let now_secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let now_ft = (now_secs + 11_644_473_600).saturating_mul(10_000_000);
+    inputs.iter().all(|(_, s)| s.as_ref().is_none_or(|s| now_ft.saturating_sub(s.modified) >= 20_000_000))
+}
+
 impl FolderShape {
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     pub fn poll(&mut self, root: &Path) -> u64 {
         let dir = directory(root);
         // Periodically reconcile even on volumes that coalesce directory timestamps.
@@ -61,13 +91,36 @@ impl FolderShape {
             Err(_) => valid = false,
         });
         // As git's racy clean: a stamp from the last couple of seconds can still be shared by the next
-        // edit (Linux stamps by clock tick), so a scan that saw one is not reused, only redone.
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
-        let settled = inputs.iter().all(|(_, s)| s.as_ref().is_none_or(|s| now - s.modified.0.max(s.changed.0) >= 2));
-        self.snapshot = (valid && complete && settled).then_some(Snapshot { dir, since, hash, inputs });
+        // edit, so a scan that saw one is not reused, only redone.
+        self.snapshot = (valid && complete && settled(&inputs)).then_some(Snapshot { dir, since, hash, inputs });
         hash
     }
 
-    #[cfg(not(unix))]
+    #[cfg(not(any(unix, windows)))]
     pub fn poll(&mut self, root: &Path) -> u64 { super::Store::shape_at(root) }
+}
+
+#[cfg(all(test, any(unix, windows)))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shape_detects_create_rename_delete() {
+        let root = crate::vfs::TestDir::new("quiet-shape");
+        let sub = root.join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        let mut shape = FolderShape::default();
+        let h0 = shape.poll(&root);
+        assert_eq!(shape.poll(&root), h0);
+        std::fs::write(sub.join("a.md"), "hello").unwrap();
+        let h1 = shape.poll(&root);
+        assert_ne!(h1, h0);
+        std::fs::rename(sub.join("a.md"), sub.join("b.md")).unwrap();
+        let h2 = shape.poll(&root);
+        assert_ne!(h2, h1);
+        std::fs::remove_file(sub.join("b.md")).unwrap();
+        let h3 = shape.poll(&root);
+        assert_eq!(h3, h0);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }

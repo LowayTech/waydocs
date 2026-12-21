@@ -5,6 +5,7 @@
 //! shares report changes unreliably) keep looking every couple of seconds: `Watch::covers` says
 //! which. The look itself stays what it was (`FolderShape::poll` and the rest): an event only says
 //! when to look, never what changed, so a missed or merged event costs latency, not correctness.
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use std::task::{Poll, Waker};
@@ -16,16 +17,26 @@ use std::{cell::RefCell, rc::{Rc, Weak}};
 struct Signal { hit: AtomicBool, waker: Mutex<Option<Waker>>, paths: Mutex<Paths> }
 
 /// The paths the system reported since they were last taken (`Watch::take_paths`); `lost` once
-/// more came than are kept.
+/// more came than are kept, or the system's event buffer overflowed.
 #[derive(Default)]
-struct Paths { list: Vec<PathBuf>, lost: bool }
+struct Paths { list: Vec<PathBuf>, set: HashSet<PathBuf>, lost: bool }
 const PATHS_KEPT: usize = 4096;
 
 impl Signal {
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
     fn reported(&self, path: &Path) {
         let Ok(mut p) = self.paths.lock() else { return };
-        if p.list.len() >= PATHS_KEPT { p.lost = true } else if !p.list.iter().any(|x| x == path) { p.list.push(path.to_path_buf()); }
+        if p.lost { return }
+        if p.list.len() >= PATHS_KEPT { p.lost = true; p.list.clear(); p.set.clear(); return }
+        if !p.set.contains(path) {
+            let owned = path.to_path_buf();
+            p.set.insert(owned.clone());
+            p.list.push(owned);
+        }
+    }
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn mark_lost(&self) {
+        if let Ok(mut p) = self.paths.lock() { p.lost = true; p.list.clear(); p.set.clear(); }
     }
     fn fire(&self) {
         self.hit.store(true, Ordering::Release);
@@ -108,20 +119,21 @@ impl Watch {
 
     /// The paths the system reported under the targets since the last call, each once: files
     /// and folders changed, made, removed or renamed, by anyone (this app too). None when the
-    /// system doesn't say which (`covers` false: Linux, a network drive; Windows reports only
-    /// that something changed) or more came than are kept.
+    /// system doesn't say which (`covers` false: Linux, a network drive) or more came than are
+    /// kept (or the kernel buffer overflowed).
     pub fn take_paths(&self) -> Option<Vec<PathBuf>> {
         let p = self.signal.paths.lock().ok().map(|mut p| std::mem::take(&mut *p))?;
-        (self.covered && cfg!(target_os = "macos") && !p.lost).then_some(p.list)
+        (self.covered && cfg!(any(target_os = "macos", windows)) && !p.lost).then_some(p.list)
     }
 
     /// Until something changed (or `poke`), or `fallback` passed, if given.
-    pub async fn wait(&self, fallback: Option<Duration>, bg: &gpui::BackgroundExecutor) {
+    /// Returns `true` when woken by a filesystem event or `poke`, `false` on `fallback` timeout.
+    pub async fn wait(&self, fallback: Option<Duration>, bg: &gpui::BackgroundExecutor) -> bool {
         let signal = self.signal.clone();
         let mut timer = fallback.map(|d| Box::pin(bg.timer(d)));
         std::future::poll_fn(move |cx| {
-            if signal.poll(cx).is_ready() { return Poll::Ready(()) }
-            match timer.as_mut() { Some(t) => t.as_mut().poll(cx).map(|_| ()), None => Poll::Pending }
+            if signal.poll(cx).is_ready() { return Poll::Ready(true) }
+            match timer.as_mut() { Some(t) => t.as_mut().poll(cx).map(|_| false), None => Poll::Pending }
         }).await
     }
 }
@@ -221,12 +233,35 @@ mod os {
     //! A thread per target, blocked in a synchronous ReadDirectoryChangesW (no wakeups while
     //! nothing changes). Dropping cancels the read and joins the thread.
     use super::{Signal, Target};
-    use std::os::windows::{ffi::OsStrExt, io::AsRawHandle};
+    use std::os::windows::{ffi::{OsStrExt, OsStringExt}, io::AsRawHandle};
+    use std::path::Path;
     use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::Storage::FileSystem::*;
     use windows::Win32::System::IO::CancelSynchronousIo;
     use windows::core::PCWSTR;
+
+    /// Parse `FILE_NOTIFY_INFORMATION` records from a `ReadDirectoryChangesW` buffer and record each path.
+    fn report_changes(base: &Path, bytes: &[u8], signal: &Signal) {
+        let mut offset = 0usize;
+        let hdr = std::mem::size_of::<FILE_NOTIFY_INFORMATION>();
+        let name_off = std::mem::offset_of!(FILE_NOTIFY_INFORMATION, FileName);
+        while offset + hdr <= bytes.len() {
+            // SAFETY: ReadDirectoryChangesW writes DWORD-aligned FILE_NOTIFY_INFORMATION structs into `buf`.
+            let info = unsafe { &*(bytes.as_ptr().add(offset) as *const FILE_NOTIFY_INFORMATION) };
+            let name_bytes = info.FileNameLength as usize;
+            let name_start = offset + name_off;
+            if name_start + name_bytes <= bytes.len() && name_bytes >= 2 {
+                let wide = unsafe { std::slice::from_raw_parts(bytes.as_ptr().add(name_start) as *const u16, name_bytes / 2) };
+                let rel = std::ffi::OsString::from_wide(wide);
+                signal.reported(&base.join(rel));
+            }
+            if info.NextEntryOffset == 0 { break }
+            let next = info.NextEntryOffset as usize;
+            if next == 0 || offset.checked_add(next).is_none_or(|o| o <= offset) { break }
+            offset += next;
+        }
+    }
 
     struct One { stop: Arc<AtomicBool>, thread: Option<std::thread::JoinHandle<()>> }
     pub struct Streams(Vec<One>);
@@ -254,7 +289,7 @@ mod os {
             for t in targets {
                 if !watchable(&t.path) { all = false; continue }
                 let Some(h) = open(&t.path) else { all = false; continue };
-                let (stop, deep, signal) = (Arc::new(AtomicBool::new(false)), t.deep, signal.clone());
+                let (stop, deep, base, signal) = (Arc::new(AtomicBool::new(false)), t.deep, t.path.clone(), signal.clone());
                 let h_raw = h.0 as isize;
                 let s = stop.clone();
                 let thread = std::thread::Builder::new().name("disk-watch".into()).spawn(move || {
@@ -265,7 +300,13 @@ mod os {
                         let mut n = 0u32;
                         let ok = unsafe { ReadDirectoryChangesW(h, buf.as_mut_ptr() as _, (buf.len() * 4) as u32, deep, filter, Some(&mut n), None, None) };
                         if s.load(Ordering::Acquire) { break }
-                        // a change, an overflowed buffer (n == 0), or the folder gone: look either way
+                        if ok.is_ok() && n > 0 {
+                            let bytes = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, (n as usize).min(buf.len() * 4)) };
+                            report_changes(&base, bytes, &signal);
+                        } else {
+                            // overflowed buffer (n == 0) or the folder gone: fall back to full check
+                            signal.mark_lost();
+                        }
                         signal.fire();
                         if ok.is_err() { break }
                     }
@@ -340,6 +381,8 @@ mod tests {
         assert!(!fired(&w), "a write elsewhere");
         std::fs::write(inside.join("a.md"), "x").unwrap();
         assert!(fired(&w), "a write under the folder");
+        let reported = w.take_paths().expect("macOS and Windows report changed paths");
+        assert!(reported.iter().any(|p| p.ends_with("a.md")), "reported paths should include a.md: {reported:?}");
         drop(w);
         std::fs::remove_dir_all(&root).unwrap();
     }
