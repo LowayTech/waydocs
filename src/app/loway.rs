@@ -17,6 +17,8 @@ use wasm_bindgen::{JsCast, JsValue};
 
 thread_local! {
     static JOURNALING: Cell<bool> = const { Cell::new(false) };
+    /// A picture file came from the team since the last tick: the page may have drawn it as missing before.
+    static PICS: Cell<bool> = const { Cell::new(false) };
     /// The top-level folders that are shared (by name, from `/`): the default library, then each project folder.
     static TOPS: RefCell<HashSet<String>> = RefCell::new(HashSet::from([fdl_core::store::WEB_NAME.to_string()]));
     /// Project folders that came from the team and are not open here yet.
@@ -50,6 +52,7 @@ fn take_inbox(sync: &JsValue) -> bool {
     let root = Path::new("/");
     vfs::unjournaled(|| for f in &items {
         let Some(rel) = get(f, "path").as_string().filter(|r| shared(r)) else { continue };
+        if matches!(rel.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).as_deref(), Some("jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp")) { PICS.with(|p| p.set(true)); }
         let (dir, deleted) = (get(f, "dir").is_truthy(), get(f, "deleted").is_truthy());
         // a project folder the team made: shared here too, and opened below. A bare file at the top is nobody's folder.
         let mut parts = rel.split('/');
@@ -146,6 +149,9 @@ pub fn tick(cx: &mut App) {
             }
         }
         set(&window, "LOWAY_RECTS", &rects);
-        if arrived { cx.notify(); }
+        if arrived {
+            if PICS.with(|p| p.replace(false)) && let Some(ed) = w.editor.as_ref() { ed.update(cx, |e, cx| e.images_arrived(cx)); }
+            cx.notify();
+        }
     });
 }

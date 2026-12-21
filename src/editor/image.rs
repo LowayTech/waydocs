@@ -816,6 +816,14 @@ impl Editor {
         }
     }
 
+    /// Picture files came in from the team (src/app/loway.rs) after the page was drawn: a picture shown as missing
+    /// is looked for again, and every row measures anew.
+    pub fn images_arrived(&mut self, cx: &mut Context<Self>) {
+        self.img.dims.borrow_mut().retain(|_, d| d.is_some());
+        self.img.generation += 1;
+        cx.notify();
+    }
+
     fn retry_image(&mut self, src: &str, cx: &mut Context<Self>) {
         if self.img.retried.get(src).is_some_and(|t| t.elapsed() < Duration::from_secs(5)) {
             return;
