@@ -38,11 +38,12 @@ Secrets (signing identities, notary and API keys, the minisign key's password, O
 
 ## 3. Checks on the release commit
 
-All three on the branch's sha:
+All of these on the branch's sha:
 
 - `scripts/check.sh --full`: every test and both clippy passes in release, the web build, `FDL_FUZZ_SEEDS=2000 random_edits`, and `this_release_has_notes_in_its_own_format`.
 - `gh workflow run ci.yml --ref release/<v>`: every job green (macOS, Windows, Linux, Android, web). Keep the run id; the Linux packages and symbols come from it.
 - The Windows installer acceptance (step 5).
+- Performance: the commit's `perf/nightly` status is green, or `scripts/perf-nightly.sh --force` run for the release branch's package is (docs/performance/gate.md). Its baseline is the floor the maintainer set (2026-12-21): a release is never slower than it.
 
 The push hook's tier is not enough for a tag.
 
