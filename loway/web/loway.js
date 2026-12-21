@@ -144,10 +144,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(fal
 
 panel.querySelectorAll("nav button").forEach((b) => b.onclick = () => { tab = b.dataset.t; panel.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b)); render(); });
 
-// Access is only for the accounts the admin made (loway/firebase/members.mjs): e-mail and password. There is no
-// sign-up. First access (or a forgotten password): the e-mail gets a link to set one, with the same answer
-// whether the e-mail has an account or not.
-const GENERIC_RESET = "Se este e-mail tiver acesso, enviamos um link para criar a senha. Confira a caixa de entrada e o spam.";
+// Only admins invite members. Password recovery never reveals account membership.
+const GENERIC_RESET = "Se este e-mail tiver acesso, enviamos um link para redefinir a senha. Confira a caixa de entrada e o spam.";
 const authError = (e) => {
   const c = e?.code || "";
   if (/invalid-credential|wrong-password|user-not-found|invalid-email|missing-password/.test(c)) return "E-mail ou senha incorretos.";
@@ -160,12 +158,12 @@ function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
     const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
       <div class="box">
-      <form class="lg"><img src="favicon.svg" alt="Loway"><h2>Entrar no Waydocs</h2>
+      <form class="lg"><h2>Entrar no Waydocs</h2>
         <div><label class="q-label" for="lw-e">E-mail</label><input class="q-field" id="lw-e" type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
         <div><label class="q-label" for="lw-p">Senha</label><div class="pw"><input class="q-field" id="lw-p" type="password" name="p" placeholder="Sua senha" autocomplete="current-password" required><button type="button" class="eye q-btn ghost xs">Mostrar</button></div></div>
         <div class="err q-field-error" role="alert" hidden></div><button class="btn q-btn primary block">Entrar</button>
-        <a href="#" class="alt q-btn link">Primeiro acesso ou esqueci a senha</a></form>
-      <form class="rs" hidden><img src="favicon.svg" alt="Loway"><h2>Criar <em>senha</em></h2><p class="q-label muted">Digite o e-mail do seu acesso. Enviaremos um link para você criar a senha.</p>
+        <a href="#" class="alt q-btn link">Esqueci a senha</a></form>
+      <form class="rs" hidden><img src="favicon.svg" alt="Loway"><h2>Redefinir senha</h2><p class="q-label muted">Digite o e-mail da sua conta para receber um link de redefinição de senha.</p>
         <div><label class="q-label" for="lw-r">E-mail</label><input class="q-field" id="lw-r" type="email" name="r" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
         <div class="err q-field-error" role="alert" hidden></div><div class="ok" role="status" hidden></div><button class="btn q-btn primary block">Enviar link</button>
         <a href="#" class="alt q-btn link">Voltar para o login</a></form>
