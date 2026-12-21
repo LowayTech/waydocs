@@ -43,9 +43,9 @@ const css = `
 #lw .tx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:20px}
 #lw .sync{flex:none;display:flex;align-items:center;gap:8px;border-top:1px solid var(--q-border);padding:12px 14px}
 #lw-carets{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
-.lw-pointer{position:absolute;top:0;left:0;filter:drop-shadow(0 1px 2px #0003);will-change:transform}
+.lw-pointer{color:var(--q-tint-fg);position:absolute;top:0;left:0;filter:drop-shadow(0 1px 2px #0003);will-change:transform}
 .lw-pointer span{position:absolute;left:14px;top:19px;background:currentColor;padding:5px 9px;border-radius:3px 9px 9px 9px}
-.lw-pointer b{display:block;max-width:128px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:white;font:600 12px/1.25 var(--q-font)}
+.lw-pointer b{display:block;max-width:128px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--q-bg);font:600 12px/1.25 var(--q-font)}
 .lw-pointer.left span{left:auto;right:18px;border-radius:9px 3px 9px 9px}
 .lw-pointer.above span{top:auto;bottom:100%;border-radius:9px}
 .lwc{position:absolute;left:0;top:0;width:2px;border-radius:1px;background:var(--q-tint-fg);transition:transform .14s linear,opacity .15s;will-change:transform}
@@ -631,13 +631,18 @@ async function start() {
 
   // presence: what I have open, by nickname; a heartbeat keeps "online" true
   // the caret's place (block and offset) goes too, so the others can show my name on my line
-  let last = "", lastAt = 0;
+  let last = "", lastAt = 0, lastNote;
   const keyOf = (n) => `${n.id}|${n.title}|${n.block}|${n.off}|${n.snippet}`;
-  const beat = (force, pointer = null) => {
+  const beat = (force, pointer) => {
     const n = here(), key = keyOf(n);
     if (!force && key === last && document.hidden) return;
     last = key; lastAt = Date.now();
-    return setDoc(doc(db, "presence", me.uid), { pointer, nick, noteId: n.id || "", noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() }).catch(fail);
+    // Caret updates and heartbeats must neither clear nor renew a moving pointer.
+    const noteId = n.id || "";
+    const data = { nick, noteId, noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() };
+    if (pointer !== undefined || noteId !== lastNote) data.pointer = pointer ?? null;
+    lastNote = noteId;
+    return setDoc(doc(db, "presence", me.uid), data, { merge: true }).catch(fail);
   };
   // Reuse each member's protected presence record. Never queue a stream of
   // positions behind a slow write, or refresh a stale pointer on a heartbeat.
@@ -645,11 +650,11 @@ async function start() {
     let writing = false;
     pointers(caretLayer, me.uid, here, () => people, points => {
       if (writing && points) return false;
-      if (!points) { beat(true); return true; }
+      if (!points) { beat(true, null); return true; }
       writing = true;
       beat(true, { points, at: serverTimestamp() }).finally(() => { writing = false; });
       return true;
-    });
+    }, tint);
   }).catch(e => console.warn("Waydocs pointers unavailable", e));
   beat(true); setInterval(() => beat(false), 20000);
   setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 350) beat(true); }, 180);

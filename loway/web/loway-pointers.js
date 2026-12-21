@@ -20,20 +20,16 @@ export function project(rows, point) {
   }
 }
 
-function marker(layer, uid) {
-  let hash = 0;
-  for (const c of uid) hash = (Math.imul(hash, 31) + c.charCodeAt(0)) >>> 0;
+function marker(layer) {
   const el = document.createElement("div");
   el.className = "lw-pointer";
   el.setAttribute("aria-hidden", "true");
-  const hue = (hash * 137.508) % 360;
-  el.style.color = `hsl(${hue} 76% ${hue > 36 && hue < 188 ? 27 : 40}%)`;
   el.innerHTML = '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M1 1L20 14L11 15L6 23Z" fill="currentColor" stroke="white" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b dir="auto"></b></span>';
   layer.append(el);
   return el;
 }
 
-export function pointers(layer, uid, here, others, publish) {
+export function pointers(layer, uid, here, others, publish, tint) {
   const visible = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let path = [], note, sent = false, lastSample = 0, lastSend = 0;
@@ -45,10 +41,13 @@ export function pointers(layer, uid, here, others, publish) {
   }
   addEventListener("pointermove", e => {
     const n = here();
-    if (!n.rows || n.id !== note || e.pointerType === "touch" ||
+    if (n.id !== note || e.pointerType === "touch" ||
         e.target.tagName !== "CANVAS" || e.target.closest("#lw-nick")) return hide();
+    if (!n.rows) return;
     const p = locate(n.rows, e.clientX, e.clientY);
-    if (!p) return hide();
+    // Blank space between blocks has no anchor. Keep the last sample until
+    // the next block or normal inactivity expiry instead of clearing it.
+    if (!p) return;
     // Keep the last position even when the mouse stops between samples.
     if (path.length && e.timeStamp - lastSample < 65) {
       path[path.length - 1] = p;
@@ -69,7 +68,7 @@ export function pointers(layer, uid, here, others, publish) {
     const peers = note && navigator.onLine && !document.hidden ?
       others().filter(p => p.uid !== uid && p.noteId === note && typeof p.ts?.toMillis === "function" && now - p.ts.toMillis() < 60000) : [];
     window.LOWAY_POINTERS = peers.length > 0;
-    if (!peers.length || !n.rows) hide();
+    if (!peers.length) hide();
     if (path.length && now - lastSend >= 400 && publish(path)) {
       clear();
       sent = true;
@@ -79,15 +78,29 @@ export function pointers(layer, uid, here, others, publish) {
     const seen = new Set();
     for (const p of peers) {
       const packet = p.pointer;
-      if (!n.rows || !Array.isArray(packet?.points) || packet.points.length > 6 ||
+      if (!Array.isArray(packet?.points) || packet.points.length > 6 ||
           typeof packet.at?.toMillis !== "function" || Math.abs(now - packet.at.toMillis()) > 4500) continue;
-      const points = packet.points.map(q => project(n.rows, q));
+      const points = packet.points.map(q => project(n.rows || [], q));
       const end = points.at(-1);
+      const prior = visible.get(p.uid);
+      // Layout can be unavailable for one or two editor ticks during reflow.
+      if (!end && prior?.note === note && now - prior.drawn < 320) {
+        seen.add(p.uid);
+        continue;
+      }
       if (!end || end.y < 48 || end.y > innerHeight || end.x < 0 || end.x > innerWidth) continue;
       seen.add(p.uid);
-      const item = visible.get(p.uid) || { el: marker(layer, p.uid) };
+      const item = prior || { el: marker(layer) };
+      item.note = note;
+      item.drawn = now;
       visible.set(p.uid, item);
       const el = item.el, stamp = packet.at.toMillis();
+      if (!item.stamp || item.nick !== p.nick) {
+        if (item.stamp) el.classList.remove(`t${tint(item.nick)}`);
+        el.classList.add(`t${tint(p.nick)}`);
+        item.nick = p.nick;
+        el.querySelector("b").textContent = String(p.nick || "Equipe").slice(0, 48);
+      }
       if (item.stamp !== stamp || item.transform !== end.transform) {
         const from = getComputedStyle(el).transform;
         item.animation?.cancel();
@@ -98,7 +111,6 @@ export function pointers(layer, uid, here, others, publish) {
         el.style.transform = end.transform;
         el.classList.toggle("left", end.x > innerWidth - 165);
         el.classList.toggle("above", end.y > innerHeight - 50);
-        el.querySelector("b").textContent = String(p.nick || "Equipe").slice(0, 48);
         item.stamp = stamp;
         item.transform = end.transform;
       }

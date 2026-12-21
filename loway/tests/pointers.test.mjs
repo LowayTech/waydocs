@@ -58,6 +58,9 @@ test("publish only to an active shared document and keep the last sample", async
   move(31);
   tick();
   assert.deepEqual(sent, [[{ block: 1, x: 310, y: 500 }]]);
+  move(110); // crossing blank space must not clear the last pointer
+  tick();
+  assert.equal(sent.length, 1);
   listeners.blur();
   assert.equal(sent[1], null);
   move(40);
