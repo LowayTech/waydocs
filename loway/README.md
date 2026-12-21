@@ -28,6 +28,10 @@ O menu de criação usa o mesmo componente GPUI do Quiet para todas as opções.
 
 A ação Database conserva o comportamento anterior do fork. No Waydocs web sem SQLite, ela abre a lista de planilhas. O aplicativo nativo conserva a criação de bancos de dados do Quiet.
 
+## Pastas de projeto
+
+As pastas de topo criadas no Waydocs (`/<projeto>`, ao lado da biblioteca `/Waydocs`) podem ser renomeadas e excluídas por quem tem perfil de edição. A biblioteca `/Waydocs` mantém o nome. Excluir pede confirmação e remove a pasta para todo o time. A pasta e tudo o que está dentro dela ficam marcados com `deleted: true` em `files`. Renomear grava o caminho novo e marca o antigo como excluído. Quem estiver com a pasta aberta a vê sair da barra lateral, sem salvar o que estava aberto nela.
+
 ## Idioma
 
 O idioma escolhido em Configurações fica na conta, em `prefs/{uid}` no Firestore, e acompanha a pessoa em qualquer navegador. Uma cópia no `localStorage` abre o editor já nesse idioma. A coleção depende das regras atuais de `loway/firebase/firestore.rules`.
