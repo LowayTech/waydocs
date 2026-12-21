@@ -137,7 +137,18 @@ setInterval(() => {
 }, 120);
 
 const toggle = (on) => { panel.classList.toggle("open", on); if (on) render(); };
-window.LOWAY_TOGGLE_TEAM = () => toggle(!panel.classList.contains("open"));
+// The team button is drawn on the editor canvas. Its click callback runs
+// after pointerdown, so the same press must not reopen a dismissed panel.
+let dismissedByPress = false;
+document.addEventListener("pointerdown", e => {
+  dismissedByPress = panel.classList.contains("open") && !e.composedPath().includes(panel);
+  if (dismissedByPress) toggle(false);
+}, true);
+document.addEventListener("keydown", () => { dismissedByPress = false; }, true);
+window.LOWAY_TOGGLE_TEAM = () => {
+  if (!dismissedByPress) toggle(!panel.classList.contains("open"));
+  dismissedByPress = false;
+};
 window.LOWAY_CLOSE_TEAM = () => toggle(false);
 panel.querySelector(".x").onclick = window.LOWAY_CLOSE_TEAM;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
