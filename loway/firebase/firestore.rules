@@ -54,6 +54,11 @@ service cloud.firestore {
       allow write: if member() && request.auth.uid == uid;
     }
 
+    // Preferencias de cada pessoa (idioma da interface): so ela le e escreve o proprio documento.
+    match /prefs/{uid} {
+      allow read, write: if member() && request.auth.uid == uid;
+    }
+
     // Arquivos da biblioteca (notas, pastas, imagens): o conteudo e quem editou por ultimo.
     // Excluir ou renomear uma pasta marca ela e tudo o que esta dentro com deleted: true (o app grava
     // o caminho antigo como excluido), entao quem edita tambem pode atualizar e apagar documentos dos outros.

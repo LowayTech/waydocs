@@ -28,6 +28,10 @@ O menu de criação usa o mesmo componente GPUI do Quiet para todas as opções.
 
 A ação Database conserva o comportamento anterior do fork. No Waydocs web sem SQLite, ela abre a lista de planilhas. O aplicativo nativo conserva a criação de bancos de dados do Quiet.
 
+## Idioma
+
+O idioma escolhido em Configurações fica na conta, em `prefs/{uid}` no Firestore, e acompanha a pessoa em qualquer navegador. Uma cópia no `localStorage` abre o editor já nesse idioma. A coleção depende das regras atuais de `loway/firebase/firestore.rules`.
+
 ## Imagens no Firestore
 
 As imagens (`png`, `jpg`, `webp`, `bmp`) vão para a coleção `files` em AVIF, com o lado maior em 1600 px (depois 1100 e 800 px, até caberem no limite de 700 KB). O caminho continua o mesmo, e o navegador que inseriu a imagem guarda o original. A codificação roda em um Web Worker (`loway/web/loway-images.js`) com o codificador do jSquash vendorizado em `loway/web/avif/`, para não travar o editor. Se o worker não carregar, a imagem vai em WebP, ou em JPEG no Safari, que não gera WebP. Quando uma imagem em AVIF chega do Firestore, ela é convertida para WebP (PNG no Safari) antes de entrar no editor, porque o decodificador do editor não lê AVIF. Uma imagem que ficaria maior em AVIF vai como está.

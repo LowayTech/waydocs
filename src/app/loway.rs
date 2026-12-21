@@ -8,7 +8,10 @@
 //!   `LOWAY_SYNC.inbox` into the vfs, unjournaled, and the app's own look at the disk (every 2 s) lists it.
 //!   A project folder the team made is opened here too, and one the team deleted (or renamed) leaves.
 //!   Deleting or renaming a project folder here is noted like any edit (`top_folders::web_project`).
+//! - The interface language follows the account: the one in use is published on `window.LOWAY_LANG_NOW`,
+//!   the account's comes in on `window.LOWAY_LANG`, and the browser's copy (`LANG_KEY`) opens the next load.
 use crate::app::Workspace; use crate::shell::View;
+use crate::l10n::Lang;
 use fdl_core::vfs::{self, PathExt};
 use gpui::App;
 use js_sys::{Array, Function, Object, Reflect, Uint8Array};
@@ -32,6 +35,17 @@ thread_local! {
 
 fn get(o: &JsValue, k: &str) -> JsValue { Reflect::get(o, &k.into()).unwrap_or(JsValue::UNDEFINED) }
 fn set(o: &JsValue, k: &str, v: &JsValue) { let _ = Reflect::set(o, &k.into(), v); }
+
+/// Where loway.js keeps the language last chosen here: the preferences live in memory and go with the page.
+const LANG_KEY: &str = "waydocs.lang";
+
+fn lang_of(code: Option<String>) -> Option<Lang> { let code = code?; Lang::ALL.into_iter().find(|l| l.code() == code) }
+
+pub fn stored_lang() -> Option<Lang> { lang_of(web_sys::window()?.local_storage().ok()??.get_item(LANG_KEY).ok()?) }
+
+pub fn use_lang(l: Lang, cx: &mut App) {
+    if let Err(e) = crate::prefs::set(|p| p.set_lang(l), cx) { log::warn!("waydocs: language: {e}") }
+}
 
 /// A project folder made here: shared from now on.
 pub fn register_top(name: &str) { TOPS.with(|t| { t.borrow_mut().insert(name.to_string()); }); }
@@ -120,6 +134,12 @@ pub fn tick(cx: &mut App) {
     if open.is_some() { set(&window, "LOWAY_OPEN", &JsValue::NULL); }
     // the look the editor draws, for the panels drawn in HTML (loway/web/quiet-ui.css)
     set(&window, "LOWAY_DARK", &crate::theme::dark().into());
+    // the account's language, once; its strings come first (`l10n::load`)
+    if let Some(l) = lang_of(get(&window, "LOWAY_LANG").as_string()) {
+        set(&window, "LOWAY_LANG", &JsValue::NULL);
+        if l != crate::l10n::lang() { cx.spawn(async move |cx| { if crate::l10n::load(l).await { cx.update(|cx| use_lang(l, cx)); } }).detach(); }
+    }
+    set(&window, "LOWAY_LANG_NOW", &crate::l10n::lang().code().into());
 
     // the library shared with the team, once the first answer from Firestore is in
     let sync = get(&window, "LOWAY_SYNC");

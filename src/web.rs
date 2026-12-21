@@ -121,14 +121,16 @@ pub fn main() {
                 Err(e) => { status(&e); log::error!("{e}"); return }
             }
             status("");
-            run(fonts.into_iter().flatten().map(Cow::Owned).collect());
+            run(fonts.into_iter().flatten().map(Cow::Owned).collect(), None);
         });
         return;
     }
     wasm_bindgen_futures::spawn_local(async {
         let root = store::Store::active_dir();
         let url = library_url();
-        let (library, fonts, _) = futures::join!(fetch(&url), futures::future::join_all(FONTS.iter().map(|f| fetch_font(f))), crate::l10n::load(crate::prefs::prefs().lang()));
+        // the language chosen here before (Waydocs keeps it in localStorage, src/app/loway.rs)
+        let chosen = crate::app::loway::stored_lang();
+        let (library, fonts, _) = futures::join!(fetch(&url), futures::future::join_all(FONTS.iter().map(|f| fetch_font(f))), crate::l10n::load(chosen.unwrap_or_else(|| crate::prefs::prefs().lang())));
         match library.and_then(|b| unpack(&b, &root)) {
             Ok(n) => log::info!("{n} files from {url}"),
             Err(e) => { status(&e); log::error!("{e}"); return }
@@ -136,7 +138,7 @@ pub fn main() {
         register_lazy(&root, url.trim_end_matches(".qmdb"));
         let fonts: Vec<Cow<'static, [u8]>> = fonts.into_iter().flatten().map(Cow::Owned).collect();
         status("");
-        run(fonts);
+        run(fonts, chosen);
     });
 }
 
@@ -166,7 +168,7 @@ fn cloud_main() {
         }
         let fonts: Vec<Cow<'static, [u8]>> = fonts.into_iter().flatten().map(Cow::Owned).collect();
         status("");
-        run(fonts);
+        run(fonts, None);
     });
 }
 
@@ -328,7 +330,7 @@ fn add_fonts(fonts: Vec<Cow<'static, [u8]>>, cx: &mut App) {
     cx.svg_renderer().add_fonts(kept.into_iter().map(Cow::Borrowed));
 }
 
-fn run(fonts: Vec<Cow<'static, [u8]>>) {
+fn run(fonts: Vec<Cow<'static, [u8]>>, lang: Option<crate::l10n::Lang>) {
     // Single-threaded: no cross-origin isolation needed on the site. CJK
     // text borrows the browser's fonts through canvas.
     let platform = gpui_platform_web::WebPlatform::new_with_system_font(false, gpui_platform_web::WebBackendPreference::Auto, gpui_platform_web::CanvasFontFallback::EmojiAndCjk, theme::SYSTEM_FONT);
@@ -342,6 +344,7 @@ fn run(fonts: Vec<Cow<'static, [u8]>>) {
         add_fonts(fonts, cx);
         cx.set_http_client(http);
         init_app(cx);
+        if let Some(l) = lang { crate::app::loway::use_lang(l, cx) }
         start(true, false, false, || (fdl_core::top_folders::TopFolders::load(), None), local_files::Incoming::default(), cx);
         cx.spawn(async |cx| loop {
             cx.background_executor().timer(std::time::Duration::from_millis(150)).await;
