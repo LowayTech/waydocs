@@ -1,0 +1,9 @@
+{
+  "name": "waydocs-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Ferramentas de administracao do Waydocs (members.mjs)",
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

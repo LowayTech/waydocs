@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Nenhum e-mail fica aqui. Quem entra e o que pode fazer vem da colecao `members`:
+    // um documento por pessoa, com id = e-mail em minusculas, e os campos
+    //   active: true/false   role: 'admin' | 'editor' | 'viewer'   name: apelido
+    // O primeiro admin e criado uma vez (scripts/members.mjs bootstrap); depois o admin gerencia pelo app.
+    function mail() {
+      return request.auth.token.email.lower();
+    }
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+    function mdoc() {
+      return get(/databases/$(database)/documents/members/$(mail())).data;
+    }
+    // conta liberada e ativa
+    function member() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/members/$(mail()))
+        && mdoc().active == true;
+    }
+    function isAdmin() {
+      return member() && mdoc().role == 'admin';
+    }
+    // pode criar/editar (admin e editor); 'viewer' so le
+    function editor() {
+      return member() && mdoc().role in ['admin', 'editor'];
+    }
+
+    // Lista de acessos: so o admin le tudo e escreve; cada pessoa le o proprio documento.
+    // O admin nao altera nem apaga o proprio documento (nao se tranca para fora).
+    match /members/{id} {
+      allow read: if isAdmin() || (signedIn() && mail() == id);
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin() && mail() != id;
+    }
+
+    // Tarefas: quem edita cria; so assume tarefa livre ou solta a propria.
+    match /tasks/{id} {
+      allow read: if member();
+      allow create: if editor() && request.resource.data.createdBy == request.auth.uid;
+      allow update: if editor() && (
+        resource.data.assigneeUid == null ||
+        resource.data.assigneeUid == request.auth.uid ||
+        resource.data.createdBy == request.auth.uid);
+      allow delete: if editor() && resource.data.createdBy == request.auth.uid;
+    }
+
+    // Presenca: cada pessoa escreve so o proprio documento (inclusive quem so le).
+    match /presence/{uid} {
+      allow read: if member();
+      allow write: if member() && request.auth.uid == uid;
+    }
+
+    // Arquivos da biblioteca (notas, pastas, imagens): o conteudo e quem editou por ultimo.
+    match /files/{id} {
+      allow read: if member();
+      allow write: if editor() && request.resource.data.byUid == request.auth.uid;
+    }
+
+    // Planilhas: todos leem; editor cria e salva; so quem criou (ou o admin) exclui.
+    match /sheets/{id} {
+      allow read: if member();
+      allow create: if editor()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.byUid == request.auth.uid;
+      allow update: if editor() && request.resource.data.byUid == request.auth.uid;
+      allow delete: if isAdmin() || (editor() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // Chat do time: todos leem; editor envia; so o autor apaga a propria mensagem (o admin apaga qualquer uma).
+    match /chat/{id} {
+      allow read: if member();
+      allow create: if editor()
+        && request.resource.data.byUid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000;
+      allow update: if false;
+      allow delete: if isAdmin() || (editor() && resource.data.byUid == request.auth.uid);
+    }
+
+    // Comentarios nas notas: mesma ideia do chat, ligados a uma nota (noteId).
+    match /comments/{id} {
+      allow read: if member();
+      allow create: if editor()
+        && request.resource.data.byUid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.noteId is string;
+      allow update: if false;
+      allow delete: if isAdmin() || (editor() && resource.data.byUid == request.auth.uid);
+    }
+
+    // Todo o resto fica fechado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

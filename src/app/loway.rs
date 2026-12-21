@@ -21,6 +21,7 @@ thread_local! {
     static JOURNALING: Cell<bool> = const { Cell::new(false) };
     /// A picture file came from the team since the last tick: the page may have drawn it as missing before.
     static PICS: Cell<bool> = const { Cell::new(false) };
+    static SEEN_TOPS: RefCell<std::collections::HashSet<String>> = RefCell::new(Default::default());
     /// The top-level folders that are shared (by name, from `/`): the default library, then each project folder.
     static TOPS: RefCell<HashSet<String>> = RefCell::new(HashSet::from([fdl_core::store::WEB_NAME.to_string()]));
     /// Project folders that came from the team and are not open here yet.
@@ -143,6 +144,14 @@ pub fn tick(cx: &mut App) {
                 if dir.fs_is_dir() { let _ = vfs::remove_dir_all(&dir); }
             });
             w.tops_changed(cx);
+        }
+        // each project folder shows up open the first time it is seen (later folding is the reader's)
+        for (key, _) in w.store.top_keys_dirs() {
+            if SEEN_TOPS.with(|s| s.borrow_mut().insert(key.clone())) {
+                let row = crate::shared_store::top_row(&key);
+                w.sidebar.update(cx, |s, _| s.expanded.insert(row));
+                cx.notify();
+            }
         }
         if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.try_open(&id, win, cx); }
         let (id, title) = match (w.view, w.current.as_ref()) {

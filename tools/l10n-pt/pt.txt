@@ -80,7 +80,7 @@
 80|Falha ao mover para pastas reais
 81| (cópia recuperada)
 82|Quadro
-83|Banco de dados
+83|Planilha
 84|Mostrar barra lateral
 85|Abrir no navegador
 86|Voltar à visualização
