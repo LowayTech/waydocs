@@ -142,9 +142,8 @@ pub fn tick(cx: &mut App) {
     }
     let lang_now = crate::l10n::lang().code();
     set(&window, "LOWAY_LANG_NOW", &lang_now.into());
-    if let Some(s) = window.local_storage().ok().flatten() {
-        if s.get_item(LANG_KEY).ok().flatten().as_deref() != Some(lang_now) { let _ = s.set_item(LANG_KEY, lang_now); }
-    }
+    if let Some(s) = window.local_storage().ok().flatten()
+        && s.get_item(LANG_KEY).ok().flatten().as_deref() != Some(lang_now) { let _ = s.set_item(LANG_KEY, lang_now); }
 
     // the library shared with the team, once the first answer from Firestore is in
     let sync = get(&window, "LOWAY_SYNC");
