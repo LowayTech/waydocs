@@ -15,11 +15,16 @@ pub(crate) fn create_sheet() {
 }
 
 pub(crate) fn team_button() -> Option<crate::design::Button> {
-    use crate::design::{Button, ButtonSize};
-    use crate::ui::TitleBarExt;
+    use crate::ui::TipExt;
     let window = web_sys::window()?;
     let toggle = Reflect::get(&window, &"LOWAY_TOGGLE_TEAM".into()).ok()?.dyn_into::<Function>().ok()?;
-    Some(Button::outline("loway-team").label("Equipe").sized(ButtonSize::Tool).no_drag()
+    let count = Reflect::get(&window, &"LOWAY_ONLINE".into()).ok().and_then(|v| v.as_f64());
+    let button = crate::ui::header_icon("loway-team", "loway-team").has_popup();
+    let button = match count {
+        Some(n) => button.label(format!("• {n}")),
+        None => button,
+    };
+    Some(button.tip("Equipe", None)
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
             let _ = toggle.call0(&JsValue::UNDEFINED);

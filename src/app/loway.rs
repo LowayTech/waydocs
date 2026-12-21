@@ -136,6 +136,10 @@ fn send_edits(sync: &JsValue) {
 pub fn tick(cx: &mut App) {
     let Some(window) = web_sys::window() else { return };
     let Some(handle) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return };
+    if get(&window, "LOWAY_ONLINE_CHANGED").is_truthy() {
+        set(&window, "LOWAY_ONLINE_CHANGED", &JsValue::FALSE);
+        cx.refresh_windows();
+    }
     let open = get(&window, "LOWAY_OPEN").as_string().filter(|s| !s.is_empty());
     if open.is_some() { set(&window, "LOWAY_OPEN", &JsValue::NULL); }
     // the look the editor draws, for the panels drawn in HTML (loway/web/quiet-ui.css)

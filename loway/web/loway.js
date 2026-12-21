@@ -19,7 +19,8 @@ const css = `
 #lw header{flex:none;display:flex;flex-direction:column;gap:10px;padding:14px 14px 8px}
 #lw header .top{display:flex;align-items:center;gap:8px}
 #lw header h1{flex:1;min-width:0;margin:0;font-size:15px;line-height:22px;font-weight:600}
-#lw .me .q-avatar{margin-left:-2px}
+#lw .me:not([hidden]){display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:14px;font-weight:500;cursor:default}
+#lw .me bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lw main{flex:1;min-height:0;overflow-y:auto;padding:6px 14px 14px;display:flex;flex-direction:column;gap:12px}#lw main>*{flex-shrink:0}#lw main>.msgs{flex-shrink:1}
 #lw form{flex:none;display:flex;gap:8px}
 #lw .q-seg{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}#lw .q-seg::-webkit-scrollbar{display:none}#lw .q-seg>button{flex:1 0 auto}
@@ -98,7 +99,7 @@ const ICONS = {
 const icon = (n, body = ICONS[n]) => `<svg class="q-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const empty = (title, hint = "") => `<div class="q-empty"><b>${title}</b>${hint ? `<span>${hint}</span>` : ""}</div>`;
 const notice = (text, tone = "") => `<div class="q-notice"><span class="q-dot ${tone}"></span><div>${text}</div></div>`;
-const panel = $(`<aside id="lw" class="q-ui q-popover q-raised"><header><div class="top"><h1>Waydocs</h1><button class="me q-btn ghost" title="Sair da conta" hidden></button><button class="out q-btn ghost" title="Sair">Sair</button><button class="x q-btn ghost xs square" title="Fechar (Esc)">${icon("x")}</button></div>
+const panel = $(`<aside id="lw" class="q-ui q-popover q-raised"><header><div class="top"><h1>Waydocs</h1><span class="me" hidden></span><button class="out q-btn ghost" title="Sair">Sair</button><button class="x q-btn ghost xs square" title="Fechar (Esc)">${icon("x")}</button></div>
   <nav class="q-seg" role="tablist"><button role="tab" data-t="tasks" aria-selected="true">Tarefas</button><button role="tab" data-t="chat">Chat</button><button role="tab" data-t="comments">Comentários</button><button role="tab" data-t="people">Pessoas</button><button role="tab" data-t="admin" hidden>Admin</button></nav></header>
   <main class="q-scroll"></main><div class="sync"><span class="q-dot muted"></span><span class="st q-caption">Conectando…</span></div></aside>`);
 document.body.append(panel);
@@ -226,11 +227,20 @@ function renderNow() {
   main.scrollTop = top;
 }
 
-function draw() {
+let syncing = false;
+function updatePresence() {
   const nOn = people.filter(online).length;
-  panel.querySelector(".st").textContent = { on: "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
+  if (window.LOWAY_ONLINE !== nOn) {
+    window.LOWAY_ONLINE = nOn;
+    window.LOWAY_ONLINE_CHANGED = true;
+  }
+  panel.querySelector(".st").textContent = { on: syncing ? "Sincronizando alterações…" : "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
   panel.querySelector(".sync .q-dot").className = "q-dot " + ({ on: "success", off: "muted", fail: "destructive" }[status] || "muted");
-  const mine = panel.querySelector(".me"); mine.hidden = !me; mine.innerHTML = me ? `${av(me.nick, "xs")}@${esc(me.nick)}` : "";
+}
+
+function draw() {
+  updatePresence();
+  const mine = panel.querySelector(".me"); mine.hidden = !me; mine.innerHTML = me ? `${av(me.nick, "xs")}<bdi>@${esc(me.nick)}</bdi>` : "";
   if (!configured) { main.innerHTML = notice(`<b>Falta configurar o Firebase.</b><br>Preencha <code>loway/web/loway-config.js</code>.`); return; }
   panel.querySelector('nav [data-t="admin"]').hidden = !me?.admin;
   const e = (err ? notice(esc(err), "destructive") : "") + (me && !me.canWrite ? notice(`Seu perfil é <b>somente leitura</b>: você vê tudo, mas não cria nem edita.`) : "");
@@ -335,7 +345,6 @@ async function start() {
   me = { uid: user.uid, nick, mail, admin, canWrite: admin || mine.role === "editor" };
   const leave = async () => { if (confirm("Sair da conta @" + nick + "?")) await signOutNow(); };
   panel.querySelector(".out").onclick = leave;
-  panel.querySelector(".me").onclick = leave;
   // the interface language is the account's (prefs/{uid}), so it follows the person to any browser. The
   // editor takes it from LOWAY_LANG and says which one it draws on LOWAY_LANG_NOW (src/app/loway.rs);
   // the copy in localStorage is what it opens in before the account answers.
@@ -361,7 +370,14 @@ async function start() {
   const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
 
   onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
-  onSnapshot(collection(db, "presence"), (s) => { people = s.docs.map((d) => ({ ...d.data(), uid: d.id })); if (tab === "people") render(); else panel.querySelector(".st").textContent = { on: "Conectado · " + people.filter(online).length + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status]; }, fail);
+  onSnapshot(collection(db, "presence"), (s) => {
+    // Local writes await a server timestamp on every pointer move.
+    people = s.docs.map(d => ({ ...d.data({ serverTimestamps: "estimate" }), uid: d.id }));
+    updatePresence();
+    if (tab === "people") render();
+  }, fail);
+  // An abruptly closed tab stops sending heartbeats without a final snapshot.
+  setInterval(updatePresence, 5000);
 
   // chat and comments fail on their own (e.g. rules not published yet) without taking the rest of the panel down
   const soft = (what) => (e) => { console.warn("waydocs:", what, e); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
@@ -501,12 +517,10 @@ async function start() {
   // or those files would make the folder again on the next load
   const live = new Set();
   const seenSig = new Map();
-  let syncing = false;
   const setSyncing = (v) => {
     if (syncing === v) return;
     syncing = v;
-    const st = panel.querySelector(".st");
-    if (st && status === "on") st.textContent = syncing ? "Sincronizando alterações…" : "Conectado · tempo real";
+    updatePresence();
   };
   // Batches coalesce rapid edits per path (~120 ms) and go out strictly one after another via Firestore writeBatch,
   // skipping any file superseded by a newer queued edit so an old write never overwrites a newer one.
