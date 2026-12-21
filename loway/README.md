@@ -53,3 +53,11 @@ git merge-tree --write-tree --name-only origin/main upstream/main
 ```
 
 Faça a integração em uma branch criada a partir de `origin/main`. Revise o menu, as traduções, as integrações do editor e os workflows mesmo quando o Git não indicar conflitos. Valide o build web e teste login, edição, sincronização e criação com perfis de leitura e edição antes de integrar na main.
+
+## Cursores compartilhados
+
+O Waydocs usa a presença do Firestore em `presence/{uid}`. Cada conta grava no próprio registro. Pelas regras atuais, todos os membros ativos podem ler a presença. O navegador mostra apenas os ponteiros das outras pessoas no mesmo documento. Não há um serviço separado de cursores.
+
+O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 400 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
+
+Execute `node --test loway/tests/pointers.test.mjs` para validar as coordenadas e o envio. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.

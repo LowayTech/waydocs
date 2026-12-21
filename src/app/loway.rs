@@ -195,6 +195,21 @@ pub fn tick(cx: &mut App) {
             set(&o, "off", &off.into());
             set(&o, "snippet", &text.into());
         }
+        // Share only local geometry with the pointer overlay. Block IDs are local
+        // to this editor, so use the same document order as the peer carets.
+        if has && get(&window, "LOWAY_POINTERS").is_truthy() && let Some(ed) = w.editor.as_ref() {
+            let editor = ed.read(cx);
+            if !editor.board_file && !editor.table_file {
+                let bounds = editor.block_bounds.borrow();
+                let mut rows = Vec::with_capacity(bounds.len() * 5);
+                for (index, unit) in editor.core.units().iter().enumerate() {
+                    if let Some(b) = bounds.get(&unit.id) {
+                        rows.extend([index as f32, f32::from(b.origin.x), f32::from(b.origin.y), f32::from(b.size.width), f32::from(b.size.height)]);
+                    }
+                }
+                set(&o, "rows", &js_sys::Float32Array::from(rows.as_slice()).into());
+            }
+        }
         set(&window, "LOWAY_NOW", &o);
         // where the others' carets (`window.LOWAY_PEERS`: [{uid, block, off}]) fall on this screen, for their name tags
         let rects = Array::new();

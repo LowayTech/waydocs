@@ -42,6 +42,11 @@ const css = `
 #lw .tx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:20px}
 #lw .sync{flex:none;display:flex;align-items:center;gap:8px;border-top:1px solid var(--q-border);padding:12px 14px}
 #lw-carets{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+.lw-pointer{position:absolute;top:0;left:0;filter:drop-shadow(0 1px 2px #0003);will-change:transform}
+.lw-pointer span{position:absolute;left:14px;top:19px;background:currentColor;padding:5px 9px;border-radius:3px 9px 9px 9px}
+.lw-pointer b{display:block;max-width:128px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:white;font:600 12px/1.25 var(--q-font)}
+.lw-pointer.left span{left:auto;right:18px;border-radius:9px 3px 9px 9px}
+.lw-pointer.above span{top:auto;bottom:100%;border-radius:9px}
 .lwc{position:absolute;left:0;top:0;width:2px;border-radius:1px;background:var(--q-tint-fg);transition:transform .14s linear,opacity .15s;will-change:transform}
 .lwc b{position:absolute;left:-1px;top:-18px;padding:3px 6px;border-radius:4px 4px 4px 0;background:var(--q-tint-fg);color:var(--q-bg);font:500 11px/1.1 var(--q-font);white-space:nowrap;box-shadow:var(--q-shadow-sm)}
 .lwc.flip b{top:auto;bottom:-18px;border-radius:0 4px 4px 4px}
@@ -356,7 +361,7 @@ async function start() {
   const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
 
   onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
-  onSnapshot(collection(db, "presence"), (s) => { people = s.docs.map((d) => ({ uid: d.id, ...d.data() })); if (tab === "people") render(); else panel.querySelector(".st").textContent = { on: "Conectado · " + people.filter(online).length + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status]; }, fail);
+  onSnapshot(collection(db, "presence"), (s) => { people = s.docs.map((d) => ({ ...d.data(), uid: d.id })); if (tab === "people") render(); else panel.querySelector(".st").textContent = { on: "Conectado · " + people.filter(online).length + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status]; }, fail);
 
   // chat and comments fail on their own (e.g. rules not published yet) without taking the rest of the panel down
   const soft = (what) => (e) => { console.warn("waydocs:", what, e); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
@@ -588,12 +593,24 @@ async function start() {
   // the caret's place (block and offset) goes too, so the others can show my name on my line
   let last = "", lastAt = 0;
   const keyOf = (n) => `${n.id}|${n.title}|${n.block}|${n.off}|${n.snippet}`;
-  const beat = (force) => {
+  const beat = (force, pointer = null) => {
     const n = here(), key = keyOf(n);
     if (!force && key === last && document.hidden) return;
     last = key; lastAt = Date.now();
-    setDoc(doc(db, "presence", me.uid), { nick, noteId: n.id || "", noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() }).catch(fail);
+    return setDoc(doc(db, "presence", me.uid), { pointer, nick, noteId: n.id || "", noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() }).catch(fail);
   };
+  // Reuse each member's protected presence record. Never queue a stream of
+  // positions behind a slow write, or refresh a stale pointer on a heartbeat.
+  import("./loway-pointers.js?v=__BUILD__").then(({ pointers }) => {
+    let writing = false;
+    pointers(caretLayer, me.uid, here, () => people, points => {
+      if (writing && points) return false;
+      if (!points) { beat(true); return true; }
+      writing = true;
+      beat(true, { points, at: serverTimestamp() }).finally(() => { writing = false; });
+      return true;
+    });
+  }).catch(e => console.warn("Waydocs pointers unavailable", e));
   beat(true); setInterval(() => beat(false), 20000);
   setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 350) beat(true); }, 180);
   // who else is on this same note, and where (read by the editor, which answers with screen positions)
