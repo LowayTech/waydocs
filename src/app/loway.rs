@@ -40,10 +40,6 @@ fn set(o: &JsValue, k: &str, v: &JsValue) { let _ = Reflect::set(o, &k.into(), v
 /// (`.lang2`: the old key held Chinese/English that was only the page's default, never a choice.)
 const LANG_KEY: &str = "waydocs.lang2";
 
-fn lang_of(code: Option<String>) -> Option<Lang> { crate::l10n::lang_for_locale(&code?) }
-
-pub fn stored_lang() -> Option<Lang> { lang_of(web_sys::window()?.local_storage().ok()??.get_item(LANG_KEY).ok()?) }
-
 pub fn use_lang(l: Lang, cx: &mut App) {
     if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok()).flatten() { let _ = s.set_item(LANG_KEY, l.code()); }
     if let Err(e) = crate::prefs::set(|p| p.set_lang(l), cx) { log::warn!("waydocs: language: {e}") }
@@ -137,10 +133,8 @@ pub fn tick(cx: &mut App) {
     // the look the editor draws, for the panels drawn in HTML (loway/web/quiet-ui.css)
     set(&window, "LOWAY_DARK", &crate::theme::dark().into());
     // the account's language, once; its strings come first (`l10n::load`)
-    if let Some(l) = lang_of(get(&window, "LOWAY_LANG").as_string()) {
-        set(&window, "LOWAY_LANG", &JsValue::NULL);
-        if l != crate::l10n::lang() { cx.spawn(async move |cx| { if crate::l10n::load(l).await { cx.update(|cx| use_lang(l, cx)); } }).detach(); }
-    }
+    // (not applied: the page opens in Portuguese, src/web.rs; a language picked in Settings lasts the session)
+    if get(&window, "LOWAY_LANG").as_string().is_some() { set(&window, "LOWAY_LANG", &JsValue::NULL); }
     let lang_now = crate::l10n::lang().code();
     set(&window, "LOWAY_LANG_NOW", &lang_now.into());
     if let Some(s) = window.local_storage().ok().flatten()
