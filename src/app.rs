@@ -1665,6 +1665,8 @@ impl Workspace {
 
     /// Switch the main pane to a page (the default one, 回收站, 设置) or back to the document.
     pub fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
+        #[cfg(target_family = "wasm")]
+        if matches!(view, View::Settings | View::Trash) { loway::close_team_panel(); }
         self.cancel_shortcut_recording(cx);
         self.close_history(cx);
         // 阅读位置: leaving the document with ⌘H or 回收站 also counts.

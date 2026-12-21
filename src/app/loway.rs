@@ -45,6 +45,14 @@ pub fn use_lang(l: Lang, cx: &mut App) {
     if let Err(e) = crate::prefs::set(|p| p.set_lang(l), cx) { log::warn!("waydocs: language: {e}") }
 }
 
+/// The HTML team panel outlives the canvas view that opened it.
+pub(super) fn close_team_panel() {
+    let Some(window) = web_sys::window() else { return };
+    if let Some(close) = get(&window, "LOWAY_CLOSE_TEAM").dyn_ref::<Function>() {
+        let _ = close.call0(&JsValue::UNDEFINED);
+    }
+}
+
 /// A project folder made here: shared from now on.
 pub fn register_top(name: &str) { TOPS.with(|t| { t.borrow_mut().insert(name.to_string()); }); }
 

@@ -132,7 +132,8 @@ setInterval(() => {
 
 const toggle = (on) => { panel.classList.toggle("open", on); if (on) render(); };
 window.LOWAY_TOGGLE_TEAM = () => toggle(!panel.classList.contains("open"));
-panel.querySelector(".x").onclick = () => toggle(false);
+window.LOWAY_CLOSE_TEAM = () => toggle(false);
+panel.querySelector(".x").onclick = window.LOWAY_CLOSE_TEAM;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
 
 panel.querySelectorAll("nav button").forEach((b) => b.onclick = () => { tab = b.dataset.t; panel.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b)); render(); });
