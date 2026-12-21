@@ -2525,6 +2525,8 @@ impl Editor {
             if editing == Some(o) { self.tables.caption_open = Some((o, true)) } else if seen { self.tables.caption_open = None }
         }
         let el = self.render_editor(window, cx).into_any_element();
+        // tools/perf: the first document drawn, and the first with the caret in it (ready to type)
+        if fdl_core::perf::on() { fdl_core::perf::first("editor.drawn"); if self.focus.is_focused(window) { fdl_core::perf::first("editor.typeable") } }
         crate::devtools::RENDER_NS.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
         el
     }

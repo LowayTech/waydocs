@@ -2773,7 +2773,7 @@ impl Editor {
         }
         let Some((text, blocks)) = self.core.copied() else { return false };
         let doc = Document { blocks, ..Default::default() };
-        cx.write_to_clipboard(crate::clipboard::copied(text, docxml::serialize(&doc), &doc.blocks));
+        cx.write_to_clipboard(crate::clipboard::copied(text, docxml::serialize(&doc), &self.img.with_local_copies(&doc.blocks)));
         true
     }
 
@@ -2787,7 +2787,7 @@ impl Editor {
             *f = crate::clipboard::FakeClipboard { text: xml, ..Default::default() };
             return true;
         }
-        cx.write_to_clipboard(crate::clipboard::copied(text, xml, &doc.blocks));
+        cx.write_to_clipboard(crate::clipboard::copied(text, xml, &self.img.with_local_copies(&doc.blocks)));
         true
     }
 
