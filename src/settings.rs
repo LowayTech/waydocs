@@ -12,7 +12,6 @@ use crate::l10n::{Lang, lang, tr};
 use crate::prefs::{Preferences, prefs};
 
 pub(crate) mod view;
-pub(crate) mod loway;
 mod shortcuts;
 mod profile;
 mod spelling;

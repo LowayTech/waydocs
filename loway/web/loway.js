@@ -329,7 +329,6 @@ async function start() {
   me = { uid: user.uid, nick, mail, admin, canWrite: admin || mine.role === "editor" };
   const leave = async () => { if (confirm("Sair da conta @" + nick + "?")) await signOutNow(); };
   panel.querySelector(".out").onclick = leave;
-  window.LOWAY_SIGN_OUT = leave;
   panel.querySelector(".me").onclick = leave;
   // the interface language is the account's (prefs/{uid}), so it follows the person to any browser. The
   // editor takes it from LOWAY_LANG and says which one it draws on LOWAY_LANG_NOW (src/app/loway.rs);

@@ -266,7 +266,6 @@ impl Workspace {
                 .child(div().h(px(sb::ROW_H)).flex().items_center().pl(px(4.))
                     .child(div().px(px(4.)).text_size(px(theme::ui_font())).line_height(px(theme::ui_font() + 7.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::sidebar_section()).child(tr("设置", "Settings"))))
                 .child(crate::design::focus::Roving::new("settings-nav", div().flex().flex_col().gap(px(sb::ROW_GAP)).children(NAV.iter().filter(|p| !(cfg!(mobile) && **p == Some(Page::Agents))).map(|p| nav_row(*p, cx)).collect::<Vec<_>>())).picks()))
-            .when_some(crate::settings::loway::sign_out(), |d, button| d.child(div().p(px(sb::SB_X)).child(button)))
             .into_any_element()
     }
 

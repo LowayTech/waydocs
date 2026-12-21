@@ -783,8 +783,7 @@ impl SettingsView {
                 .child(div().w_full().px(px(16.)).pb(px(64.)).flex().flex_col().gap(px(24.))
                     .child(div().px(px(4.)).text_size(px(28.)).line_height(px(34.)).font_weight(FontWeight::BOLD).child(tr("设置", "Settings")))
                     .child(card(main))
-                    .child(card(more))
-                    .children(super::loway::sign_out())))
+                    .child(card(more))))
             .into_any_element()
     }
 
