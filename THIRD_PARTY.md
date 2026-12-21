@@ -975,6 +975,10 @@ Mermaid: Copyright (c) 2014-2022 Knut Sveidqvist
 
 pele-rs, Pele and Mermaid use the MIT terms quoted under Excalidraw above, with the copyright holders listed here.
 
+## AVIF encoder (Waydocs web)
+
+`loway/web/avif/avif_enc.js` and `avif_enc.wasm` are the single-threaded AVIF encoder of [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/avif` 2.1.1, `codec/enc`, unmodified), Jamie Sinclair's repackaging of the [Squoosh](https://github.com/GoogleChromeLabs/squoosh) codec built on [libavif](https://github.com/AOMediaCodec/libavif) and [libaom](https://aomedia.googlesource.com/aom/). `loway/web/loway-images.js` runs it in a worker to compress the pictures Waydocs stores in Firestore. jSquash and Squoosh are under the Apache License 2.0, whose text is in `loway/web/avif/LICENSE` (Copyright 2020 Google Inc.); libavif and libaom are under the BSD 2-Clause license.
+
 ## Windows runtime
 
 The Windows installer includes an unmodified Microsoft Visual C++ Runtime, `vcruntime140.dll`, copied from the Visual Studio x64 Redistributable directory. Microsoft's redistribution terms govern this DLL separately from Quiet's MIT license. The source repository does not contain the binary. See [Visual Studio 2022 Redistribution](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution).

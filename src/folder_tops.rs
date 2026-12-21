@@ -39,6 +39,8 @@ pub(crate) struct Menu {
     pub(crate) rule: bool,
     /// a phone's synced folder leaves only by 从云端删除
     pub(crate) held: bool,
+    /// Waydocs: a project folder shared with the team, deleted for everyone (asked first)
+    pub(crate) delete: bool,
     pub(crate) pos: Point<Pixels>,
     pub(crate) corner: Anchor,
 }
@@ -65,6 +67,8 @@ pub(crate) enum Act {
     Zip(PathBuf),
     /// 从侧栏移除 (asked first): its key and name
     Remove(String, String),
+    /// Waydocs' 删除文件夹 (asked first): its key and name
+    Delete(String, String),
     /// 添加文件夹… with none open
     AddFolder,
     /// a phone's 新建文件夹 with none open
@@ -80,7 +84,7 @@ fn ask(to: &OnAct, a: Act) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'sta
 /// The row menu of `m`, at its place; `on_move` shuts its 排序 submenu when the pointer leaves for elsewhere.
 pub(crate) fn menu(m: Menu, on_move: impl Fn(&MouseMoveEvent, &mut Window, &mut App) + 'static, to: &OnAct) -> AnyElement {
     let row = |id: &'static str, glyph: &'static str, label: &'static str| MenuItem::new(id).icon(glyph).label(label);
-    let Menu { key, id, name, path, missing, create, page, open_inside, history, can_rename, keeps_name, sort_row, copy, lock, cloud, rule, held, pos, corner } = m;
+    let Menu { key, id, name, path, missing, create, page, open_inside, history, can_rename, keeps_name, sort_row, copy, lock, cloud, rule, held, delete, pos, corner } = m;
     let (out, keys) = (to.clone(), to.clone());
     let mut menu = Popover::new("top-row-menu").menu().w(px(crate::design::menu_w::SM))
         .on_mouse_down_out(move |ev: &MouseDownEvent, window, cx| { if crate::folder_page::in_sort_sub(ev.position) { return } out(Act::Close, window, cx); })
@@ -130,6 +134,9 @@ pub(crate) fn menu(m: Menu, on_move: impl Fn(&MouseMoveEvent, &mut Window, &mut 
     // the rule above 从侧栏移除, none under the menu's last row when it isn't there (a phone's synced folder)
     menu = menu.when(rule && !held, |m| m.child(MenuSeparator::new()));
     menu = menu.when(!held, |menu| menu.child(row("rr-remove", "x", tr("从侧栏移除", "Remove from sidebar")).on_click(ask(to, Act::Remove(key.clone(), name.clone())))));
+    // Waydocs: the folder and everything in it go, for the whole team
+    let pt = crate::l10n::lang() == crate::l10n::Lang::Pt;
+    menu = menu.when(delete && !missing, |menu| menu.child(row("rr-delete", "bin", if pt { "Excluir pasta…" } else { tr("删除文件夹…", "Delete folder…") }).destructive(true).on_click(ask(to, Act::Delete(key.clone(), name.clone())))));
     deferred(anchored().anchor(corner).position(pos).snap_to_window_with_margin(crate::design::menu::margin()).child(menu.fit(crate::design::room(pos, corner)))).with_priority(crate::design::layer::MENU).into_any_element()
 }
 

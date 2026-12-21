@@ -1,11 +1,13 @@
 //! Waydocs: the window's side of the team panel (loway/web/loway.js).
 //! - Every tick the open page is published on `window.LOWAY_NOW` (`{id, title, block, snippet}`) for the
-//!   presence, and a page the panel asked for (`window.LOWAY_OPEN = id`) is opened.
+//!   presence, and a page the panel asked for (`window.LOWAY_OPEN = id`) is opened. `window.LOWAY_DARK`
+//!   tells the panels drawn in HTML which look the editor draws.
 //! - The notes and project folders are shared through Firestore. A project folder is a top-level folder
 //!   of the library in memory (`/Waydocs`, `/<project>`); only those are shared, by path from `/`. What the
 //!   editor writes (the vfs journal) goes to `LOWAY_SYNC.push`; what the team wrote comes from
 //!   `LOWAY_SYNC.inbox` into the vfs, unjournaled, and the app's own look at the disk (every 2 s) lists it.
-//!   A project folder the team made is opened here too.
+//!   A project folder the team made is opened here too, and one the team deleted (or renamed) leaves.
+//!   Deleting or renaming a project folder here is noted like any edit (`top_folders::web_project`).
 use crate::app::Workspace; use crate::shell::View;
 use fdl_core::vfs::{self, PathExt};
 use gpui::App;
@@ -23,6 +25,8 @@ thread_local! {
     static TOPS: RefCell<HashSet<String>> = RefCell::new(HashSet::from([fdl_core::store::WEB_NAME.to_string()]));
     /// Project folders that came from the team and are not open here yet.
     static TO_OPEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// Project folders the team deleted, still in the sidebar here.
+    static TO_CLOSE: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 fn get(o: &JsValue, k: &str) -> JsValue { Reflect::get(o, &k.into()).unwrap_or(JsValue::UNDEFINED) }
@@ -63,6 +67,13 @@ fn take_inbox(sync: &JsValue) -> bool {
             if new { TO_OPEN.with(|o| o.borrow_mut().push(top.clone())); }
         }
         if !TOPS.with(|t| t.borrow().contains(&top)) { continue }
+        // a project folder the team deleted: it leaves the sidebar first (tick), then the vfs
+        if deleted && !nested && top != fdl_core::store::WEB_NAME {
+            TOPS.with(|t| t.borrow_mut().remove(&top));
+            TO_OPEN.with(|o| o.borrow_mut().retain(|n| n != &top));
+            TO_CLOSE.with(|c| c.borrow_mut().push(top));
+            continue
+        }
         let p = root.join(&rel);
         if deleted { if p.fs_is_dir() { let _ = vfs::remove_dir_all(&p); } else { let _ = vfs::remove_file(&p); } }
         else if dir { let _ = vfs::create_dir_all(&p); }
@@ -106,11 +117,14 @@ pub fn tick(cx: &mut App) {
     let Some(handle) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return };
     let open = get(&window, "LOWAY_OPEN").as_string().filter(|s| !s.is_empty());
     if open.is_some() { set(&window, "LOWAY_OPEN", &JsValue::NULL); }
+    // the look the editor draws, for the panels drawn in HTML (loway/web/quiet-ui.css)
+    set(&window, "LOWAY_DARK", &crate::theme::dark().into());
 
     // the library shared with the team, once the first answer from Firestore is in
     let sync = get(&window, "LOWAY_SYNC");
     let mut arrived = false;
     if sync.is_object() {
+        if get(&sync, "canWrite").is_truthy() { fdl_core::top_folders::set_web_shared(); }
         arrived = take_inbox(&sync);
         if get(&sync, "ready").is_truthy() {
             if !JOURNALING.with(|j| j.replace(true)) { vfs::journal(true); }
@@ -120,6 +134,16 @@ pub fn tick(cx: &mut App) {
 
     let _ = handle.update(cx, |w: &mut Workspace, win, cx| {
         for top in TO_OPEN.with(|o| std::mem::take(&mut *o.borrow_mut())) { w.add_top_quietly(&Path::new("/").join(top), win, cx); }
+        // closed without saving what is open there: a save would write the folder again, for everyone
+        let gone = TO_CLOSE.with(|c| std::mem::take(&mut *c.borrow_mut()));
+        if !gone.is_empty() {
+            vfs::unjournaled(|| for top in &gone {
+                let dir = Path::new("/").join(top);
+                if let Some(key) = w.store.top_keys_dirs().into_iter().find(|(_, d)| d == &dir).map(|(k, _)| k) { let _ = w.store.remove_folder(&key); }
+                if dir.fs_is_dir() { let _ = vfs::remove_dir_all(&dir); }
+            });
+            w.tops_changed(cx);
+        }
         if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.try_open(&id, win, cx); }
         let (id, title) = match (w.view, w.current.as_ref()) {
             (View::Doc, Some(id)) => (id.clone(), w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default()),

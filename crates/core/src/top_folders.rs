@@ -115,6 +115,14 @@ static WEB_LISTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 /// open and close; the app follows the list (the site's demo keeps its one fixed library).
 pub fn set_web_listed() { WEB_LISTED.store(true, std::sync::atomic::Ordering::Relaxed) }
 pub fn web_listed() -> bool { WEB_LISTED.load(std::sync::atomic::Ordering::Relaxed) }
+static WEB_SHARED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Waydocs: the project folders (`/<project>`, beside the library in memory `/Waydocs`) are shared with
+/// the team through Firestore (src/app/loway.rs), so they are renamed and deleted like the desktop's,
+/// and what that changes is noted for the team.
+pub fn set_web_shared() { WEB_SHARED.store(true, std::sync::atomic::Ordering::Relaxed) }
+pub fn web_shared() -> bool { WEB_SHARED.load(std::sync::atomic::Ordering::Relaxed) }
+/// `p` is a Waydocs project folder: right under `/`, not the library in memory.
+pub fn web_project(p: &Path) -> bool { web_shared() && p.parent() == Some(Path::new("/")) && p.file_name().is_some_and(|n| n != crate::app_settings::WEB_NAME) }
 /// The web build in an agent's panel: the top-level folders its server mirrors.
 #[cfg(target_family = "wasm")]
 static WEB_LIST: std::sync::Mutex<Option<Vec<TopFolderEntry>>> = std::sync::Mutex::new(None);
@@ -399,8 +407,9 @@ impl TopFolders {
         if crate::vfs::symlink_metadata(&to).is_ok() && !same(&r.path, &to) { return Err(RenameError::Taken(name)); }
         store.flush_view_state().map_err(|e| RenameError::Other(e.to_string()))?;
         // Unnoted on the web: the sync worker moves its copy itself (`cloud::web::moved`); noted, the
-        // old place would go to it as removed.
-        crate::vfs::unjournaled(|| crate::vfs::rename(&r.path, &to)).map_err(|e| match e.kind() {
+        // old place would go to it as removed. Waydocs notes it: the team gets the new place and loses the old.
+        let shared = web_project(&r.path);
+        (if shared { crate::vfs::rename(&r.path, &to) } else { crate::vfs::unjournaled(|| crate::vfs::rename(&r.path, &to)) }).map_err(|e| match e.kind() {
             std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem => RenameError::Denied,
             std::io::ErrorKind::AlreadyExists | std::io::ErrorKind::DirectoryNotEmpty => RenameError::Taken(name.clone()),
             _ => RenameError::Other(e.to_string()),
@@ -441,7 +450,7 @@ impl TopFolders {
         let Some(r) = self.folder(key).filter(|r| r.store.is_some()) else { return false };
         // On the web, a cloud library's folder (its name the library's, followed everywhere); not
         // a folder only in this browser (its key is its name) or the demo's.
-        if cfg!(target_family = "wasm") { return web_listed() && r.path.starts_with("/Cloud") && r.path.parent() == Some(Path::new("/Cloud")); }
+        if cfg!(target_family = "wasm") { return web_project(&r.path) || web_listed() && r.path.starts_with("/Cloud") && r.path.parent() == Some(Path::new("/Cloud")); }
         if started_on.is_some_and(|h| canonical(h) == canonical(&r.path)) { return false; }
         let system = [dirs::home_dir(), dirs::desktop_dir(), dirs::document_dir(), dirs::download_dir(), dirs::picture_dir(), dirs::audio_dir(), dirs::video_dir(), dirs::public_dir()];
         r.path.parent().is_some() && !system.into_iter().flatten().any(|d| canonical(&d) == canonical(&r.path))

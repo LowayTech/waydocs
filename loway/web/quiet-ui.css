@@ -1,0 +1,235 @@
+/* Quiet's design system for the Waydocs pages drawn in HTML (login, Equipe, Planilhas): the tokens of
+   src/design/mod.rs (shadcn Nova colours on Vega geometry, affectUI edges) and its components
+   (docs/design/COMPONENTS.md), one class per component. The Rust code is the reference: a value here
+   that disagrees with it is a bug here. The look follows the editor's (`window.LOWAY_DARK`, set by
+   src/app/loway.rs) through `html[data-quiet]`; index.html sets it from the system until the editor runs. */
+
+@font-face { font-family: QuietInter; src: url("./fonts/Inter-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: QuietInter; src: url("./fonts/Inter-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: QuietInter; src: url("./fonts/Inter-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: QuietInter; src: url("./fonts/Inter-Bold.ttf"); font-weight: 700; }
+
+:root {
+  color-scheme: light;
+  --q-font: QuietInter, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* design::color, light */
+  --q-fg: #0a0a0a; --q-bg: #ffffff; --q-window: #eff0f1; --q-popover: #ffffff; --q-card: #ffffff;
+  --q-primary: #171717; --q-primary-fg: #fafafa; --q-primary-hover: rgb(23 23 23 / .8);
+  --q-secondary: #f5f5f5; --q-secondary-fg: #171717; --q-secondary-hover: #e7e7e7;
+  --q-muted: #f5f5f5; --q-muted-fg: #737373; --q-accent: #f5f5f5; --q-accent-fg: #171717;
+  --q-destructive: #e7000b; --q-destructive-soft: rgb(231 0 11 / .1); --q-destructive-hover: rgb(231 0 11 / .2); --q-destructive-edge: rgb(231 0 11 / .4); --q-destructive-ring: rgb(231 0 11 / .2); --q-thumb: rgb(0 0 0 / .2);
+  --q-warning: #fe9a00; --q-warning-fg: #bb4d00; --q-warning-soft: rgb(254 154 0 / .1);
+  --q-success: #00a63e; --q-success-soft: rgb(0 166 62 / .1); --q-success-fg: #016630;
+  --q-border: #e5e5e5; --q-input: #e5e5e5; --q-ring: #a1a1a1; --q-focus-ring: rgb(161 161 161 / .5);
+  --q-field: #ffffff; --q-field-hover: #ffffff; --q-outline: #ffffff; --q-outline-hover: #f5f5f5;
+  --q-ghost-hover: #f5f5f5; --q-ghost-on: #f5f5f5;
+  --q-seg-on: #ffffff; --q-seg-on-edge: transparent; --q-seg-fg: rgb(10 10 10 / .6);
+  --q-selection: rgb(46 120 255 / .24);
+  /* design::shadow */
+  --q-shadow-xs: 0 1px 2px rgb(0 0 0 / .05);
+  --q-shadow-sm: 0 1px 3px rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1);
+  --q-shadow-frame: 0 0 0 .5px rgb(0 0 0 / .1), 0 1px 1px -1px rgb(0 0 0 / .1), 0 1px 2px rgb(0 0 0 / .05);
+  --q-shadow-popover: 0 0 0 .5px rgb(0 0 0 / .08), 0 8px 24px -6px rgb(0 0 0 / .14), 0 2px 6px -2px rgb(0 0 0 / .06);
+  --q-shadow-dialog: 0 0 0 .5px rgb(0 0 0 / .08), 0 24px 48px -12px rgb(0 0 0 / .18), 0 4px 12px -4px rgb(0 0 0 / .06);
+  --q-shadow-toast: 0 0 0 .5px rgb(0 0 0 / .08), 0 4px 12px -2px rgb(0 0 0 / .1), 0 1px 3px rgb(0 0 0 / .06);
+  /* design::chip::ALL (fill, text): Avatar::tinted, Badge::chip */
+  --q-c0: #bedbff; --q-c0-fg: #193cb8; --q-c1: #d8f999; --q-c1-fg: #3c6300; --q-c2: #fff085; --q-c2-fg: #894b00;
+  --q-c3: #ffd6a7; --q-c3-fg: #9f2d00; --q-c4: #ffccd3; --q-c4-fg: #a50036; --q-c5: #fccee8; --q-c5-fg: #a3004c;
+  --q-c6: #e9d4ff; --q-c6-fg: #6e11b0; --q-c7: #a2f4fd; --q-c7-fg: #005f78; --q-c8: #b8e6fe; --q-c8-fg: #00598a;
+  /* design::G */
+  --q-r: 12px; --q-text: 14px; --q-text-xs: 12px; --q-h: 36px; --q-h-sm: 32px;
+}
+:root[data-quiet="dark"] {
+  color-scheme: dark;
+  --q-fg: #fafafa; --q-bg: #1c1c1c; --q-window: #262727; --q-popover: #262626; --q-card: #262626;
+  --q-primary: #e5e5e5; --q-primary-fg: #171717; --q-primary-hover: rgb(229 229 229 / .8);
+  --q-secondary: #262626; --q-secondary-fg: #fafafa; --q-secondary-hover: #2f2f2f;
+  --q-muted: #262626; --q-muted-fg: #a1a1a1; --q-accent: #404040; --q-accent-fg: #fafafa;
+  --q-destructive: #ff6467; --q-destructive-soft: rgb(255 100 103 / .2); --q-destructive-hover: rgb(255 100 103 / .3); --q-destructive-edge: rgb(255 100 103 / .4); --q-destructive-ring: rgb(255 100 103 / .4); --q-thumb: rgb(255 255 255 / .2);
+  --q-warning: #ffb900; --q-warning-fg: #ffd230; --q-warning-soft: rgb(255 185 0 / .15);
+  --q-success: #00c950; --q-success-soft: rgb(0 201 80 / .15); --q-success-fg: #7bf1a8;
+  --q-border: rgb(255 255 255 / .1); --q-input: rgb(255 255 255 / .15); --q-ring: #737373; --q-focus-ring: rgb(115 115 115 / .5);
+  --q-field: rgb(255 255 255 / .045); --q-field-hover: rgb(255 255 255 / .075); --q-outline: rgb(255 255 255 / .045); --q-outline-hover: rgb(255 255 255 / .075);
+  --q-ghost-hover: rgb(38 38 38 / .5); --q-ghost-on: #262626;
+  --q-seg-on: rgb(255 255 255 / .045); --q-seg-on-edge: rgb(255 255 255 / .15); --q-seg-fg: #a1a1a1;
+  --q-shadow-xs: none; --q-shadow-sm: none;
+  --q-shadow-frame: 0 0 0 .5px rgb(255 255 255 / .12), 0 1px 2px rgb(0 0 0 / .4);
+  --q-shadow-popover: 0 0 0 .5px rgb(255 255 255 / .14), 0 12px 32px -8px rgb(0 0 0 / .6);
+  --q-shadow-dialog: 0 0 0 .5px rgb(255 255 255 / .14), 0 24px 48px -12px rgb(0 0 0 / .6);
+  --q-shadow-toast: 0 0 0 .5px rgb(255 255 255 / .14), 0 4px 12px -2px rgb(0 0 0 / .42), 0 1px 3px rgb(0 0 0 / .25);
+  --q-c0: rgb(22 36 86 / .6); --q-c0-fg: #8ec5ff; --q-c1: rgb(25 46 3 / .6); --q-c1-fg: #7ccf00; --q-c2: rgb(67 32 4 / .6); --q-c2-fg: #f0b100;
+  --q-c3: rgb(68 19 6 / .6); --q-c3-fg: #ff6900; --q-c4: rgb(77 2 24 / .6); --q-c4-fg: #ff637e; --q-c5: rgb(81 4 36 / .6); --q-c5-fg: #fb64b6;
+  --q-c6: rgb(60 3 102 / .6); --q-c6-fg: #c27aff; --q-c7: rgb(5 51 69 / .6); --q-c7-fg: #00d3f2; --q-c8: rgb(5 47 74 / .6); --q-c8-fg: #00bcff;
+}
+/* A raised surface (popover, drawer, dialog, card) in the dark: a ghost under the pointer is white 6%,
+   on it `accent` (toolbar::ghost_fills with base::raised). */
+:root[data-quiet="dark"] .q-raised { --q-ghost-hover: rgb(255 255 255 / .06); --q-ghost-on: #404040; }
+@media (pointer: coarse) { :root { --q-text: 17px; --q-text-xs: 13px; --q-h: 44px; --q-h-sm: 44px; } }
+/* Touch's own sizes (design::T, ButtonSize::h and icon in button.rs): tools and ghosts 44, Xs 32, Lg 44, a
+   segmented track 40, a field's Sm 40; glyphs 22 alone, 18 beside a label. Fields stay at 17pt, so iOS does not
+   zoom into them. */
+@media (pointer: coarse) {
+  .q-btn.ghost, .q-btn.tool, .q-btn.lg { height: 44px; }
+  .q-btn.xs { height: 32px; }
+  .q-btn .q-icon { width: 18px; height: 18px; }
+  .q-btn.square .q-icon, .q-btn.square.xs .q-icon { width: 22px; height: 22px; }
+  .q-field.sm { height: 40px; }
+  .q-seg { height: 40px; } .q-seg > button { height: 33px; }
+}
+
+.q-ui, .q-ui *, .q-ui *::before, .q-ui *::after { box-sizing: border-box; }
+.q-ui { font: 400 var(--q-text)/1.43 var(--q-font); color: var(--q-fg); -webkit-font-smoothing: antialiased; }
+.q-ui ::selection { background: var(--q-selection); }
+.q-ui [hidden] { display: none !important; }
+.q-icon { width: 16px; height: 16px; flex: none; display: block; }
+
+/* Button (src/design/button.rs): Primary / Outline / Secondary / Ghost / Destructive / Link; Lg 40, Default 36,
+   Sm 32, Tool 28, Xs 24; a clear 1pt edge that turns `ring` under the keyboard; sinks 1pt when pressed. */
+.q-btn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--q-h); padding: 0 10px;
+  border: 1px solid transparent; border-radius: calc(var(--q-r) - 2px); font: 400 var(--q-text)/1 var(--q-font); white-space: nowrap; text-decoration: none;
+  cursor: pointer; user-select: none; background: transparent; color: var(--q-fg); outline: none; }
+.q-btn:active:not(:disabled):not([aria-haspopup]) { top: 1px; }
+.q-btn:focus-visible { border-color: var(--q-ring); box-shadow: 0 0 0 3px var(--q-focus-ring); }
+.q-btn:disabled, .q-btn[aria-disabled="true"] { opacity: .5; cursor: default; }
+.q-btn.primary { background: var(--q-primary); color: var(--q-primary-fg); }
+.q-btn.primary:hover:not(:disabled) { background: var(--q-primary-hover); }
+.q-btn.outline { background: var(--q-outline); border-color: var(--q-border); box-shadow: var(--q-shadow-xs); }
+:root[data-quiet="dark"] .q-btn.outline { border-color: var(--q-input); }
+.q-btn.outline:hover:not(:disabled) { background: var(--q-outline-hover); }
+.q-btn.outline[aria-pressed="true"] { background: var(--q-muted); }
+.q-btn.secondary { background: var(--q-secondary); color: var(--q-secondary-fg); }
+.q-btn.secondary:hover:not(:disabled) { background: var(--q-secondary-hover); }
+.q-btn.ghost { height: 28px; padding: 0 8px; gap: 4px; }
+.q-btn.ghost:hover:not(:disabled), .q-btn.ghost[aria-pressed="true"] { background: var(--q-ghost-hover); }
+.q-btn.ghost[aria-pressed="true"] { background: var(--q-ghost-on); }
+.q-btn.destructive { background: var(--q-destructive-soft); color: var(--q-destructive); }
+.q-btn.destructive:hover:not(:disabled) { background: var(--q-destructive-hover); }
+.q-btn.destructive:focus-visible { border-color: var(--q-destructive-edge); box-shadow: 0 0 0 3px var(--q-destructive-ring); }
+.q-btn.link { color: var(--q-primary); padding: 0; height: auto; }
+.q-btn.link:hover:not(:disabled) { text-decoration: underline; }
+.q-btn.lg { height: 40px; }
+.q-btn.sm { height: var(--q-h-sm); gap: 4px; }
+.q-btn.tool { height: 28px; padding: 0 8px; gap: 4px; }
+.q-btn.xs { height: 24px; padding: 0 8px; gap: 4px; border-radius: 8px; font-size: var(--q-text-xs); }
+.q-btn.xs .q-icon { width: 12px; height: 12px; }
+.q-btn.square { padding: 0; aspect-ratio: 1; }
+.q-btn.square.xs .q-icon { width: 16px; height: 16px; }
+.q-btn.block { display: flex; width: 100%; }
+.q-btn > .q-icon:first-child:not(:last-child) { margin-left: -2px; }
+
+/* Field (src/design/field.rs): 36 high, `rounded-md`, an `input` hairline with shadow-xs; with the keyboard,
+   a `ring` edge and the 3pt halo. A native select draws Field::select's chevron. */
+.q-field { display: block; width: 100%; min-width: 0; height: var(--q-h); padding: 0 10px; border: 1px solid var(--q-input); border-radius: calc(var(--q-r) - 2px);
+  background: var(--q-field); color: var(--q-fg); font: 400 var(--q-text)/1.43 var(--q-font); box-shadow: var(--q-shadow-xs); outline: none; appearance: none; }
+.q-field.sm { height: var(--q-h-sm); }
+.q-field::placeholder { color: var(--q-muted-fg); opacity: 1; }
+.q-field:focus, .q-field:focus-visible { border-color: var(--q-ring); box-shadow: 0 0 0 3px var(--q-focus-ring); }
+.q-field[aria-invalid="true"] { border-color: var(--q-destructive); box-shadow: 0 0 0 3px var(--q-destructive-ring); }
+.q-field:disabled { opacity: .5; cursor: default; }
+select.q-field { padding-right: 30px; cursor: pointer; background-repeat: no-repeat; background-position: right 8px center; background-size: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpolyline points='13.5 6.75 9 11.25 4.5 6.75' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+select.q-field:hover:not(:disabled) { background-color: var(--q-field-hover); }
+textarea.q-field { height: auto; min-height: 64px; padding: 8px 10px; resize: vertical; }
+.q-label { display: block; font-size: var(--q-text); line-height: 1; color: var(--q-fg); margin-bottom: 12px; }
+.q-label.muted { color: var(--q-muted-fg); line-height: 1.5; margin: 0; }
+.q-field-error { font-size: var(--q-text); line-height: 1.5; color: var(--q-destructive); }
+.q-field-group { display: flex; flex-direction: column; gap: 28px; }
+.q-field-group.nested { gap: 16px; }
+
+/* Checkbox (src/design/control.rs): 16pt, `rounded-[4px]`, `input` edge; on: `primary` with its tick. */
+.q-check { appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1px solid var(--q-input); border-radius: 4px; background: var(--q-field);
+  box-shadow: var(--q-shadow-xs); cursor: pointer; display: inline-grid; place-content: center; outline: none; }
+.q-check:checked { background: var(--q-primary); border-color: var(--q-primary); }
+.q-check:checked::after { content: ""; width: 10px; height: 10px; background: var(--q-primary-fg);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpolyline points='2.75 9.25 6.75 14.25 15.25 3.75' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.q-check:focus-visible { border-color: var(--q-ring); box-shadow: 0 0 0 3px var(--q-focus-ring); }
+
+/* Badge (src/design/badge.rs): 20 high, a pill, 12pt, `w-fit`. */
+.q-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border: 1px solid transparent; border-radius: 999px;
+  font-size: var(--q-text-xs); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  background: var(--q-secondary); color: var(--q-secondary-fg); }
+.q-badge.primary { background: var(--q-primary); color: var(--q-primary-fg); }
+.q-badge.outline { background: transparent; border-color: var(--q-border); color: var(--q-fg); }
+.q-badge.destructive { background: var(--q-destructive-soft); color: var(--q-destructive); }
+.q-badge.warning { background: var(--q-warning-soft); color: var(--q-warning-fg); }
+.q-badge.success { background: var(--q-success-soft); color: var(--q-success-fg); }
+.q-badge.muted { color: var(--q-muted-fg); }
+.q-badge em { font-style: normal; color: var(--q-muted-fg); }
+
+/* Kbd (badge.rs): 20 high, `muted`, 12pt `muted-foreground`. */
+.q-kbd { display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 20px; padding: 0 4px; border-radius: 8px;
+  background: var(--q-muted); color: var(--q-muted-fg); font: 400 var(--q-text-xs)/1 var(--q-font); }
+
+/* Avatar (src/design/status.rs): round; Avatar::tinted takes one of the chip colours; 14pt from 28 up, 12 under. */
+.q-avatar { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; overflow: hidden;
+  background: var(--q-muted); color: var(--q-muted-fg); font: 400 var(--q-text-xs)/1 var(--q-font); }
+.q-avatar.md { width: 28px; height: 28px; font-size: var(--q-text); }
+.q-avatar.lg { width: 32px; height: 32px; font-size: var(--q-text); }
+.q-avatar.xs { width: 20px; height: 20px; }
+.t0 { --q-tint: var(--q-c0); --q-tint-fg: var(--q-c0-fg); } .t1 { --q-tint: var(--q-c1); --q-tint-fg: var(--q-c1-fg); } .t2 { --q-tint: var(--q-c2); --q-tint-fg: var(--q-c2-fg); }
+.t3 { --q-tint: var(--q-c3); --q-tint-fg: var(--q-c3-fg); } .t4 { --q-tint: var(--q-c4); --q-tint-fg: var(--q-c4-fg); } .t5 { --q-tint: var(--q-c5); --q-tint-fg: var(--q-c5-fg); }
+.t6 { --q-tint: var(--q-c6); --q-tint-fg: var(--q-c6-fg); } .t7 { --q-tint: var(--q-c7); --q-tint-fg: var(--q-c7-fg); } .t8 { --q-tint: var(--q-c8); --q-tint-fg: var(--q-c8-fg); }
+.q-avatar[class*=" t"], .q-badge.chip { background: var(--q-tint); color: var(--q-tint-fg); }
+
+/* StatusDot (status.rs): 8pt, `warning` unless told. */
+.q-dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--q-warning); }
+.q-dot.success { background: var(--q-success); } .q-dot.destructive { background: var(--q-destructive); } .q-dot.muted { background: var(--q-ring); }
+
+/* Notice (status.rs, shadcn's Alert): `rounded-lg border px-4 py-3`, a dot, the sentence. */
+.q-notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border: 1px solid var(--q-border); border-radius: var(--q-r);
+  background: var(--q-card); font-size: var(--q-text); line-height: 20px; color: var(--q-fg); overflow-wrap: anywhere; }
+.q-notice > .q-dot { margin-top: 6px; }
+.q-notice b { font-weight: 500; }
+.q-notice.destructive { color: var(--q-destructive); }
+
+/* Segmented (control.rs, shadcn's Tabs): a 36 `muted` track padded 3, `rounded-lg`; the picked segment is
+   `background` with shadow-sm (dark: `input/30` on an `input` edge). */
+.q-seg { flex: none; display: flex; align-items: center; height: 36px; padding: 3px; border-radius: var(--q-r); background: var(--q-muted); }
+.q-seg > button { flex: 1 1 auto; min-width: 0; height: 29px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; border-radius: calc(var(--q-r) - 2px); background: none; color: var(--q-seg-fg); font: 400 var(--q-text)/1 var(--q-font);
+  white-space: nowrap; cursor: pointer; outline: none; }
+.q-seg > button:hover { color: var(--q-fg); }
+.q-seg > button[aria-selected="true"] { background: var(--q-seg-on); border-color: var(--q-seg-on-edge); box-shadow: var(--q-shadow-sm); color: var(--q-fg); }
+.q-seg > button:focus-visible { border-color: var(--q-ring); box-shadow: 0 0 0 3px var(--q-focus-ring); }
+.q-seg > button[hidden] { display: none; }
+
+/* Card (src/design/card.rs): `card` under affectUI's edge (shadow::frame), `rounded-xl` (R + 4). */
+.q-card { background: var(--q-card); border-radius: calc(var(--q-r) + 4px); box-shadow: var(--q-shadow-frame); min-width: 0; overflow-wrap: anywhere; }
+.q-card.padded { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.q-card.small { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.q-card-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.q-card-desc { font-size: var(--q-text); line-height: 20px; color: var(--q-muted-fg); }
+button.q-card, a.q-card { display: flex; text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; }
+button.q-card:hover, a.q-card:hover { box-shadow: 0 0 0 .5px var(--q-ring), var(--q-shadow-frame); }
+.q-sep { flex: none; height: 1px; background: var(--q-border); border: 0; margin: 0; }
+
+/* Popover (src/design/menu.rs): `popover`, `rounded-md` (R - 2), shadow::popover; `.padded` 16 inside, 16 between. */
+.q-popover { background: var(--q-popover); color: var(--q-fg); border-radius: calc(var(--q-r) - 2px); box-shadow: var(--q-shadow-popover); }
+.q-popover.padded { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.q-menu-row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: calc(var(--q-r) - 4px); cursor: default; }
+.q-menu-row:hover { background: var(--q-accent); color: var(--q-accent-fg); }
+
+/* Dialog (src/design/dialog.rs): `rounded-xl` (R + 4) over `black/10`, padded 24, 24 between. */
+.q-scrim { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgb(0 0 0 / .1); padding: 16px; }
+.q-dialog { width: min(100%, 512px); background: var(--q-popover); border-radius: calc(var(--q-r) + 4px); box-shadow: var(--q-shadow-dialog); padding: 24px;
+  display: flex; flex-direction: column; gap: 24px; }
+.q-dialog.small { width: min(100%, 320px); text-align: center; }
+.q-dialog h2 { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
+.q-dialog p { margin: 8px 0 0; color: var(--q-muted-fg); font-size: var(--q-text); line-height: 20px; }
+.q-dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
+.q-dialog.small footer > * { flex: 1; }
+
+/* Toast (src/design/toast.rs). */
+.q-toast { position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 16px; border-radius: calc(var(--q-r) + 8px);
+  background: var(--q-popover); box-shadow: var(--q-shadow-toast); font-size: var(--q-text); line-height: 20px; max-width: calc(100vw - 32px); }
+
+/* An empty list, as the version history drawer says it: a 13pt medium line over a 12/18 hint. */
+.q-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 32px 28px 40px; text-align: center; }
+.q-empty b { font-size: 13px; font-weight: 500; color: var(--q-fg); }
+.q-empty span { font-size: 12px; line-height: 18px; color: var(--q-muted-fg); }
+.q-empty .q-icon { color: var(--q-muted-fg); margin-bottom: 4px; }
+.q-muted { color: var(--q-muted-fg); }
+.q-caption { font-size: var(--q-text-xs); line-height: 16px; color: var(--q-muted-fg); }
+
+/* The scroll bar of a Quiet list (src/design/scroll.rs): a thin thumb on no track. */
+.q-scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--q-thumb) transparent; }

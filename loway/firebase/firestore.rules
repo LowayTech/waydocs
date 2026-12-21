@@ -55,9 +55,16 @@ service cloud.firestore {
     }
 
     // Arquivos da biblioteca (notas, pastas, imagens): o conteudo e quem editou por ultimo.
+    // Excluir ou renomear uma pasta marca ela e tudo o que esta dentro com deleted: true (o app grava
+    // o caminho antigo como excluido), entao quem edita tambem pode atualizar e apagar documentos dos outros.
     match /files/{id} {
       allow read: if member();
-      allow write: if editor() && request.resource.data.byUid == request.auth.uid;
+      allow create, update: if editor()
+        && request.resource.data.byUid == request.auth.uid
+        && request.resource.data.path is string
+        && request.resource.data.path.size() > 0
+        && request.resource.data.deleted is bool;
+      allow delete: if editor();
     }
 
     // Planilhas: todos leem; editor cria e salva; so quem criou (ou o admin) exclui.

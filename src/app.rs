@@ -379,6 +379,8 @@ pub enum Confirm {
     Migrate(crate::store::ConsentReason),
     /// 从侧栏移除 a top-level folder (key, name): the folder and its files stay.
     RemoveFolder(String, String),
+    /// Waydocs' 删除文件夹 for a project folder (key, name): it and its files go, for the whole team.
+    DeleteFolder(String, String),
     /// Cloud sync's 从云端删除 for a top-level folder (key, name): its files here stay.
     RemoveFromCloud(String, String),
     /// 管理空间's 清空回收站 for one top-level folder (key, name, how many items), then 检查未使用资源 there.
