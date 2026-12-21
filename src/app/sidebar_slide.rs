@@ -31,9 +31,18 @@ impl Workspace {
     /// The sidebar shown or hidden by hand: new main windows open as it was left (#510). A window
     /// too narrow for it, 专注模式 and a rename revealing a row change it for the moment only.
     pub(crate) fn set_sidebar(&mut self, open: bool, cx: &mut Context<Self>) {
+        #[cfg(target_family = "wasm")]
+        super::loway::remember_sidebar(open);
         self.begin_slide(open);
         self.sidebar_open = open;
         if crate::prefs::prefs().sidebar_closed == open { self.set_pref(|p| p.sidebar_closed = !open, cx) } else { cx.notify() }
+    }
+
+    pub(crate) fn open_compact_sidebar(&mut self, cx: &mut Context<Self>) {
+        #[cfg(target_family = "wasm")]
+        super::loway::remember_sidebar(true);
+        self.sidebar_open = true;
+        cx.notify();
     }
 
     /// Sidebar width for the current window: the dragged width, kept between

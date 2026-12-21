@@ -819,6 +819,9 @@ impl Workspace {
         crate::app::reminders::start(cx);
         let settings = store.settings();
         let (sidebar_open, sidebar_width) = if quick { crate::quick_note::new_window_sidebar(opener, settings.sidebar_width.unwrap_or(theme::SIDEBAR_WIDTH)) } else { (!crate::prefs::prefs().sidebar_closed, settings.sidebar_width.unwrap_or(theme::SIDEBAR_WIDTH)) };
+        let sidebar_visible = sidebar_open && !theme::compact(f32::from(window.viewport_size().width));
+        #[cfg(target_family = "wasm")]
+        let sidebar_visible = if crate::platform::web_client() || quick { sidebar_visible } else { loway::sidebar_open() };
         let focus = cx.focus_handle();
         let folder_page = crate::folder_page::FolderPage::default();
         let (settings_view, settings_sub) = Self::settings_view(store.clone(), focus.clone(), folder_page.tracker(), window, cx);
@@ -853,7 +856,7 @@ impl Workspace {
             search,
             search_dlg,
             // A phone starts on its page; the sidebar is a drawer it opens.
-            sidebar_open: sidebar_open && !theme::compact(f32::from(window.viewport_size().width)),
+            sidebar_open: sidebar_visible,
             slide: None,
             sidebar_width,
             // a sidebar taken from the main window is already there: too narrow, it hides rather than widening the window (`render`)
@@ -2502,7 +2505,7 @@ impl Workspace {
                 // The drawer's way in from a document (the home page has its own).
                 None => vec![
                     crate::design::Button::ghost("open-sidebar").no_drag().icon(crate::sidebar::toggle_glyph(false))
-                        .on_click(cx.listener(|w, _, _, cx| { w.sidebar_open = true; cx.notify(); }))
+                        .on_click(cx.listener(|w, _, _, cx| { w.open_compact_sidebar(cx); }))
                         .into_any_element(),
                     div().w(px(6.)).flex_none().into_any_element(),
                 ],
@@ -3508,7 +3511,7 @@ impl Workspace {
         let phone = self.phone(window);
         let vw = f32::from(window.viewport_size().width);
         let main_w = vw - if self.sidebar_open && !self.drawer(window) { self.sidebar_w(window) } else { 0. };
-        let lead = (phone || !self.sidebar_open).then(|| hook(cx, move |w, _, cx| if phone { w.sidebar_open = true; cx.notify(); } else { w.set_sidebar(true, cx) }));
+        let lead = (phone || !self.sidebar_open).then(|| hook(cx, move |w, _, cx| if phone { w.open_compact_sidebar(cx); } else { w.set_sidebar(true, cx) }));
         crate::cloud::ui::mobile::home(main_w, crate::phone::BAR_H, lead, window, cx)
     }
 }

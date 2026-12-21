@@ -39,6 +39,19 @@ fn set(o: &JsValue, k: &str, v: &JsValue) { let _ = Reflect::set(o, &k.into(), v
 /// Where loway.js keeps the language last chosen here: the preferences live in memory and go with the page.
 /// (`.lang2`: the old key held Chinese/English that was only the page's default, never a choice.)
 const LANG_KEY: &str = "waydocs.lang2";
+const SIDEBAR_KEY: &str = "waydocs.sidebarOpen";
+
+// Waydocs runs without Quiet Cloud's window snapshots. Only an explicit
+// close should hide the sidebar on startup, even if storage is unavailable.
+pub(super) fn sidebar_open() -> bool {
+    crate::web_state::storage().and_then(|s| s.get_item(SIDEBAR_KEY).ok().flatten()).as_deref() != Some("false")
+}
+
+pub(super) fn remember_sidebar(open: bool) {
+    if !crate::platform::web_client() && let Some(s) = crate::web_state::storage() {
+        let _ = s.set_item(SIDEBAR_KEY, if open { "true" } else { "false" });
+    }
+}
 
 pub fn use_lang(l: Lang, cx: &mut App) {
     if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok()).flatten() { let _ = s.set_item(LANG_KEY, l.code()); }

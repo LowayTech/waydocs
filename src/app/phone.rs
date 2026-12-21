@@ -25,6 +25,8 @@ impl Workspace {
     /// ☰ and the scrim: the drawer slides out or back rather than appearing.
     pub(crate) fn slide_drawer(&mut self, open: bool, window: &Window, cx: &mut Context<Self>) {
         let w = self.sidebar_w(window);
+        #[cfg(target_family = "wasm")]
+        super::loway::remember_sidebar(open);
         self.phone.slide_drawer(open, w, &mut self.sidebar_open);
         cx.notify();
     }
