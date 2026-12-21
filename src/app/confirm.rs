@@ -44,6 +44,7 @@ impl Workspace {
             Confirm::SaveFailed => self.resolve_save_failed(true, window, cx),
             Confirm::Migrate(_) => self.migrate_library(window, cx),
             Confirm::RemoveFolder(key, _) => self.remove_folder(&key, window, cx),
+            Confirm::DeleteFolder(key, _) => self.delete_folder(&key, window, cx),
             Confirm::RemoveFromCloud(key, _) => self.remove_from_cloud(&key, cx),
             Confirm::ClearBrowser(_) => crate::cloud::Cloud::sign_in(cx),
             Confirm::DeleteAccount(_) => crate::cloud::Cloud::delete_account(cx),
@@ -242,6 +243,18 @@ impl Workspace {
                 crate::l10n::tr("只是从侧栏去掉，文件夹里的文件不会删除。以后重新打开这个文件夹，置顶、历史版本和回收站都还在。", "It only leaves the sidebar; nothing in the folder is deleted. Open the folder again later and its pins, history and Trash are still there.").to_string(),
                 crate::l10n::tr("移除", "Remove"),
                 false,
+            ),
+            Confirm::DeleteFolder(_, name) if crate::l10n::lang() == crate::l10n::Lang::Pt => (
+                format!("Excluir “{name}”?"),
+                "A pasta e tudo o que está dentro dela são excluídos para todo o time. Não dá para desfazer.".to_string(),
+                "Excluir",
+                true,
+            ),
+            Confirm::DeleteFolder(_, name) => (
+                crate::localized_format!("删除「{}」？", "Delete “{}”?", name),
+                crate::l10n::tr("这个文件夹和里面的所有内容会为整个团队删除，无法撤销。", "The folder and everything in it are deleted for the whole team. This can't be undone.").to_string(),
+                crate::l10n::tr("删除", "Delete"),
+                true,
             ),
             Confirm::RemoveFromCloud(_, name) if crate::platform::web_client() => (
                 crate::localized_format!("从云端删除「{}」？", "Remove “{}” from the cloud?", name),

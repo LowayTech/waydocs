@@ -209,6 +209,17 @@ impl Workspace {
         cx.notify();
     }
 
+    /// Waydocs' 删除文件夹: project folder `key` leaves the sidebar and the library in memory; the removal
+    /// is noted, so the team loses it too (src/app/loway.rs).
+    pub(crate) fn delete_folder(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(dir) = self.store.top_keys_dirs().into_iter().find(|(k, _)| k == key).map(|(_, d)| d) else { return };
+        if !fdl_core::top_folders::web_project(&dir) { return }
+        let retry = key.to_string();
+        if !self.leave_folder(key, cx, move |w, window, cx| w.delete_folder(&retry, window, cx)) { return; }
+        self.remove_folder(key, window, cx);
+        if let Err(e) = fdl_core::vfs::remove_dir_all(&dir) { self.show_toast_kind(ToastKind::Error, &crate::l10n::diagnostic(&e.to_string()), cx); }
+    }
+
     /// 从云端删除 on a phone: only once everything in the folder is up (the cloud's copy is the one
     /// kept 30 days); otherwise it syncs now and a toast says to wait.
     pub(crate) fn remove_from_cloud(&mut self, key: &str, cx: &mut Context<Self>) {
@@ -263,6 +274,9 @@ impl Workspace {
         for peer in Self::other_workspaces(cx) { peer.update(cx, |w, cx| w.settle_tree_writes(cx)); }
         match self.store.rename_folder_top(key, name) {
             Ok(path) => {
+                // Waydocs: the new name is shared with the team from now on (src/app/loway.rs).
+                #[cfg(target_family = "wasm")]
+                if fdl_core::top_folders::web_project(&path) && let Some(n) = path.file_name() { crate::app::loway::register_top(&n.to_string_lossy()); }
                 // A synced folder syncs on at its new place (its threads watched the old one).
                 crate::cloud::Cloud::moved(key, &path, cx);
                 self.top_renamed(key, cx);
@@ -355,6 +369,7 @@ impl Workspace {
                 cloud.push(row("rr-sync-on", "cloud", tr("同步到云端", "Sync to the cloud")).on_click(crate::cloud::ui::send(&on, Act::Toggle(k, true))));
             }
         }
+        let delete = !missing && fdl_core::top_folders::web_project(&path);
         let shown = crate::folder_tops::Menu {
             key: key.to_string(), id: m.id.clone(), name, path, missing, create: m.from.is_none(), page,
             // 全部折叠 (#760): anything open inside it
@@ -366,6 +381,7 @@ impl Workspace {
             lock: crate::lock_ui::lock_row("rr-lock", &m.id, &self.store, self.window),
             cloud,
             rule: !missing && cx.try_global::<crate::cloud::Cloud>().is_some(),
+            delete,
             held: crate::cloud::sync_first() && cx.try_global::<crate::cloud::Cloud>().is_some_and(|_| crate::cloud::Cloud::folder(key, cx).is_some()),
             pos: m.pos, corner: m.corner,
         };
@@ -434,6 +450,11 @@ impl Workspace {
             Act::Remove(k, name) => {
                 close(self);
                 self.confirm = Some(crate::app::Confirm::RemoveFolder(k, name));
+                cx.notify();
+            }
+            Act::Delete(k, name) => {
+                close(self);
+                self.confirm = Some(crate::app::Confirm::DeleteFolder(k, name));
                 cx.notify();
             }
             Act::AddFolder => self.open_folder_dialog(window, cx),
