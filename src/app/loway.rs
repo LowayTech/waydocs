@@ -56,8 +56,15 @@ pub(super) fn close_team_panel() {
 /// A project folder made here: shared from now on.
 pub fn register_top(name: &str) { TOPS.with(|t| { t.borrow_mut().insert(name.to_string()); }); }
 
+#[path = "loway_trash.rs"]
+mod trash;
+
 /// Not shared: the preferences and local state of each browser, the page's own files.
-fn shared(rel: &str) -> bool { !rel.is_empty() && !rel.split('/').any(|c| c == ".quiet" || c == ".web" || c == ".." || c.starts_with(".lock")) }
+fn shared(rel: &str) -> bool {
+    if rel.split('/').any(|c| matches!(c, "" | "." | ".." | ".web") || c.starts_with(".lock")) { return false }
+    if !rel.split('/').any(|c| c == ".quiet") { return true }
+    rel.split_once('/').is_some_and(|(top, rest)| !top.starts_with('.') && trash::payload(rest) && !rest[7..].contains("/.quiet/"))
+}
 
 /// `p`'s path from `/` when it is inside a shared top-level folder.
 fn rel_of(p: &Path) -> Option<String> {
@@ -76,7 +83,8 @@ fn take_inbox(sync: &JsValue) -> bool {
     list.set_length(0);
     let root = Path::new("/");
     vfs::unjournaled(|| for f in &items {
-        let Some(rel) = get(f, "path").as_string().filter(|r| shared(r)) else { continue };
+        let Some(rel) = get(f, "path").as_string() else { continue };
+        if !shared(&rel) { trash::receive(&rel, f); continue }
         if matches!(rel.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).as_deref(), Some("jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp")) { PICS.with(|p| p.set(true)); }
         let (dir, deleted) = (get(f, "dir").is_truthy(), get(f, "deleted").is_truthy());
         // a project folder the team made: shared here too, and opened below. A bare file at the top is nobody's folder.
@@ -120,7 +128,7 @@ fn send_edits(sync: &JsValue) {
     journal.sort(); journal.dedup();
     let out = Array::new();
     for p in journal {
-        let Some(rel) = rel_of(&p) else { continue };
+        let Some(rel) = rel_of(&p) else { trash::export(&p, &out); continue };
         let o = Object::new();
         set(&o, "path", &rel.into());
         if p.fs_is_dir() { set(&o, "dir", &true.into()); }

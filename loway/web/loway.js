@@ -538,6 +538,10 @@ async function start() {
         if (bytes && !f.dir && isPic(f.path) && !isAvif(bytes)) bytes = await shrink(bytes);
         if (newest.get(f.path) !== no) continue;
         if (bytes && bytes.length > MAX) {
+          // A move must not delete the live copy if its replacement cannot be saved.
+          if (entries.some(({ f }) => f.path.includes("/.quiet/trash/"))) {
+            throw new Error(`Arquivo grande demais para sincronizar a lixeira (> 700 KB): ${f.path}`);
+          }
           err = `Arquivo grande demais para sincronizar (> 700 KB): ${f.path}`;
           render();
           continue;
@@ -567,8 +571,8 @@ async function start() {
           if (item.gone) live.delete(item.path); else live.add(item.path);
         }
       }
-      for (const { f, no } of entries) if (newest.get(f.path) === no) newest.delete(f.path);
     } finally {
+      for (const { f, no } of entries) if (newest.get(f.path) === no) newest.delete(f.path);
       if (pending.size === 0 && newest.size === 0) setSyncing(false);
     }
   };
@@ -582,7 +586,20 @@ async function start() {
   };
   S.push = guard((list) => {
     const no = ++batchNo;
-    for (const f of list) { newest.set(f.path, no); pending.set(f.path, { f, no }); }
+    // A device shard can contain older records for unrelated notes. Only
+    // publish a restore record alongside the corresponding move or purge.
+    const moved = new Set();
+    for (const f of list) {
+      const match = /^([^/]+)\/\.quiet\/trash\/([a-f0-9-]{36})(?:\.[^/]+)?$/i.exec(f.path);
+      if (match && !f.path.endsWith(".assets")) moved.add(match[1] + "/" + match[2]);
+    }
+    for (const f of list) {
+      const record = /^([^/]+)\/\.quiet\/meta\/waydocs-([^/]+)\//.exec(f.path);
+      if (record && !moved.has(record[1] + "/" + record[2])) continue;
+      newest.set(f.path, no);
+      pending.set(f.path, { f, no });
+    }
+    if (!pending.size) return;
     setSyncing(true);
     if (!flushTimer) flushTimer = setTimeout(drainPending, 120);
   });
