@@ -320,8 +320,6 @@ pub(super) const STRINGS: &[(&str, &str)] = &[
     ("编辑回复", "Editar resposta"),
     ("评论的原文已删除", "O texto comentado foi excluído"),
     ("评论仍保留，在文件夹「…」菜单的「查看评论」里。", "O comentário foi mantido, em Comentários no menu … da pasta."),
-    ("上一条", "Anterior"),
-    ("下一条", "Próximo"),
     ("先选中文字或块", "Selecione primeiro um texto ou bloco"),
     ("删除评论", "Excluir comentário"),
     ("原文已删除", "Texto excluído"),
