@@ -92,3 +92,13 @@ See tools/harness/README.md for the full rules.
 - **Conventional Branches** — use `type/numero-descricao-curta` com número real da issue, letras minúsculas sem acentos e palavras separadas por hífen. Exemplo: `fix/123-prevent-duplicate-submissions`. Não crie branches para epics.
 - **Conventional Issues** — ao abrir uma issue, use `type(scope): resumo` em português. Exemplo: `fix(editor): impedir envios duplicados`. Inclua contexto, critérios de aceite verificáveis e passos de validação. Em bugs, inclua reprodução, esperado e observado. Para agrupamentos, use `epic(editor): ...` com a label epic e vincule subtarefas.
 - O escopo é opcional. Tipos de commit e issue: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` ou `revert`. Para branches, use os mesmos tipos ou `feature`, `bugfix`, `hotfix` e `release`. Use o padrão de commits também no título do PR e no squash.
+
+## Conventional Reviews
+
+Todo comentário de revisão, humano ou de IA, segue Conventional Comments. Use `label (decorator): resumo` em português, com uma observação por comentário. O marcador entre parênteses é opcional. No corpo, indique evidência, impacto e uma forma de validar a correção. Comente na linha afetada sempre que possível.
+
+- Use `issue` para defeito, `suggestion` para melhoria, `question` para dúvida, `nitpick` para detalhe, `praise` para acerto, `thought` para ideia, `chore` para manutenção e `note` para contexto.
+- Marque impedimentos com `(blocking)` e use Request changes na revisão humana. Identifique sugestões opcionais com `(non-blocking)`. Use `(if-minor)` quando só valer a pena se for simples. Um comentário não conta como aprovação. IA não registra voto humano.
+- `issue (blocking): o editor perde alterações ao recarregar a página` — reproduza com um documento de teste, indique o resultado e peça um teste de persistência.
+- `suggestion (non-blocking): extraia a validação repetida para uma função`
+- `question: qual teste cobre uma segunda tentativa após falha de rede?`
