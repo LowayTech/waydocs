@@ -8,7 +8,7 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
 | Painel da IA | `loway/web/loway-ai.js` |
-| Função da IA na Cloudflare | `loway/api/worker.js` |
+| Funções na Cloudflare: chave dos cursores ao vivo e IA | `loway/api/worker.js` |
 | Regras do Firestore e do Realtime Database, administração de membros | `loway/firebase/` |
 | Sincronização do editor, presença e pastas | `src/app/loway.rs` |
 | Ações do Waydocs no menu de criação | `src/folders/loway.rs` |
@@ -91,19 +91,18 @@ Faça a integração em uma branch criada a partir de `origin/main`. Revise o me
 
 ## Cursores compartilhados
 
-Os cursores e ponteiros passam pelo Realtime Database do Firebase (`loway/web/loway-live.js`), em `rooms/<hash do documento>/{uid}`. Cada conta grava no próprio registro, que o servidor remove quando a conexão cai e o navegador grava de novo ao reconectar. O banco precisa existir no projeto do Firebase, com o endereço em `databaseURL` (`loway/web/loway-config.js`) e as regras de `loway/firebase/database.rules.json` publicadas. O deploy do site não cria o banco nem publica as regras.
+Os cursores, os ponteiros e a lista de quem está online passam pelo Realtime Database do Firebase (`loway/web/loway-live.js`), que não cobra por leitura. Há uma sala por nota, em `rooms/<sala>/{uid}`, e uma do time, em `team/<sala>/{uid}`, com o apelido, a nota aberta e a linha em que a pessoa está. Cada conta grava no próprio registro, que o servidor remove quando a conexão cai e o navegador grava de novo ao reconectar.
 
-Só membros ativos leem e gravam nas salas. As regras do Realtime Database não leem o Firestore, então a lista de quem está ativo tem uma cópia em `access` (e-mail com vírgula no lugar do ponto). O navegador de um administrador a regrava ao abrir o Waydocs e a cada mudança na aba Admin. Só grava nela quem está em `admins/{uid}`, que se cadastra à mão no console, uma vez por administrador:
+Quem entra é decidido no servidor. O navegador pede uma chave em `/api/live` (`loway/api/worker.js`) com o token do Firebase, e a função só responde se a conta estiver ativa em `members`. O nome das salas é um hash dessa chave, que muda a cada 10 minutos. Quem for removido ou desativado não recebe a chave seguinte e fica de fora em até 10 minutos, sem depender do navegador de um administrador. As regras não deixam listar salas. Uma conta autenticada que não seja membro consegue gravar em uma sala inventada por ela, mas não descobre as do time.
 
-1. No Firebase, em Authentication › Users, copie o User UID do administrador.
-2. Em Realtime Database › Regras, publique `loway/firebase/database.rules.json`.
-3. Em Realtime Database › Dados, crie `admins` com um filho cujo nome é o UID e cujo valor é `true`, do tipo booleano.
-4. Entre no Waydocs com essa conta. A lista `access` aparece nos dados.
+Para ligar:
 
-Até lá, os cursores usam o Firestore. Se a lista não puder ser gravada, a aba Admin avisa. Quem deixar de ser administrador precisa sair de `admins` pelo console. Um membro removido ou desativado diretamente no Firestore perde o acesso às salas quando um administrador abrir o Waydocs.
+1. Crie o Realtime Database no projeto do Firebase e confira `databaseURL` em `loway/web/loway-config.js`.
+2. Em Realtime Database › Regras, publique `loway/firebase/database.rules.json`. O deploy do site não publica as regras.
+3. Cadastre `LIVE_SECRET` no projeto `waydocs` do Cloudflare Pages, com 32 caracteres ou mais: `openssl rand -hex 32 | npx wrangler pages secret put LIVE_SECRET --project-name waydocs`. Vale no deploy seguinte. Trocar o segredo troca todas as salas.
 
-Se o banco não responder em 6 segundos ao abrir, ou recusar a leitura ou a gravação a qualquer momento, o navegador usa a presença do Firestore em `presence/{uid}`, que também alimenta a aba Pessoas. Pelas regras atuais, todos os membros ativos podem ler essa presença. O navegador mostra apenas os ponteiros das outras pessoas no mesmo documento.
+Sem o segredo, sem resposta do banco em 6 segundos ou com a leitura ou a gravação recusada a qualquer momento, o navegador usa a presença do Firestore em `presence/{uid}`. Nela, cada gravação conta como uma leitura para cada pessoa com o app aberto, da cota de 50 mil por dia. Por isso a nota aberta é enviada na hora, o cursor a cada 5 segundos, o sinal de online a cada minuto, e os ponteiros do mouse não aparecem. Quem está em um modo não vê quem está no outro. O navegador mostra apenas os cursores das outras pessoas no mesmo documento.
 
-O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 50 ms entre lotes (400 ms pelo Firestore). Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
+O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 50 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
 
 Execute `node --test loway/tests/pointers.test.mjs loway/tests/live.test.mjs` para validar as coordenadas, o envio e a reconexão. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.

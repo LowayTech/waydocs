@@ -29,8 +29,7 @@ function marker(layer) {
   return el;
 }
 
-// `opts.every`: the least time between two packets sent (Firestore: 400 ms; the live channel, loway-live.js: 50 ms),
-// read at each one, as the live channel can close;
+// `opts.every`: the least time between two packets sent (the live channel, loway-live.js: 50 ms);
 // `opts.frame`: how often the others are redrawn. The glide between two packets lasts as long as they were apart.
 export function pointers(layer, uid, here, others, publish, tint, opts = {}) {
   const frame = opts.frame ?? 80;

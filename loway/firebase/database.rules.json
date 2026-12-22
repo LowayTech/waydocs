@@ -2,15 +2,11 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "access": {
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
-      "$who": { ".validate": "newData.val() === true" }
-    },
     "rooms": {
       "$room": {
-        ".read": "auth != null && auth.token.email != null && root.child('access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+        ".read": "auth != null && $room.matches(/^[0-9a-f]{64}$/)",
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (auth.token.email != null && root.child('access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/)",
           ".validate": "newData.hasChild('n')",
           "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
           "b": { ".validate": "newData.isNumber() && newData.val() >= 0" },
@@ -24,6 +20,20 @@
               "$other": { ".validate": false }
             }
           },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "team": {
+      "$room": {
+        ".read": "auth != null && $room.matches(/^[0-9a-f]{64}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/)",
+          ".validate": "newData.hasChild('n')",
+          "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
+          "i": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+          "t": { ".validate": "newData.isString() && newData.val().length <= 300" },
+          "s": { ".validate": "newData.isString() && newData.val().length <= 300" },
           "$other": { ".validate": false }
         }
       }

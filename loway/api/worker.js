@@ -1,5 +1,9 @@
-// Waydocs: the AI's server side, on Cloudflare Pages (scripts/build-web.sh puts it and ai-config.js in `_worker.js`, and
-// `_routes.json` sends it only /api/*). The providers' keys live here, as the Pages project's secrets, and never
+// Waydocs: the server side, on Cloudflare Pages (scripts/build-web.sh puts it and ai-config.js in `_worker.js`, and
+// `_routes.json` sends it only /api/*). Every address wants the Firebase ID token of an active member
+// (loway/firebase/firestore.rules), as `Authorization: Bearer`.
+//   GET  /api/live the live carets' key (loway/web/loway-live.js): {key, left}, the same for everyone and good for `left` ms.
+//                  It comes from LIVE_SECRET, a secret of the Pages project (32 characters or more), and the time.
+// The AI: the providers' keys live here, as the Pages project's secrets, and never
 // reach the browser: GEMINI_API_KEY and OPENROUTER_API_KEY. One without a key is not offered.
 //   GET  /api/ai   the providers with a key and their models: {providers: [{id, name, resets, shared, person, models: [{id, name, limit, used, image}]}]}
 //                  (`person`, where a person has a share: {limit, used}, the caller's)
@@ -8,7 +12,6 @@
 //                  about the note so far, [{ask, answer, applied}])
 //                  {t: "words"}, then {done: true, cut, model} or {error}; `X-AI-Used`: the model's count, this one in it;
 //                  `X-AI-Mine`: the person's, where there is one
-// Both want the Firebase ID token of an active member (loway/firebase/firestore.rules), as `Authorization: Bearer`.
 // The requests are counted in Firestore before the provider is called: `aiUsage/<day>_<model>` for the whole team and,
 // where a person has a share, `aiUsage/<day>_<model>_<uid>` too.
 import { ANSWER_TOKENS, AUTO, HISTORY_CHARS, IMAGE_CHARS, LIMITS, PROVIDERS, UNKNOWN_LIMIT } from "./ai-config.js";
@@ -165,14 +168,23 @@ async function member(request, env) {
   const token = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/.exec(request.headers.get("Authorization") || "")?.[1];
   let email = "", uid = "";
   try { const who = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); email = who.email.toLowerCase(); uid = who.user_id ?? who.sub; } catch {}
-  if (!email || !/^[\w-]{1,128}$/.test(uid)) throw new Refusal(401, "Entre na sua conta para usar a IA.");
+  if (!email || !/^[\w-]{1,128}$/.test(uid)) throw new Refusal(401, "Entre na sua conta.");
   const r = await fetch(`https://firestore.googleapis.com/v1/${root(env)}/members/${encodeURIComponent(email)}`,
     { headers: { Authorization: `Bearer ${token}` } });
   if (r.status === 401) throw new Refusal(401, "Sua sessão expirou. Recarregue a página.");
-  if (r.status === 403 || r.status === 404) throw new Refusal(403, "Sua conta não tem acesso à IA.");
+  if (r.status === 403 || r.status === 404) throw new Refusal(403, "Sua conta não tem acesso ao Waydocs.");
   if (!r.ok) throw new Refusal(503, "Não foi possível conferir seu acesso. Tente de novo.");
-  if ((await r.json())?.fields?.active?.booleanValue !== true) throw new Refusal(403, "Sua conta não tem acesso à IA.");
+  if ((await r.json())?.fields?.active?.booleanValue !== true) throw new Refusal(403, "Sua conta não tem acesso ao Waydocs.");
   return { token, uid };
+}
+
+/// How long the live carets' key lasts: who is taken off the team follows them for at most this long.
+const TURN = 10 * 60 * 1000;
+async function live(env) {
+  const secret = env.LIVE_SECRET?.trim() ?? "", bytes = (s) => new TextEncoder().encode(s), now = Date.now(), turn = Math.floor(now / TURN);
+  if (secret.length < 32) throw new Refusal(503, "Falta configurar o LIVE_SECRET.");
+  const mac = await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", bytes(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), bytes(`live:${turn}`));
+  return { key: [...new Uint8Array(mac)].map((x) => x.toString(16).padStart(2, "0")).join(""), left: (turn + 1) * TURN - now };
 }
 
 /// The provider's server-sent events as the panel's lines. `model`: the one asked, until the provider says who answers.
@@ -265,6 +277,11 @@ export default {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
+      if (pathname === "/api/live") {
+        if (request.method !== "GET") throw new Refusal(405, "Método não aceito.");
+        await member(request, env);
+        return json(await live(env));
+      }
       if (pathname !== "/api/ai") throw new Refusal(404, "Endereço desconhecido.");
       if (request.method !== "GET" && request.method !== "POST") throw new Refusal(405, "Método não aceito.");
       const who = await member(request, env);
@@ -277,8 +294,8 @@ export default {
         models: Object.entries(modelsOf(env, p)).map(([m, model]) => ({ id: m, name: model.name, image: !!model.image, limit: teamLimit(env, p, m), used: usedOf(p, m) })) })) });
     } catch (e) {
       if (e instanceof Refusal) return json({ error: e.message }, e.status);
-      console.error("waydocs ai:", e?.name);
-      return json({ error: "A IA falhou. Tente de novo." }, 500);
+      console.error("waydocs api:", e?.name);
+      return json({ error: "O servidor falhou. Tente de novo." }, 500);
     }
   },
 };

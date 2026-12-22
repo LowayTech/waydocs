@@ -116,13 +116,14 @@ const main = panel.querySelector("main");
 // happens inside the panel and the nickname dialog stays there, so typing in them works
 for (const el of [panel]) for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) el.addEventListener(t, (e) => { if (e.type !== "keydown" || e.key !== "Escape") e.stopPropagation(); });
 
-let chat = [], comments = [], members = [], admMsg = null, admLive = "", admDraft = { name: "", email: "", role: "editor" };
+let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: "", email: "", role: "editor" };
 // No e-mail is kept in this code: who may come in, and who is an administrator, is the `members` collection
 // (documents with `active` and `role`: admin | editor | viewer); the Firestore rules read it too.
 const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
 const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "enviando…"; };
 let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
-const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 60000;
+// two heartbeats of the Firestore presence and some slack
+const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 150000;
 const here = () => window.LOWAY_NOW || {};
 // The note as the others know it: by its path. Its id is this browser's own, and another one may give the same
 // file a different id. What was saved by id before (comments, tasks) is still found by it.
@@ -232,7 +233,7 @@ function blockedDialog(email, signOutFn) {
   for (const t of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel"]) d.addEventListener(t, (e) => e.stopPropagation());
   document.body.append(d);
 }
-// Live updates (every caret move of every person is a presence write) come in bursts: draw at most once per
+// Live updates (every line a person moves to) come in bursts: draw at most once per
 // frame, never while the panel is shut (opening it draws), and keep the list where the reader had scrolled it.
 let drawing = 0;
 function render() {
@@ -276,7 +277,7 @@ function draw() {
         <button class="q-btn tool ${m.active ? "outline" : "primary"}" data-m="toggle" data-id="${esc(m.email)}">${m.active ? "Desativar" : "Ativar"}</button>
         <button class="q-btn outline tool" data-m="resend" data-id="${esc(m.email)}">Enviar e-mail de senha</button>
         <button class="q-btn destructive tool" data-m="drop" data-id="${esc(m.email)}">Remover</button></div>`}</div>`; }).join("");
-    main.innerHTML = `${e}${admMsg ? notice(esc(admMsg.text), admMsg.ok ? "success" : "destructive") : ""}${admLive ? notice(esc(admLive), "destructive") : ""}
+    main.innerHTML = `${e}${admMsg ? notice(esc(admMsg.text), admMsg.ok ? "success" : "destructive") : ""}
       <p class="q-label muted">Crie o acesso de alguém: a conta é criada e a pessoa recebe um e-mail para definir a própria senha. Ninguém, nem você, vê a senha.</p>
       <form id="lw-adm" class="adm"><input class="q-field" type="text" name="n" placeholder="Nome (apelido que aparece para o time)" maxlength="40" required value="${esc(admDraft.name)}">
         <input class="q-field" type="email" name="m" placeholder="E-mail" autocapitalize="none" spellcheck="false" required value="${esc(admDraft.email)}">
@@ -401,12 +402,6 @@ async function start() {
   const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
 
   onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
-  onSnapshot(collection(db, "presence"), (s) => {
-    // Local writes await a server timestamp on every pointer move.
-    people = s.docs.map(d => ({ ...d.data({ serverTimestamps: "estimate" }), uid: d.id }));
-    updatePresence();
-    if (tab === "people") render();
-  }, fail);
   // An abruptly closed tab stops sending heartbeats without a final snapshot.
   setInterval(updatePresence, 5000);
 
@@ -454,22 +449,7 @@ async function start() {
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
-    // the live channel's rules can't read `members`: each change goes to its own list too, one at a time and the last one last
-    let shared = "", sharing = Promise.resolve();
-    const shareAccess = () => { sharing = sharing.then(async () => {
-      if (!firebaseConfig.databaseURL) return;
-      try {
-        const { accessOf, share } = await import("./loway-live.js?v=__BUILD__"), now = JSON.stringify(accessOf(members));
-        if (now === shared) return;
-        await share({ databaseURL: firebaseConfig.databaseURL, token: () => user.getIdToken(), members });
-        shared = now; admLive = "";
-      } catch (e) { console.warn("waydocs: lista de acesso do canal ao vivo", e); shared = ""; admLive = "A lista de acesso dos cursores ao vivo não foi atualizada: quem foi removido ou desativado ainda pode vê-los. Confira as regras do Realtime Database e se a sua conta está em admins (loway/README.md)."; }
-      render();
-    }); };
-    onSnapshot(collection(db, "members"), { includeMetadataChanges: true }, (s) => {
-      members = s.docs.map((d) => ({ ...d.data(), email: d.id })); render();
-      if (!s.metadata.fromCache) shareAccess();
-    }, fail);
+    onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ ...d.data(), email: d.id })); render(); }, fail);
     const say = (ok, text) => { admMsg = { ok, text }; render(); };
     const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (loway/firebase/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
     const pass = () => { const u = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...u)); }; // never shown nor kept: the person sets their own
@@ -676,29 +656,33 @@ async function start() {
   // the caret's place (block and offset) goes too, so the others can show my name on my line
   let last = "", lastAt = 0, lastNote;
   const keyOf = (n) => `${n.id}|${n.title}|${n.block}|${n.off}|${n.snippet}`;
-  const beat = (force, pointer) => {
+  const beat = (force) => {
     const n = spot(), key = keyOf(n);
     if (!force && key === last && document.hidden) return;
     last = key; lastAt = Date.now();
-    // Caret updates and heartbeats must neither clear nor renew a moving pointer.
     const noteId = n.id || "";
     const data = { nick, noteId, noteTitle: n.title || "", block: n.block ?? null, off: n.off ?? 0, snippet: n.snippet || "", ts: serverTimestamp() };
-    if (pointer !== undefined || noteId !== lastNote) data.pointer = pointer ?? null;
+    if (noteId !== lastNote) data.pointer = null; // left by a version that sent the mouse this way
     lastNote = noteId;
     return setDoc(doc(db, "presence", me.uid), data, { merge: true }).catch(fail);
   };
-  // Carets and mouse pointers: through the live channel (loway-live.js, Realtime Database) when it
-  // answers, sent as they change (~20 a second); otherwise through the Firestore presence as before.
-  // The Firestore presence stays for the Pessoas tab and "N online" either way, written less often.
-  let liveCh = null, liveNote;
+  // Who is around, carets and mouse pointers go through the live channel (loway-live.js, Realtime Database) when it
+  // answers, sent as they change (~20 a second). Otherwise through the Firestore presence, where each write is a read of
+  // the day's 50 thousand for everyone with the app open: a new note at once, the caret every 5 s, no mouse pointers.
+  let liveCh = null, liveNote, stopPresence = null, known = [], lastHere = 0;
   const others = () => liveCh ? liveCh.peers() : people;
-  beat(true); setInterval(() => beat(false), 20000);
-  // the Firestore presence: on every caret move without the live channel; with it, a new note at once and the
-  // rest (the snippet in Pessoas) every few seconds
+  const everyone = (list) => { people = list; updatePresence(); if (tab === "people") render(); };
+  const presence = () => {
+    beat(true);
+    stopPresence ??= onSnapshot(collection(db, "presence"), (s) => everyone(s.docs.map((d) => ({ ...d.data({ serverTimestamps: "estimate" }), uid: d.id }))), fail);
+  };
+  setInterval(() => { if (stopPresence) beat(false); }, 60000);
   setInterval(() => {
-    const n = spot();
-    if (keyOf(n) === last) return;
-    if (!liveCh ? Date.now() - lastAt > 350 : (n.id || "") !== lastNote || Date.now() - lastAt > 3000) beat(true);
+    const n = spot(), moved = (n.id || "") !== lastNote;
+    if (liveCh) {
+      if (!moved && Date.now() - lastHere < 1000) return;
+      lastHere = Date.now(); lastNote = n.id || ""; liveCh.here(n.id || "", n.title || "", n.snippet || "");
+    } else if (stopPresence && keyOf(n) !== last && (moved || Date.now() - lastAt > 5000)) beat(true);
   }, 180);
   // who else is on this same note, and where (read by the editor, which answers with screen positions)
   const peers = () => {
@@ -714,27 +698,33 @@ async function start() {
     window.LOWAY_PEERS_INFO = info; window.LOWAY_PEERS = list;
   };
   setInterval(peers, 40);
-  // the live channel connects meanwhile (up to a few seconds); the mouse pointers start once it is known which way they go
+  // the live channel connects meanwhile (up to a few seconds)
   (async () => {
+    let ch = null;
     try {
       const { live } = await import("./loway-live.js?v=__BUILD__");
-      liveCh = await live({ app, cdn: CDN, uid: me.uid, nick, databaseURL: firebaseConfig.databaseURL });
-      // refused from now on: this page reads and writes the Firestore presence again, at its pace
-      if (liveCh) { liveCh.onChange(peers); liveCh.onDown(() => { liveCh = null; beat(true); peers(); }); }
+      ch = await live({ app, cdn: CDN, uid: me.uid, nick, databaseURL: firebaseConfig.databaseURL, token: () => user.getIdToken() });
     } catch (e) { console.warn("waydocs: canal ao vivo indisponível, usando o Firestore", e); }
-    // Never queue a stream of positions behind a slow Firestore write, or refresh a stale pointer on a heartbeat.
+    if (!ch) return presence();
+    liveCh = ch; lastNote = undefined;
+    ch.onChange(peers);
+    const gather = () => {
+      if (!liveCh) return;
+      const n = spot(), on = [{ uid: me.uid, nick, noteId: n.id || "", noteTitle: n.title || "", snippet: n.snippet || "", ts: { toMillis: () => Date.now() } }, ...ch.people()], here = new Set(on.map((p) => p.uid));
+      everyone([...on, ...known.filter((p) => !here.has(p.uid))]);
+    };
+    ch.onPeople(gather);
+    // refused from now on: this page reads and writes the Firestore presence again, at its pace
+    ch.onDown(() => { liveCh = null; everyone([]); presence(); peers(); });
+    // Pessoas lists who is away too: their names are read once
+    const s = await fs.getDocs(collection(db, "presence")).catch(() => null);
+    known = s?.docs.map((d) => ({ uid: d.id, nick: d.data().nick || "" })) ?? [];
+    if (!known.some((p) => p.uid === me.uid && p.nick === nick)) beat(true);
+    gather();
     const { pointers } = await import("./loway-pointers.js?v=__BUILD__");
-    let writing = false;
-    pointers(caretLayer, me.uid, spot, others, points => {
-      if (liveCh) return liveCh.pointer(points);
-      if (writing && points) return false;
-      if (!points) { beat(true, null); return true; }
-      writing = true;
-      beat(true, { points, at: serverTimestamp() }).finally(() => { writing = false; });
-      return true;
-    }, tint, { get every() { return liveCh ? 50 : 400; }, frame: liveCh ? 33 : 80 });
-  })().catch(e => console.warn("Waydocs pointers unavailable", e));
-  document.addEventListener("visibilitychange", () => !document.hidden && beat(true));
+    pointers(caretLayer, me.uid, spot, () => liveCh ? others() : [], (points) => !liveCh || liveCh.pointer(points), tint, { every: 50, frame: 33 });
+  })().catch((e) => console.warn("Waydocs live presence", e));
+  document.addEventListener("visibilitychange", () => !document.hidden && stopPresence && beat(true));
   render();
 }
 start().catch((e) => { window.waydocsFailure("Não foi possível conectar ao Waydocs. Confira a conexão.", e); status = "fail"; err = e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); });
