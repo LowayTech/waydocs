@@ -20,7 +20,7 @@ pub(crate) enum ImportPick { Kind(ImportKind), Apps }
 /// The 导入 rows, in order: id, glyph, label, a second line, what it does.
 pub(crate) fn import_list() -> Vec<(&'static str, &'static str, &'static str, Option<&'static str>, ImportPick)> {
     use crate::l10n::tr;
-    vec![
+    let mut list = vec![
         // Everything here copies in; only the header's 添加文件夹 uses a folder where it is.
         ("import-md", "doc-md", tr("导入 Markdown 文件…", "Import Markdown Files…"), None, ImportPick::Kind(ImportKind::Markdown)),
         // 导入 and 添加文件夹 are easily taken for each other: this one says it copies
@@ -28,7 +28,10 @@ pub(crate) fn import_list() -> Vec<(&'static str, &'static str, &'static str, Op
         ("import-apps", "import", tr("从其他应用导入…", "Import from Another App…"), None, ImportPick::Apps),
         ("import-xml", "doc", tr("导入 DocxXML…", "Import DocxXML…"), None, ImportPick::Kind(ImportKind::DocxXml)),
         ("import-csv", "table-import", tr("从 CSV 新建数据库…", "New Database from CSV…"), None, ImportPick::Kind(ImportKind::Csv)),
-    ]
+    ];
+    // a database needs SQLite, which Waydocs doesn't have
+    if crate::platform::waydocs() { list.retain(|i| i.0 != "import-csv") }
+    list
 }
 
 /// 导入文件夹 refuses folders with more documents than this.

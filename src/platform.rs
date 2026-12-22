@@ -132,6 +132,10 @@ pub fn web_client() -> bool {
     false
 }
 
+/// The page is Waydocs (loway/web): the team's files come through Firestore, with neither Quiet's
+/// cloud nor SQLite behind them; always false off the web.
+pub fn waydocs() -> bool { cfg!(target_family = "wasm") && !web_client() }
+
 /// The page embeds the app without a window frame (an agent's side panel sets `window.QUIET_MD_EMBED`):
 /// no traffic lights to leave room for. Always false off the web.
 pub fn embedded() -> bool {

@@ -198,6 +198,9 @@ pub fn markdown_ok(kind: SlashKind) -> bool {
     !matches!(kind, SlashKind::Html | SlashKind::File | SlashKind::Grid | SlashKind::Callout | SlashKind::Button | SlashKind::Reminder | SlashKind::Countdown | SlashKind::Board | SlashKind::DataTable | SlashKind::Embed)
 }
 
+/// What this build can make: a 数据库 needs SQLite, which Waydocs doesn't have.
+pub fn available(kind: SlashKind) -> bool { kind != SlashKind::DataTable || !crate::platform::waydocs() }
+
 /// Whether a basic-group item shows in the icon grid. 文本 shows only where
 /// the new block isn't already a text line (在下方添加, "/" after text), and
 /// 任务 takes its place on an empty line; 任务 and 高亮块 also sit in 常用, so
