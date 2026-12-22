@@ -88,6 +88,8 @@ pub fn adapt(c: Hsla) -> Hsla {
 /// colours (chroma ≥ 0.14) keep their own lightness within 0.62–0.86, pale
 /// ones follow the mirror, with a smooth blend between.
 fn to_dark(c: Hsla) -> Hsla {
+    // Waydocs na web: a página branca vira preto puro, como a landing e o login (loway/web/quiet-ui.css)
+    if cfg!(target_family = "wasm") && c.l >= 0.999 && c.a >= 0.999 { return Hsla { l: 0., ..c } }
     let Rgba { r, g, b, a } = Rgba::from(c);
     let [ll, oa, ob] = oklab(r, g, b);
     let chroma = (oa * oa + ob * ob).sqrt();
@@ -500,6 +502,8 @@ impl Theme {
     /// A light gray tint separates the sidebar from the white page while keeping wallpaper colors quiet.
     /// The document pane paints its own opaque white surface.
     pub fn window() -> Hsla {
+        // Waydocs na web: a barra lateral tem a cor pura da página, preto no escuro e branco no claro
+        if cfg!(target_family = "wasm") { return if dark() { gpui::black() } else { gpui::white() } }
         // 外观 › 窗口背景: an opaque window keeps a moving desktop from showing
         // through the sidebar (which some people find distracting).
         if OPAQUE.load(Ordering::Relaxed) || fullscreen() { return ca(craft::WINDOW, 1.) }

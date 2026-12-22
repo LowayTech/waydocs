@@ -4,98 +4,114 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waydocs</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#eff0f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#262727" media="(prefers-color-scheme: dark)">
+<script>
+  // O editor morava aqui na raiz: links com parâmetros (?lib=…) e o app instalado seguem para /app.
+  if (location.search || location.hash || matchMedia("(display-mode: standalone)").matches)
+    location.replace("./app" + location.search + location.hash);
+</script>
+<meta name="claude:search" content="Página inicial minimalista do Waydocs, o editor de documentos da equipe Loway. Um título, uma frase, o botão Entrar e uma pilha de documentos feita de pontos de luz girando sobre fundo claro ou escuro (o visitante escolhe), seguidos de três recursos curtos. Também chamada de landing page ou site do Waydocs.">
+<meta name="description" content="Documentos, planilhas e tarefas da equipe Loway, em tempo real.">
+<meta name="theme-color" content="#000000">
+<script src="./loway-theme.js"></script>
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./quiet-ui.css?v=__BUILD__">
-<script>
-  // Quiet's look (quiet-ui.css) follows the system until the editor says which one it draws (window.LOWAY_DARK, loway.js).
-  { const m = matchMedia("(prefers-color-scheme: dark)"), set = () => { if (window.LOWAY_DARK === undefined) document.documentElement.dataset.quiet = m.matches ? "dark" : "light"; };
-    set(); m.addEventListener?.("change", set); }
-</script>
-<link rel="modulepreload" href="./quiet_md.js?v=__BUILD__">
-<link rel="preload" as="fetch" crossorigin href="./quiet_md_bg.wasm?v=__BUILD__" type="application/wasm">
-<script>
-  // What src/web.rs fetches before the first frame, started now, alongside the wasm.
-  for (const f of ["Inter-Regular", "Inter-Medium", "Inter-SemiBold", "Inter-Bold", "JetBrainsMono-Regular"]) preload(`fonts/${f}.ttf`);
-  { const lib = new URLSearchParams(location.search).get("lib"); preload(`libraries/${/^[\w-]+$/.test(lib || "") ? lib : "loway"}.qmdb`); }
-  function preload(href) { const l = document.createElement("link"); l.rel = "preload"; l.as = "fetch"; l.crossOrigin = "anonymous"; l.href = href; document.head.append(l); }
-</script>
+<link rel="stylesheet" href="./quiet-ui.css">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--q-window); }
-  canvas { display: block; width: 100%; height: 100%; outline: none; }
-  #status { position: fixed; inset: 0; display: grid; place-items: center; color: var(--q-muted-fg); pointer-events: none; }
-  #status:empty { display: none; }
-  #startup-error { position: fixed; inset: 0; z-index: 29; background: var(--q-bg); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding: 30vh 24px 0; }
-  #startup-error p { margin: 0; }
+  /* as cores são as do editor (quiet-ui.css), para nada mudar de tom ao entrar */
+  :root { color-scheme: light dark; --night: light-dark(var(--q-window), var(--q-bg)); --glow: light-dark(var(--q-bg), var(--q-window)); --star: var(--q-fg); --dim: var(--q-muted-fg); --faint: var(--q-muted-fg);
+    --bg: var(--q-bg); --ink: var(--q-fg); --muted: var(--q-muted-fg); --line: var(--q-border) }
+  :root[data-quiet=light] { color-scheme: light } :root[data-quiet=dark] { color-scheme: dark }
+  * { box-sizing: border-box; min-width: 0 }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--q-font); overflow-x: clip; -webkit-font-smoothing: antialiased }
+  a { color: inherit } h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.02em }
+  .inner { max-width: 1160px; margin: 0 auto }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 12px; font: 500 15px/1 var(--q-font); text-decoration: none; background: var(--q-primary); color: var(--q-primary-fg); transition: background .15s }
+  .btn:hover { background: var(--q-primary-hover) } .btn:focus-visible { outline: 3px solid #2e78ff; outline-offset: 2px }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 </style>
 </head>
 <body>
-<div id="status" class="q-ui">Carregando Waydocs…</div>
-<script>
-  window.waydocsFailure = (message, error) => {
-    console.error(message, error);
-    if (document.getElementById("startup-error")) return;
-    const box = document.createElement("div");
-    box.id = "startup-error";
-    box.className = "q-ui";
-    box.setAttribute("role", "alert");
-    const text = document.createElement("p");
-    text.textContent = message;
-    const retry = document.createElement("button");
-    retry.className = "q-btn primary";
-    retry.textContent = "Tentar novamente";
-    retry.onclick = () => location.reload();
-    box.append(text, retry);
-    if (location.hostname === "docs.loway.dev") {
-      const alternate = document.createElement("a");
-      alternate.href = "https://waydocs-41m.pages.dev/";
-      alternate.rel = "noreferrer";
-      alternate.textContent = "Abrir pelo Cloudflare Pages";
-      box.append(alternate);
-    }
-    document.body.append(box);
-  };
-  // The first panic of this page load (later ones are its fallout), for debugging.
-  window.quietErrors = [];
-  const err = console.error.bind(console);
-  console.error = (...a) => { window.quietErrors.push(a.map(String).join(" ").slice(0, 600)); err(...a); };
-</script>
+
+<style>
+  .hero { background: radial-gradient(ellipse 60% 80% at 70% 50%, var(--glow), var(--night) 70%); color: var(--star); min-height: min(100svh, 860px); overflow-x: clip; display: flex; flex-direction: column; padding-inline: max(5vw, 16px) }
+  nav { display: flex; align-items: center; height: 72px }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; text-decoration: none; margin-right: auto }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 0 .5px light-dark(rgb(0 0 0 / .14), rgb(255 255 255 / .25)) }
+  nav .btn { height: 38px; padding: 0 16px }
+  nav .wd-theme { margin-right: 8px }
+  .hero .inner { flex: 1; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 32px; align-items: center; padding-block: 24px 56px }
+  .hero h1 { font-size: clamp(40px, 5.4vw, 64px); line-height: 1.04; max-width: 12ch }
+  .hero p { color: var(--dim); font-size: clamp(17px, 1.5vw, 19px); max-width: 36ch; margin: 20px 0 32px }
+  .hero small { display: block; margin-top: 16px; color: var(--faint); font-size: 14px }
+  #stack { width: 112%; margin: -6% -6% -6% 0; aspect-ratio: 1; cursor: grab; touch-action: none } #stack:active { cursor: grabbing }
+  @media (pointer: coarse) { #stack { touch-action: pan-y } }
+  @media (max-width: 820px) { .hero { min-height: 0 } .hero .inner { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 32px 40px } #stack { width: 100%; max-width: 420px; justify-self: center; margin: 8px 0 0 } }
+</style>
+<header class="hero">
+  <nav aria-label="Principal">
+    <a class="brand" href="#"><img src="./favicon.svg" alt="">Waydocs</a>
+    <a class="btn" href="./app">Entrar</a>
+  </nav>
+  <div class="inner">
+    <div>
+      <h1>O time inteiro escrevendo na mesma página.</h1>
+      <p>Documentos, planilhas e tarefas da equipe, em tempo real.</p>
+      <a class="btn" href="./app">Entrar no Waydocs</a>
+      <small>Acesso só por convite da equipe.</small>
+    </div>
+    <canvas id="stack" role="img" aria-label="Pilha de documentos desenhada em pontos de luz, girando devagar"></canvas>
+  </div>
+</header>
+
+<style>
+  .feats { padding: clamp(56px, 8vw, 104px) max(5vw, 16px) }
+  .feats .inner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px) }
+  .feat svg { color: var(--ink); margin-bottom: 16px }
+  .feat h3 { font-size: 19px; line-height: 1.25 } .feat p { margin: 8px 0 0; color: var(--muted); max-width: 32ch }
+  @media (max-width: 760px) { .feats .inner { grid-template-columns: minmax(0, 1fr) } }
+</style>
+<section class="feats" aria-label="Recursos">
+  <div class="inner">
+    <div class="feat">
+      <svg width="24" height="24" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5v11.2l3-2.9 1.9 4.5 1.9-.8-1.9-4.4h4.1z"/></svg>
+      <h3>Escreva junto, ao vivo</h3>
+      <p>Cada pessoa aparece com o próprio cursor na nota, no momento em que escreve.</p>
+    </div>
+    <div class="feat">
+      <svg width="24" height="24" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="2.5"/><path d="M2.5 7h13M7 7v8.5"/></svg>
+      <h3>Tudo da equipe num lugar</h3>
+      <p>Notas, planilhas, tarefas e conversa, sem pular de um app para outro.</p>
+    </div>
+    <div class="feat">
+      <svg width="24" height="24" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="1.5" width="8" height="15" rx="2"/><path d="M8 13.5h2"/></svg>
+      <h3>Em qualquer tela</h3>
+      <p>No navegador do computador ou no celular, como um app.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  footer { border-top: 1px solid var(--line); padding: 24px max(5vw, 16px); color: var(--muted); font-size: 14px }
+  footer .inner { display: flex; flex-wrap: wrap; gap: 8px 24px } footer span:first-child { margin-right: auto }
+</style>
+<footer>
+  <div class="inner">
+    <span>© 2026 <a href="https://loway.dev">Loway</a></span>
+    <span>Feito sobre o <a href="https://github.com/s1dashu/quiet-md">Quiet</a>, open source (MIT)</span>
+  </div>
+</footer>
+
 <script type="module">
-  // The parts fetched when first needed (src/web_parts.rs): KaTeX, Mermaid.
-  const version = "?v=__BUILD__";
-  window.quietPart = (name) => import(`./quiet_${name}.js${version}`).then(async (m) => {
-    await m.default({ module_or_path: `./quiet_${name}_bg.wasm${version}` });
-    return m;
-  });
-  // Keep the login independent of the editor module and GPU initialization.
-  // A failed module URL can stay rejected for this page. Retry the download
-  // once under a fresh URL, before initializing the editor or user session.
-  async function download(path, load) {
-    try {
-      return await load(path + version);
-    } catch (error) {
-      if (!(error instanceof TypeError) || !navigator.onLine) throw error;
-      console.warn("Waydocs retrying", path);
-      await new Promise(resolve => setTimeout(resolve, 800));
-      return load(path + version + "&retry=1");
-    }
+{
+  if (window.wdTheme) {
+    document.querySelector("nav .btn").before(window.wdTheme.toggle());
+    window.wdTheme.mark();
   }
-  const loadModule = url => import(url);
-  async function loadWasm(url) {
-    const response = await fetch(url);
-    if (response.status === 421) throw new TypeError("HTTP 421");
-    if (!response.ok) throw new Error("Editor HTTP " + response.status);
-    return response;
-  }
-  download("./loway.js", loadModule).catch(e => window.waydocsFailure("Não foi possível carregar o login.", e));
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./loway-sw.js", { updateViaCache: "none" }).catch(console.warn);
-  download("./quiet_md.js", loadModule)
-    .then(async m => m.default({ module_or_path: await download("./quiet_md_bg.wasm", loadWasm) }))
-    .catch(e => window.waydocsFailure("Não foi possível iniciar o editor.", e));
+  // A pilha de documentos (doc-stack.js), a mesma da tela de login.
+  const stack = new AbortController();
+  import("./doc-stack.js").then(({ mount }) => mount(document.getElementById("stack"), stack.signal)).catch((e) => console.warn("pilha", e));
+}
 </script>
 </body>
 </html>
