@@ -76,7 +76,6 @@ pub(super) const STRINGS: &[(&str, &str)] = &[
     ("+{} 行", "{|one:+# linha|other:+# linhas}"),
     ("+{} 行 −{} 行", "+{0} −{1|one:# linha|other:# linhas}"),
     ("正在查看 {} 的版本", "Visualizando a versão de {}"),
-    ("一次最多选择 {} 项", "Você pode selecionar até {} itens por vez"),
     ("已选 {n} 项", "{n|one:# selecionado|other:# selecionados}"),
     ("{} 项", "{|one:# item|other:# itens}"),
     ("{} 个文件夹", "{|one:# pasta|other:# pastas}"),

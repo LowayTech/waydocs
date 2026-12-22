@@ -645,7 +645,7 @@ fn a_newer_release_is_mentioned_on_stderr_once_a_day() {
     std::fs::create_dir_all(&staged).unwrap();
     std::fs::write(staged.join("manifest.json"), "{}").unwrap();
     let e = err(&counted(&lib, &usage, &["ls"], None));
-    assert!(e.contains("Quiet 99.1.0 is downloaded: restart Quiet"), "{e}");
+    assert!(e.contains("Waydocs 99.1.0 is downloaded: restart Waydocs"), "{e}");
     // Off by the environment; an older or equal release says nothing.
     std::fs::write(&usage, r#"{"noticed":true}"#).unwrap();
     let mut c = Command::new(env!("CARGO_BIN_EXE_quiet"));
@@ -1000,19 +1000,19 @@ fn guide_import_makes_a_folder_of_its_own() {
     let lib = library(&[("Plan", PLAN)]);
     let dry = json(&lib, &["guide", "import", "--lang", "en", "--dry-run"]);
     assert_eq!(dry["committed"], false);
-    assert!(!lib.join("Quiet Guide").exists());
-    for (lang, name) in [("en", "Quiet Guide"), ("zh", "Quiet 指南"), ("en", "Quiet Guide (2)")] {
+    assert!(!lib.join("Waydocs Guide").exists());
+    for (lang, name) in [("en", "Waydocs Guide"), ("zh", "Waydocs 指南"), ("en", "Waydocs Guide (2)")] {
         let v = json(&lib, &["guide", "import", "--lang", lang]);
         assert_eq!(v["changes"][0]["path"], name, "{v}");
         assert!(lib.join(name).is_dir());
     }
     let ls = ok(&lib, &["ls"]);
-    assert!(ls.contains("Plan") && ls.contains("Quiet 指南/"), "{ls}");
-    assert!(ok(&lib, &["ls", "Quiet Guide (2)"]).contains("Welcome to Quiet"));
+    assert!(ls.contains("Plan") && ls.contains("Waydocs 指南/"), "{ls}");
+    assert!(ok(&lib, &["ls", "Waydocs Guide (2)"]).contains("Welcome to Quiet"));
     let check = json(&lib, &["check"]);
     assert_eq!(check["issues"].as_array().map_or(0, Vec::len), 0, "{check}");
     assert!(!quiet(&lib, &["guide", "import", "--lang", "fr"]).status.success());
-    assert!(!quiet(&lib, &["guide", "import", "--in", "Quiet Guide"]).status.success());
+    assert!(!quiet(&lib, &["guide", "import", "--in", "Waydocs Guide"]).status.success());
     assert!(ok(&lib, &["guide"]).contains("# quiet"));
     let _ = std::fs::remove_dir_all(&lib);
 }
