@@ -121,6 +121,8 @@ export function mount(canvas, signal) {
   }
 
   function loop(now) {
+    // confere aqui também: o Chromium pode não disparar o 'change' com a página aberta. Para num quadro completo.
+    if (reduced.matches) { typed = 1; draw(); return }
     if (last && pointer === null) yaw += (Math.min(now - last, 80) * Math.PI) / 75000
     if (last) {
       progress += Math.min(now - last, 80) / 45
