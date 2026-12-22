@@ -32,11 +32,11 @@ The checks come in three tiers (`scripts/check.py` picks what to run from the fi
 
 ```sh
 scripts/check.sh --dev [FILTER]   # while working: clippy, plus the tests whose names contain FILTER; seconds to a minute once warm
-scripts/check.sh                  # before pushing to main (the maintainer's pre-push hook runs it): clippy with zero warnings, tests and guide checks for what changed; one to two minutes
-scripts/check.sh --full           # before a release (CI runs it too): every test and both clippy passes in release, the web build, FDL_FUZZ_SEEDS=2000 random_edits
+scripts/check.sh                  # before pushing your branch (the maintainer's pre-push hook runs it): clippy with zero warnings, tests and guide checks for what changed; one to two minutes
+scripts/check.sh --full           # before a release: every test and both clippy passes in release, the web build, FDL_FUZZ_SEEDS=2000 random_edits
 ```
 
-The first two build in the `quick` profile (Cargo.toml: the workspace at opt-level 1 and incremental, dependencies optimised) into `target/quick`. Only Markdown, `docs/` or `site/` changed: no Rust is built; only `cloud/`: its `npm test`. What the push tier leaves out (the release profile, clippy without `devtools`, Rust when no Rust changed) the nightly full CI covers; a red nightly is fixed first. After changes to the editing engine, run more random seeds with `FDL_FUZZ_SEEDS=2000 cargo test --profile quick -p fdl_core random_edits`.
+The first two build in the `quick` profile (Cargo.toml: the workspace at opt-level 1 and incremental, dependencies optimised) into `target/quick`. Only Markdown, `docs/` or `site/` changed: no Rust is built; only `cloud/`: its `npm test`. What the push tier leaves out (the release profile, clippy without `devtools`, Rust when no Rust changed) can be checked locally with --full. After changes to the editing engine, run more random seeds with `FDL_FUZZ_SEEDS=2000 cargo test --profile quick -p fdl_core random_edits`.
 
 For refactors that only move code, compare before-and-after screenshots with `tools/harness/compare.py`. They must match pixel for pixel. See tools/harness/README.md. Once such a commit is on main, add it to `.git-blame-ignore-revs` so `git blame` skips it (run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once per clone).
 
@@ -44,12 +44,10 @@ To check every commit automatically, run `git config core.hooksPath scripts/hook
 
 Create commits only when the user explicitly requests one.
 
-## CI
+## CI do Waydocs
 
-- A push to main runs only the quick job: clippy for Linux, for the Windows cfg and for the website's wasm32 build (`clippy.toml` denies std calls that panic in a browser there). It takes a few minutes and builds no packages.
-- The full jobs (macOS tests, packages and self-test; Windows installer; Linux build and checks) run every night at 07:00 UTC, skipped when main has not moved. Pull requests still run them in full.
-- Before a release, or whenever you need it, run the full jobs by hand: `gh workflow run ci.yml --ref main` (workflow_dispatch).
-- An agent loop on the maintainer's side follows up the nightly result and prepares fixes on `fix/nightly-<date>` branches.
+O produto publicado é web. Valide o editor no navegador com dados sintéticos, inclusive abertura, edição, salvamento e recarga. Para UI, anexe evidências nos temas claro e escuro. Não acesse documentos reais.
+Confira o grafo com `python3 tools/dsm/dsm.py --check`, o Clippy wasm32 de quiet_md e quiet_web_sync e o build com `bash scripts/build-web.sh dist-web`. Consulte .github/workflows/ci.yml para os pré-requisitos. O merge em main pode publicar em produção. As instruções de release desktop abaixo se aplicam apenas a pedidos específicos de desktop.
 
 ## Releasing
 
@@ -79,3 +77,28 @@ See tools/harness/README.md for the full rules.
 - `grep` resolves to ugrep.
 - On macOS, use `sed -i ''` for in-place editing.
 - The `timeout` command is unavailable.
+
+## Fluxo da LowayTech
+
+- Consulte a issue e o [Kanban](https://github.com/orgs/LowayTech/projects/2). Adicione a tarefa a Backlog, atribua um responsável e registre critérios de aceite. Use Epics para agrupar sub-issues. Nunca implemente diretamente em um epic.
+- Crie uma branch a partir de main seguindo as convenções abaixo. Preserve alterações locais e só publique mudanças autorizadas.
+- Abra o PR para main com `Closes #123` no corpo. Mova a tarefa para In progress (PRs). Registre testes, riscos e como reverter. Só mova para Done após o merge e valide o aceite de todas as subtarefas antes de encerrar o epic.
+- Solicite revisão aos dois devs que não são o autor entre @viniciusnevescosta, @yLeonw e @theaghatangelo. Exija duas aprovações humanas distintas no último commit, CI verde e conversas resolvidas. Em dupla, use pair-programming e mantenha a exigência dos dois revisores.
+- IA pode sugerir mudanças e apontar regressões com arquivo, linha, impacto e reprodução. Nunca aprove em nome de alguém, dispense revisão, ignore checks ou faça push direto em main. Pare antes do merge sem autorização explícita. Informe falhas e testes pendentes.
+
+## Convenções obrigatórias da LowayTech
+
+- **Conventional Commits** — escreva em inglês no formato `type(scope): description`. Use verbo no imperativo, sem ponto final. Exemplo: `fix(editor): prevent duplicate submissions`. Para quebra de compatibilidade, use `!` antes dos dois-pontos e explique em `BREAKING CHANGE:` no rodapé.
+- **Conventional Branches** — use `type/numero-descricao-curta` com número real da issue, letras minúsculas sem acentos e palavras separadas por hífen. Exemplo: `fix/123-prevent-duplicate-submissions`. Não crie branches para epics.
+- **Conventional Issues** — ao abrir uma issue, use `type(scope): resumo` em português. Exemplo: `fix(editor): impedir envios duplicados`. Inclua contexto, critérios de aceite verificáveis e passos de validação. Em bugs, inclua reprodução, esperado e observado. Para agrupamentos, use `epic(editor): ...` com a label epic e vincule subtarefas.
+- O escopo é opcional. Tipos de commit e issue: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` ou `revert`. Para branches, use os mesmos tipos ou `feature`, `bugfix`, `hotfix` e `release`. Use o padrão de commits também no título do PR e no squash.
+
+## Conventional Reviews
+
+Todo comentário de revisão, humano ou de IA, segue Conventional Comments. Use `label (decorator): resumo` em português, com uma observação por comentário. O marcador entre parênteses é opcional. No corpo, indique evidência, impacto e uma forma de validar a correção. Comente na linha afetada sempre que possível.
+
+- Use `issue` para defeito, `suggestion` para melhoria, `question` para dúvida, `nitpick` para detalhe, `praise` para acerto, `thought` para ideia, `chore` para manutenção e `note` para contexto.
+- Marque impedimentos com `(blocking)` e use Request changes na revisão humana. Identifique sugestões opcionais com `(non-blocking)`. Use `(if-minor)` quando só valer a pena se for simples. Um comentário não conta como aprovação. IA não registra voto humano.
+- `issue (blocking): o editor perde alterações ao recarregar a página` — reproduza com um documento de teste, indique o resultado e peça um teste de persistência.
+- `suggestion (non-blocking): extraia a validação repetida para uma função`
+- `question: qual teste cobre uma segunda tentativa após falha de rede?`

@@ -1,0 +1,25 @@
+name: Tarefa
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  issues: read
+jobs:
+  task:
+    name: Validar tarefa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const pr = context.payload.pull_request
+            const match = /^(?:feat|feature|fix|bugfix|hotfix|release|docs|style|refactor|perf|test|build|ci|chore|revert)\/(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*$/.exec(pr.head.ref)
+            const initial = pr.number === 7 && pr.head.ref === '6-fluxo-de-revisao'
+            if (!match && !initial) return core.setFailed('Use fix/123-descricao na branch da tarefa.')
+            const number = Number(match ? match[1] : pr.head.ref.split('-')[0])
+            const {data: issue} = await github.rest.issues.get({...context.repo, issue_number: number})
+            if (issue.pull_request || issue.state !== 'open' || issue.labels.some(l => l.name.toLowerCase() === 'epic'))
+              return core.setFailed('Escolha uma tarefa aberta que não seja epic ou PR.')
+            const links = [...(pr.body || '').matchAll(/^(?:closes|fixes|resolves)\s+#(\d+)\b/gim)]
+            if (!links.some(m => Number(m[1]) === number))
+              core.setFailed('Inclua uma linha Closes #' + number + ' na descrição.')
