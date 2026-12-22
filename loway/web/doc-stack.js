@@ -1,7 +1,6 @@
-// A pilha de documentos da página inicial (landing.html): o mesmo desenho do globo da tela de login
-// (login-globe.js) — folhas escuras feitas de pontos claros, rotas de luz em arco e pontos que brilham —
-// mas com cinco folhas empilhadas no lugar da Terra. Gira sozinha; arrastar gira e inclina.
-// Mesma interface do globo: mount(canvas, signal).
+// A pilha de documentos da tela de login (loway.js) e da página inicial: folhas escuras feitas de pontos
+// claros, rotas de luz em arco e pontos que brilham. Gira sozinha; arrastar gira e inclina.
+// Uso: mount(canvas, signal).
 export function mount(canvas, signal) {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas 2D indisponível')
@@ -39,7 +38,7 @@ export function mount(canvas, signal) {
   const top = sheets[N - 1]
 
   // As "cidades": pontos no texto da folha de cima, onde cada pessoa está escrevendo; as rotas ligam
-  // umas às outras num arco acima do papel (como as rotas do globo acima da superfície).
+  // umas às outras num arco acima do papel (como rotas num mapa).
   const spots = [[-0.3, -0.55], [0.32, -0.38], [-0.12, -0.05], [0.3, 0.18], [-0.34, 0.42], [0.15, 0.62]]
     .map(([x, z]) => top.put(x, z))
   const routes = [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 5], [2, 3]]
@@ -70,7 +69,7 @@ export function mount(canvas, signal) {
     ctx.rotate(-0.12)
     const dot = Math.max(1, size * 0.0018)
 
-    // de baixo para cima: cada folha cobre a de baixo, como o lado escuro do globo
+    // de baixo para cima: cada folha cobre a de baixo, escondendo o que fica por trás
     for (const sheet of sheets) {
       const q = sheet.corners.map(proj)
       ctx.beginPath()

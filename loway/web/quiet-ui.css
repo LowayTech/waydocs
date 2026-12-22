@@ -39,7 +39,7 @@
   /* design::G */
   --q-r: 12px; --q-text: 14px; --q-text-xs: 12px; --q-h: 36px; --q-h-sm: 32px;
 }
-:root[data-quiet="dark"] {
+:root[data-quiet="dark"], .q-dark {
   color-scheme: dark;
   --q-fg: #fafafa; --q-bg: #1c1c1c; --q-window: #262727; --q-popover: #262626; --q-card: #262626;
   --q-primary: #e5e5e5; --q-primary-fg: #171717; --q-primary-hover: rgb(229 229 229 / .8);

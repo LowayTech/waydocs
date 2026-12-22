@@ -101,7 +101,7 @@
 
 <script type="module">
 {
-  // A pilha de documentos (doc-stack.js), no mesmo desenho do globo da tela de login.
+  // A pilha de documentos (doc-stack.js), a mesma da tela de login.
   const stack = new AbortController();
   import("./doc-stack.js").then(({ mount }) => mount(document.getElementById("stack"), stack.signal)).catch((e) => console.warn("pilha", e));
 }

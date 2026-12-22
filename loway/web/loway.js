@@ -53,14 +53,21 @@ const css = `
 .lwc.flip b{top:auto;bottom:-18px;border-radius:0 4px 4px 4px}
 #lw-nick{position:fixed;inset:0 0 var(--lw-kb,0px);z-index:30;overflow:auto;background:var(--q-bg)}
 #lw-nick .wrap{min-height:100%;display:grid;place-items:center;padding:32px 22px}
-#lw-nick .wrap.login{grid-template-columns:1fr 1fr;padding:0}
+#lw-nick .wrap.login{grid-template-columns:minmax(0,640px) minmax(0,440px);justify-content:center;padding:0}
+/* a entrada é uma cena só, escura em qualquer tema: a pilha e o formulário no mesmo fundo */
+#lw-nick.q-dark{background:radial-gradient(ellipse 70% 90% at 35% 50%,#181818,#070707 70%)}
+/* no campo em uso, um feixe de luz branca corre pela borda */
+@property --lw-turn{syntax:"<angle>";inherits:false;initial-value:0deg}
+#lw-nick.q-dark .q-field:focus{border-color:transparent;background:linear-gradient(#111,#111) padding-box,conic-gradient(from var(--lw-turn),rgb(255 255 255 / .18) 60%,rgb(255 255 255 / .7) 80%,#fff 85%,rgb(255 255 255 / .18)) border-box;box-shadow:0 0 16px rgb(255 255 255 / .16);animation:lw-run 2s linear infinite}
+@keyframes lw-run{to{--lw-turn:360deg}}
+@media(prefers-reduced-motion:reduce){#lw-nick .q-field:focus{animation:none!important}}
 #lw-nick .login .box{width:min(calc(100% - 44px),332px);margin:24px 0}
 #lw-nick .wrap:not(.login) .sky{display:none}
-#lw-nick .sky{align-self:stretch;width:100%;display:grid;place-items:center;background:radial-gradient(ellipse,#191919,#070707 70%);overflow:hidden}
+#lw-nick .sky{width:100%;display:grid;place-items:center;overflow:hidden}
 #lw-nick canvas{width:min(100%,95vh,920px);aspect-ratio:1;height:auto;cursor:grab;touch-action:none}
 #lw-nick canvas:active{cursor:grabbing}
 @media(max-width:760px){
-  #lw-nick .wrap.login{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  #lw-nick .wrap.login{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;padding:16px 0}
   #lw-nick canvas{width:min(58vw,30vh);min-width:140px}
   #lw-nick .login .box{margin:28px 0}
 }
@@ -167,7 +174,7 @@ const authError = (e) => {
 };
 function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
-    const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
+    const d = $(`<div id="lw-nick" class="q-ui q-dark"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
       <div class="box">
       <form class="lg"><h2>Entrar no Waydocs</h2>
         <div><label class="q-label" for="lw-e">E-mail</label><input class="q-field" id="lw-e" type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
@@ -179,14 +186,14 @@ function loginDialog({ signIn, reset }) {
         <div class="err q-field-error" role="alert" hidden></div><div class="ok" role="status" hidden></div><button class="btn q-btn primary block">Enviar link</button>
         <a href="#" class="alt q-btn link">Voltar para o login</a></form>
       </div></div></div>`);
-    const globe = new AbortController();
+    const stack = new AbortController();
     const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
     const eye = d.querySelector(".eye"); eye.onclick = () => { const i = lg.querySelector("input[type=password],input[name=p]"); const show = i.type === "password"; i.type = show ? "text" : "password"; eye.textContent = show ? "Ocultar" : "Mostrar"; };
     const show = (el, msg) => { el.hidden = !msg; el.textContent = msg || ""; };
     lg.onsubmit = async (ev) => {
       ev.preventDefault(); const [em, pw] = lg.querySelectorAll("input"), b = lg.querySelector(".btn"), er = lg.querySelector(".err");
       b.disabled = true; b.textContent = "Entrando…"; show(er, "");
-      try { const user = await signIn(em.value.trim(), pw.value); globe.abort(); d.remove(); res(user); }
+      try { const user = await signIn(em.value.trim(), pw.value); stack.abort(); d.remove(); res(user); }
       catch (e) { show(er, authError(e)); b.disabled = false; b.textContent = "Entrar"; pw.value = ""; pw.focus(); }
     };
     rs.onsubmit = async (ev) => {
@@ -204,9 +211,9 @@ function loginDialog({ signIn, reset }) {
     d.querySelectorAll(".alt").forEach((a, k) => a.onclick = (ev) => { ev.preventDefault(); swap(k === 0); });
     for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) d.addEventListener(t, (e) => e.stopPropagation());
     document.body.append(d);
-    import("./login-globe.js?v=__BUILD__")
-      .then(({mount}) => mount(d.querySelector("canvas"), globe.signal))
-      .catch(() => { if (!globe.signal.aborted) d.querySelector(".wrap").classList.remove("login"); });
+    import("./doc-stack.js?v=__BUILD__")
+      .then(({mount}) => mount(d.querySelector("canvas"), stack.signal))
+      .catch(() => { if (!stack.signal.aborted) d.querySelector(".wrap").classList.remove("login"); });
     setTimeout(() => lg.querySelector("input").focus(), 50);
   });
 }
