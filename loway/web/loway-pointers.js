@@ -29,10 +29,11 @@ function marker(layer) {
   return el;
 }
 
-// `opts.every`: the least time between two packets sent (Firestore: 400 ms; the live channel, loway-live.js: 50 ms);
+// `opts.every`: the least time between two packets sent (Firestore: 400 ms; the live channel, loway-live.js: 50 ms),
+// read at each one, as the live channel can close;
 // `opts.frame`: how often the others are redrawn. The glide between two packets lasts as long as they were apart.
 export function pointers(layer, uid, here, others, publish, tint, opts = {}) {
-  const every = opts.every ?? 400, frame = opts.frame ?? 80;
+  const frame = opts.frame ?? 80;
   const visible = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let path = [], note, sent = false, lastSample = 0, lastSend = 0;
@@ -72,7 +73,7 @@ export function pointers(layer, uid, here, others, publish, tint, opts = {}) {
       others().filter(p => p.uid !== uid && p.noteId === note && typeof p.ts?.toMillis === "function" && now - p.ts.toMillis() < 60000) : [];
     window.LOWAY_POINTERS = peers.length > 0;
     if (!peers.length) hide();
-    if (path.length && now - lastSend >= every && publish(path)) {
+    if (path.length && now - lastSend >= (opts.every ?? 400) && publish(path)) {
       clear();
       sent = true;
       lastSend = now;

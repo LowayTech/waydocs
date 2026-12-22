@@ -116,7 +116,7 @@ const main = panel.querySelector("main");
 // happens inside the panel and the nickname dialog stays there, so typing in them works
 for (const el of [panel]) for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) el.addEventListener(t, (e) => { if (e.type !== "keydown" || e.key !== "Escape") e.stopPropagation(); });
 
-let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: "", email: "", role: "editor" };
+let chat = [], comments = [], members = [], admMsg = null, admLive = "", admDraft = { name: "", email: "", role: "editor" };
 // No e-mail is kept in this code: who may come in, and who is an administrator, is the `members` collection
 // (documents with `active` and `role`: admin | editor | viewer); the Firestore rules read it too.
 const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
@@ -272,7 +272,7 @@ function draw() {
         <button class="q-btn tool ${m.active ? "outline" : "primary"}" data-m="toggle" data-id="${esc(m.email)}">${m.active ? "Desativar" : "Ativar"}</button>
         <button class="q-btn outline tool" data-m="resend" data-id="${esc(m.email)}">Enviar e-mail de senha</button>
         <button class="q-btn destructive tool" data-m="drop" data-id="${esc(m.email)}">Remover</button></div>`}</div>`; }).join("");
-    main.innerHTML = `${e}${admMsg ? notice(esc(admMsg.text), admMsg.ok ? "success" : "destructive") : ""}
+    main.innerHTML = `${e}${admMsg ? notice(esc(admMsg.text), admMsg.ok ? "success" : "destructive") : ""}${admLive ? notice(esc(admLive), "destructive") : ""}
       <p class="q-label muted">Crie o acesso de alguém: a conta é criada e a pessoa recebe um e-mail para definir a própria senha. Ninguém, nem você, vê a senha.</p>
       <form id="lw-adm" class="adm"><input class="q-field" type="text" name="n" placeholder="Nome (apelido que aparece para o time)" maxlength="40" required value="${esc(admDraft.name)}">
         <input class="q-field" type="email" name="m" placeholder="E-mail" autocapitalize="none" spellcheck="false" required value="${esc(admDraft.email)}">
@@ -442,7 +442,22 @@ async function start() {
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
-    onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ email: d.id, ...d.data() })); render(); }, fail);
+    // the live channel's rules can't read `members`: each change goes to its own list too, one at a time and the last one last
+    let shared = "", sharing = Promise.resolve();
+    const shareAccess = () => { sharing = sharing.then(async () => {
+      if (!firebaseConfig.databaseURL) return;
+      try {
+        const { accessOf, share } = await import("./loway-live.js?v=__BUILD__"), now = JSON.stringify(accessOf(members));
+        if (now === shared) return;
+        await share({ databaseURL: firebaseConfig.databaseURL, token: () => user.getIdToken(), members });
+        shared = now; admLive = "";
+      } catch (e) { console.warn("waydocs: lista de acesso do canal ao vivo", e); shared = ""; admLive = "A lista de acesso dos cursores ao vivo não foi atualizada: quem foi removido ou desativado ainda pode vê-los. Confira as regras do Realtime Database e se a sua conta está em admins (loway/README.md)."; }
+      render();
+    }); };
+    onSnapshot(collection(db, "members"), { includeMetadataChanges: true }, (s) => {
+      members = s.docs.map((d) => ({ ...d.data(), email: d.id })); render();
+      if (!s.metadata.fromCache) shareAccess();
+    }, fail);
     const say = (ok, text) => { admMsg = { ok, text }; render(); };
     const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (loway/firebase/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
     const pass = () => { const u = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...u)); }; // never shown nor kept: the person sets their own
@@ -692,19 +707,20 @@ async function start() {
     try {
       const { live } = await import("./loway-live.js?v=__BUILD__");
       liveCh = await live({ app, cdn: CDN, uid: me.uid, nick, databaseURL: firebaseConfig.databaseURL });
-      if (liveCh) liveCh.onChange(peers);
+      // refused from now on: this page reads and writes the Firestore presence again, at its pace
+      if (liveCh) { liveCh.onChange(peers); liveCh.onDown(() => { liveCh = null; beat(true); peers(); }); }
     } catch (e) { console.warn("waydocs: canal ao vivo indisponível, usando o Firestore", e); }
     // Never queue a stream of positions behind a slow Firestore write, or refresh a stale pointer on a heartbeat.
     const { pointers } = await import("./loway-pointers.js?v=__BUILD__");
-    if (liveCh) { pointers(caretLayer, me.uid, here, others, (points) => liveCh.pointer(points), tint, { every: 50, frame: 33 }); return; }
     let writing = false;
-    pointers(caretLayer, me.uid, here, () => people, points => {
+    pointers(caretLayer, me.uid, here, others, points => {
+      if (liveCh) return liveCh.pointer(points);
       if (writing && points) return false;
       if (!points) { beat(true, null); return true; }
       writing = true;
       beat(true, { points, at: serverTimestamp() }).finally(() => { writing = false; });
       return true;
-    }, tint);
+    }, tint, { get every() { return liveCh ? 50 : 400; }, frame: liveCh ? 33 : 80 });
   })().catch(e => console.warn("Waydocs pointers unavailable", e));
   document.addEventListener("visibilitychange", () => !document.hidden && beat(true));
   render();

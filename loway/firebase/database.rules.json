@@ -2,11 +2,15 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "access": {
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$who": { ".validate": "newData.val() === true" }
+    },
     "rooms": {
       "$room": {
-        ".read": "auth != null",
+        ".read": "auth != null && auth.token.email != null && root.child('access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (auth.token.email != null && root.child('access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
           ".validate": "newData.hasChild('n')",
           "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
           "b": { ".validate": "newData.isNumber() && newData.val() >= 0" },

@@ -3,8 +3,10 @@
 // and is meant for about one change a second). Only the note open here is listened to: its "room" is
 // rooms/<hash of the note's id>, one entry per person ({n: nickname, b: block, o: offset, p: pointer
 // samples}), removed by the server when the tab goes away (onDisconnect).
-// Rules: loway/firebase/database.rules.json. Without `databaseURL` in loway-config.js, or when the
-// database does not answer, `live()` gives null and loway.js keeps the Firestore presence as before.
+// Rules: loway/firebase/database.rules.json, which let in only who is on the `access` list (`share`, below).
+// Without `databaseURL` in loway-config.js, or when the database does not answer, `live()` gives null and
+// loway.js keeps the Firestore presence as before. Refused later on (the person was taken off the list, the
+// rules changed), it closes and says so once (`onDown`), and loway.js goes back to the Firestore presence.
 export async function live({ app, cdn, uid, nick, databaseURL }) {
   if (!databaseURL) return null;
   const db = await import(`${cdn}/firebase-database.js`);
@@ -24,7 +26,7 @@ export async function live({ app, cdn, uid, nick, databaseURL }) {
 
   const name = String(nick).slice(0, 48);
   const roomOf = async (id) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("");
-  let note = "", mine = null, unlisten = null, peers = new Map(), joining = Promise.resolve(), changed = () => {};
+  let note = "", mine = null, unlisten = null, peers = new Map(), joining = Promise.resolve(), changed = () => {}, down = () => {}, over = false;
   const last = { b: null, o: 0 };
   // The others in the room, in the shape loway.js and loway-pointers.js read from Firestore presence:
   // times are when the packet reached this browser (no clock of another computer involved).
@@ -41,38 +43,58 @@ export async function live({ app, cdn, uid, nick, databaseURL }) {
       pointer: pts ? { points: pts, at: { toMillis: () => at } } : null,
     });
   };
+  const close = (e) => {
+    if (over) return;
+    over = true; console.warn("waydocs: canal ao vivo recusado, usando o Firestore", e);
+    unlisten?.(); unlisten = null; mine = null; peers = new Map();
+    db.goOffline(base); down();
+  };
   // The server drops the entry, and forgets the onDisconnect, whenever the socket falls (sleep, a change of
   // network), and the rules refuse a caret without `n`: write the whole entry again on every connection.
   const enter = () => {
-    if (!mine) return;
-    db.onDisconnect(mine).remove().catch(() => {});
-    db.set(mine, { n: name, ...(last.b != null ? { b: last.b, o: last.o } : {}) }).catch((e) => console.warn("waydocs: canal ao vivo", e));
+    const at = mine;
+    if (!at) return;
+    db.onDisconnect(at).remove().catch(() => {});
+    db.set(at, { n: name, ...(last.b != null ? { b: last.b, o: last.o } : {}) }).catch((e) => { if (at === mine) close(e); });
   };
   db.onValue(db.ref(base, ".info/connected"), (s) => { if (s.val() === true) enter(); });
   const join = (id) => joining = joining.then(async () => {
-    if (id === note) return;
+    if (over || id === note) return;
     if (unlisten) { unlisten(); unlisten = null; }
     if (mine) { db.onDisconnect(mine).cancel().catch(() => {}); db.remove(mine).catch(() => {}); mine = null; }
     peers = new Map(); note = id; changed();
     if (!id) return;
     const room = db.ref(base, `rooms/${await roomOf(id)}`);
-    if (note !== id) return;
+    if (over || note !== id) return;
     mine = db.child(room, uid);
     enter();
+    // the server also ends the listening when the person may no longer read the room
+    const gone = (e) => { if (note === id) close(e); };
     const offs = [
-      db.onChildAdded(room, (s) => { take(s.key, s.val()); changed(); }),
-      db.onChildChanged(room, (s) => { take(s.key, s.val()); changed(); }),
-      db.onChildRemoved(room, (s) => { peers.delete(s.key); changed(); }),
+      db.onChildAdded(room, (s) => { take(s.key, s.val()); changed(); }, gone),
+      db.onChildChanged(room, (s) => { take(s.key, s.val()); changed(); }, gone),
+      db.onChildRemoved(room, (s) => { peers.delete(s.key); changed(); }, gone),
     ];
     unlisten = () => offs.forEach((f) => f());
+    if (over) unlisten();
   });
-  // writes go out as they come: the socket keeps their order and nothing waits for an answer
-  const put = (patch) => { if (mine) db.update(mine, patch).catch(() => {}); };
+  // writes go out as they come: the socket keeps their order and nothing waits for an answer. One refused may only
+  // have arrived after the server dropped the entry: the whole entry is written again, and that one has to go through
+  const put = (patch) => { const at = mine; if (at) db.update(at, patch).catch(() => { if (at === mine) enter(); }); };
   return {
     join,
     peers: list,
     onChange: (f) => { changed = f; },
+    onDown: (f) => { down = f; },
     caret: (b, o) => { if (b === last.b && o === last.o) return; last.b = b; last.o = o; put(b == null ? { b: null, o: null } : { b, o }); },
     pointer: (points) => { put({ p: points && points.length ? points : null }); return true; },
   };
+}
+
+/// Who may use the live channel: the active members, as the `access` list the database's rules read (they can't read
+/// Firestore's `members`). An administrator's page writes it whole, so who left is not on it any more.
+export const accessOf = (members) => Object.fromEntries(members.filter((m) => m.active === true && m.email && !/[$#[\]/\s]/.test(m.email)).map((m) => [m.email.toLowerCase().replaceAll(".", ","), true]));
+export async function share({ databaseURL, token, members }) {
+  const r = await fetch(`${databaseURL}/access.json?print=silent&auth=${encodeURIComponent(await token())}`, { method: "PUT", body: JSON.stringify(accessOf(members)) });
+  if (!r.ok) throw new Error(`access: ${r.status}`);
 }

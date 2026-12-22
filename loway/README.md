@@ -87,9 +87,18 @@ Faça a integração em uma branch criada a partir de `origin/main`. Revise o me
 
 ## Cursores compartilhados
 
-Os cursores e ponteiros passam pelo Realtime Database do Firebase (`loway/web/loway-live.js`), em `rooms/<hash do documento>/{uid}`. Cada conta grava no próprio registro, que o servidor remove quando a conexão cai e o navegador grava de novo ao reconectar. O banco precisa existir no projeto do Firebase, com o endereço em `databaseURL` (`loway/web/loway-config.js`) e as regras de `loway/firebase/database.rules.json` publicadas. O deploy do site não cria o banco nem publica as regras. Pelas regras atuais, qualquer conta autenticada que saiba o identificador da sala pode lê-la, mesmo sem ser membro ativo.
+Os cursores e ponteiros passam pelo Realtime Database do Firebase (`loway/web/loway-live.js`), em `rooms/<hash do documento>/{uid}`. Cada conta grava no próprio registro, que o servidor remove quando a conexão cai e o navegador grava de novo ao reconectar. O banco precisa existir no projeto do Firebase, com o endereço em `databaseURL` (`loway/web/loway-config.js`) e as regras de `loway/firebase/database.rules.json` publicadas. O deploy do site não cria o banco nem publica as regras.
 
-Se o banco não responder em 6 segundos ou recusar a gravação, o navegador usa a presença do Firestore em `presence/{uid}`, que também alimenta a aba Pessoas. Pelas regras atuais, todos os membros ativos podem ler essa presença. O navegador mostra apenas os ponteiros das outras pessoas no mesmo documento.
+Só membros ativos leem e gravam nas salas. As regras do Realtime Database não leem o Firestore, então a lista de quem está ativo tem uma cópia em `access` (e-mail com vírgula no lugar do ponto). O navegador de um administrador a regrava ao abrir o Waydocs e a cada mudança na aba Admin. Só grava nela quem está em `admins/{uid}`, que se cadastra à mão no console, uma vez por administrador:
+
+1. No Firebase, em Authentication › Users, copie o User UID do administrador.
+2. Em Realtime Database › Regras, publique `loway/firebase/database.rules.json`.
+3. Em Realtime Database › Dados, crie `admins` com um filho cujo nome é o UID e cujo valor é `true`, do tipo booleano.
+4. Entre no Waydocs com essa conta. A lista `access` aparece nos dados.
+
+Até lá, os cursores usam o Firestore. Se a lista não puder ser gravada, a aba Admin avisa. Quem deixar de ser administrador precisa sair de `admins` pelo console. Um membro removido ou desativado diretamente no Firestore perde o acesso às salas quando um administrador abrir o Waydocs.
+
+Se o banco não responder em 6 segundos ao abrir, ou recusar a leitura ou a gravação a qualquer momento, o navegador usa a presença do Firestore em `presence/{uid}`, que também alimenta a aba Pessoas. Pelas regras atuais, todos os membros ativos podem ler essa presença. O navegador mostra apenas os ponteiros das outras pessoas no mesmo documento.
 
 O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 50 ms entre lotes (400 ms pelo Firestore). Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
 
