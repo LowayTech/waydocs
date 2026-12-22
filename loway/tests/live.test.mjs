@@ -24,7 +24,7 @@ const cdn = "data:text/javascript," + encodeURIComponent(fake) + "//";
 // a key lasts minutes: the page's timer for the next one must not hold the tests
 const { setTimeout: wait } = globalThis;
 globalThis.setTimeout = (f, ms, ...a) => { const h = wait(f, ms, ...a); if (ms > 30000) h.unref(); return h; };
-const settle = () => new Promise(r => setTimeout(r, 20));
+const settle = () => new Promise(r => wait(r, 50));
 const state = globalThis.LIVE_FAKE = {};
 // The server is the real one, over a Firestore that has only `members`.
 const env = { LIVE_SECRET: "a secret of the tests, long enough to be taken" };
@@ -110,7 +110,8 @@ test("a write that lost the race with the server's clean-up does not close the c
 const TURN = 600000, clock = (t) => {
   t.mock.method(console, "warn", () => {});
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1000 * TURN });
-  const rest = async () => { for (let i = 0; i < 60; i++) await new Promise((r) => setImmediate(r)); };
+  // the hashes are made off this thread and take real time, which the mocked clock doesn't give
+  const rest = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => wait(r, 5)); };
   return { rest, async pass(ms) { t.mock.timers.tick(ms); await rest(); } };
 };
 const enter = async (time, over) => {
