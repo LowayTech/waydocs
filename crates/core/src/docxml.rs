@@ -9,25 +9,25 @@ use quick_xml::Reader;
 use quick_xml::events::Event;
 
 #[derive(Clone, Debug)]
-enum Node {
+pub(crate) enum Node {
     El(Element),
     Text(String),
 }
 
 #[derive(Clone, Debug)]
-struct Element {
-    name: String,
-    attrs: Vec<(String, String)>,
-    children: Vec<Node>,
+pub(crate) struct Element {
+    pub(crate) name: String,
+    pub(crate) attrs: Vec<(String, String)>,
+    pub(crate) children: Vec<Node>,
 }
 
 impl Element {
-    fn attr(&self, k: &str) -> Option<&str> {
+    pub(crate) fn attr(&self, k: &str) -> Option<&str> {
         self.attrs.iter().find(|(a, _)| a == k).map(|(_, v)| v.as_str())
     }
 }
 
-fn parse_dom(xml: &str) -> Result<Vec<Node>> {
+pub(crate) fn parse_dom(xml: &str) -> Result<Vec<Node>> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(false);
     let mut stack: Vec<Element> = vec![Element { name: "#root".into(), attrs: vec![], children: vec![] }];
