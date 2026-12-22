@@ -3,6 +3,7 @@
 // The editor is the wasm app; it publishes the open page on window.LOWAY_NOW, opens
 // window.LOWAY_OPEN, and trades files through window.LOWAY_SYNC (src/app/loway.rs).
 import { firebaseConfig } from "./loway-config.js?v=__BUILD__";
+import { filesSync } from "./loway-sync.js?v=__BUILD__";
 
 const V = "10.14.1", CDN = `https://www.gstatic.com/firebasejs/${V}`;
 const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -246,15 +247,15 @@ function renderNow() {
   main.scrollTop = top;
 }
 
-let syncing = false;
+let syncing = false, unsaved = false; // unsaved: a write did not get to the server (it is being tried again)
 function updatePresence() {
   const nOn = people.filter(online).length;
   if (window.LOWAY_ONLINE !== nOn) {
     window.LOWAY_ONLINE = nOn;
     window.LOWAY_ONLINE_CHANGED = true;
   }
-  panel.querySelector(".st").textContent = { on: syncing ? "Sincronizando alterações…" : "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
-  panel.querySelector(".sync .q-dot").className = "q-dot " + ({ on: "success", off: "muted", fail: "destructive" }[status] || "muted");
+  panel.querySelector(".st").textContent = unsaved ? "Há mudanças ainda não salvas" : { on: syncing ? "Sincronizando alterações…" : "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
+  panel.querySelector(".sync .q-dot").className = "q-dot " + (unsaved ? "destructive" : { on: "success", off: "muted", fail: "destructive" }[status] || "muted");
 }
 
 function draw() {
@@ -467,8 +468,6 @@ async function start() {
   const S = window.LOWAY_SYNC;
   S.canWrite = !!me.canWrite; // the editor offers renaming and deleting project folders only then (src/app/loway.rs)
   const MAX = 700_000; // Firestore's 1 MiB per document, base64 included
-  const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const idOf = async (p) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p)))].map((x) => x.toString(16).padStart(2, "0")).join("");
   // pictures go to Firestore as AVIF (loway-images.js, a worker: longest side 1600 px, then 1100, 800, until it
   // fits) under their own path; this page keeps what it had. Where the worker can't run, WebP as before (JPEG
@@ -532,112 +531,50 @@ async function start() {
     opening.set(f.path, p);
     p.finally(() => { if (opening.get(f.path) === p) opening.delete(f.path); });
   };
-  // every path in `files` not deleted: a folder deleted (or renamed) here takes what is inside it along,
-  // or those files would make the folder again on the next load
-  const live = new Set();
-  const seenSig = new Map();
   const setSyncing = (v) => {
     if (syncing === v) return;
     syncing = v;
     updatePresence();
   };
-  // Batches coalesce rapid edits per path (~120 ms) and go out strictly one after another via Firestore writeBatch,
-  // skipping any file superseded by a newer queued edit so an old write never overwrites a newer one.
-  const newest = new Map(); // path -> number of the last batch that carries it
-  const pending = new Map(); // path -> { f, no }
-  let batchNo = 0, queue = Promise.resolve(), flushTimer = null;
-  const sendBatch = async (entries) => {
-    setSyncing(true);
-    try {
-      const sent = new Set(entries.map(({ f }) => f.path));
-      const toWrite = [];
-      for (const { f, no } of entries) {
-        if (newest.get(f.path) !== no) continue; // a newer version of this file is on its way
-        let bytes = f.bytes;
-        if (bytes && !f.dir && isPic(f.path) && !isAvif(bytes)) bytes = await shrink(bytes);
-        if (newest.get(f.path) !== no) continue;
-        if (bytes && bytes.length > MAX) {
-          // A move must not delete the live copy if its replacement cannot be saved.
-          if (entries.some(({ f }) => f.path.includes("/.quiet/trash/"))) {
-            throw new Error(`Arquivo grande demais para sincronizar a lixeira (> 700 KB): ${f.path}`);
-          }
-          err = `Arquivo grande demais para sincronizar (> 700 KB): ${f.path}`;
-          render();
-          continue;
-        }
-        const gone = !f.dir && !bytes;
-        const data = bytes && !f.dir ? b64(bytes) : "";
-        const sig = `${f.dir ? "d" : gone ? "x" : "f"}:${data}`;
-        if (seenSig.get(f.path) === sig) continue;
-        toWrite.push({ path: f.path, dir: !!f.dir, gone, data, sig, id: await idOf(f.path) });
-        if (gone) {
-          for (const p of [...live]) {
-            if (p.startsWith(f.path + "/") && !sent.has(p)) {
-              toWrite.push({ path: p, dir: false, gone: true, data: "", sig: "x:", id: await idOf(p) });
-            }
-          }
-        }
-      }
-      for (let i = 0; i < toWrite.length; i += 400) {
-        const batch = writeBatch(db);
-        const slice = toWrite.slice(i, i + 400);
-        for (const item of slice) {
-          batch.set(doc(db, "files", item.id), { path: item.path, dir: item.dir, deleted: item.gone, data: item.data, by: nick, byUid: me.uid, ts: serverTimestamp() });
-        }
-        await batch.commit();
-        for (const item of slice) {
-          seenSig.set(item.path, item.sig);
-          if (item.gone) live.delete(item.path); else live.add(item.path);
-        }
-      }
-    } finally {
-      for (const { f, no } of entries) if (newest.get(f.path) === no) newest.delete(f.path);
-      if (pending.size === 0 && newest.size === 0) setSyncing(false);
-    }
-  };
-  const drainPending = () => {
-    flushTimer = null;
-    if (!pending.size) return;
-    const entries = [...pending.values()];
-    pending.clear();
-    const run = queue.then(() => sendBatch(entries));
-    queue = run.catch((e) => { fail(e); });
-  };
-  S.push = guard((list) => {
-    const no = ++batchNo;
-    // A device shard can contain older records for unrelated notes. Only
-    // publish a restore record alongside the corresponding move or purge.
-    const moved = new Set();
-    for (const f of list) {
-      const match = /^([^/]+)\/\.quiet\/trash\/([a-f0-9-]{36})(?:\.[^/]+)?$/i.exec(f.path);
-      if (match && !f.path.endsWith(".assets")) moved.add(match[1] + "/" + match[2]);
-    }
-    for (const f of list) {
-      const record = /^([^/]+)\/\.quiet\/meta\/waydocs-([^/]+)\//.exec(f.path);
-      if (record && !moved.has(record[1] + "/" + record[2])) continue;
-      newest.set(f.path, no);
-      pending.set(f.path, { f, no });
-    }
-    if (!pending.size) return;
-    setSyncing(true);
-    if (!flushTimer) flushTimer = setTimeout(drainPending, 120);
+  // what could not be sent yet, said on the page until it has gone: the text is only in this browser meanwhile
+  const bar = document.body.appendChild(Object.assign(document.createElement("div"), { className: "q-ui lw-stuck", hidden: true }));
+  bar.setAttribute("role", "alert");
+  function stuck({ files: list, error }) {
+    bar.hidden = !list.length && !error; unsaved = !bar.hidden; updatePresence();
+    if (bar.hidden) return;
+    const big = list.filter((f) => f.bytes?.length > MAX).map((f) => f.path.split("/").pop());
+    const why = big.length ? `Grande demais para salvar (limite de 700 KB): ${big.join(", ")}` : error?.code === "permission-denied" ? "O servidor recusou a gravação (sem permissão)." : error?.code === "resource-exhausted" ? "O limite diário do banco acabou." : navigator.onLine === false ? "Sem conexão com a internet." : "Não foi possível salvar no servidor.";
+    bar.innerHTML = `<div class="q-toast" style="display:flex;align-items:center;gap:8px;width:max-content"><span class="q-dot destructive" style="flex:none"></span><span>${esc(why)} O texto está só neste navegador${big.length ? "." : "; tentando de novo."}</span><button class="q-btn outline tool try" style="flex:none"${big.length ? " hidden" : ""}>Tentar agora</button><button class="q-btn outline tool copy" style="flex:none"${list.length ? "" : " hidden"}>Baixar cópia</button></div>`;
+    bar.querySelector(".try").onclick = () => files.idle();
+    bar.querySelector(".copy").onclick = () => list.forEach((f) => { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([f.bytes])), download: f.path.split("/").pop() }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); });
+  }
+  // the same person in two tabs is one name in the presence: the tabs tell each other
+  let otherTab = 0;
+  try {
+    const tabs = new BroadcastChannel("waydocs.tabs");
+    tabs.onmessage = (e) => { otherTab = Date.now(); if (e.data === "oi") tabs.postMessage("aqui"); };
+    tabs.postMessage("oi"); setInterval(() => tabs.postMessage("aqui"), 20_000);
+  } catch { /* an old browser */ }
+  // what is written here and by the others, joined (loway-sync.js)
+  const files = filesSync({
+    db, fs, uid: me.uid, nick, idOf, max: MAX, onSyncing: setSyncing, onStuck: stuck, store: localStorage, online: () => navigator.onLine !== false,
+    inbox: () => S.inbox, give: arrive, around: () => people.some((p) => p.uid !== me.uid && online(p)) || Date.now() - otherTab < 50_000,
+    prepare: (path, bytes) => (isPic(path) && !isAvif(bytes) ? shrink(bytes) : bytes),
+    valid: (path, text) => { if (/\.excalidraw$/i.test(path)) { try { JSON.parse(text); return true; } catch { return false; } } return !/\.xml$/i.test(path) || !new DOMParser().parseFromString(`<r>${text.replace(/^\s*<\?xml[^>]*\?>/, "")}</r>`, "text/xml").querySelector("parsererror"); },
   });
-  onSnapshot(collection(db, "files"), (s) => {
-    for (const c of s.docChanges()) {
-      if (c.doc.metadata.hasPendingWrites) continue; // my own write, already here
-      const d = c.doc.data();
-      if (!d?.path) continue;
-      if (newest.has(d.path)) continue; // I have a newer version of it still to send: what came is older
-      const deleted = !!d.deleted || c.type === "removed";
-      const data = deleted || d.dir ? "" : (d.data || "");
-      const sig = `${d.dir ? "d" : deleted ? "x" : "f"}:${data}`;
-      if (seenSig.get(d.path) === sig) continue;
-      seenSig.set(d.path, sig);
-      if (deleted) live.delete(d.path); else live.add(d.path);
-      arrive({ path: d.path, dir: !!d.dir, bytes: deleted || d.dir ? null : unb64(data), deleted });
-    }
-    S.ready = true;
-  }, fail);
+  addEventListener("online", () => files.idle());
+  S.push = guard((list) => files.push(list));
+  onSnapshot(collection(db, "files"), (s) => { files.snapshot(s.docChanges()); S.ready = true; }, fail);
+  // the page going away (F5, the tab closed, the phone locked): what is typed is saved and sent, and what
+  // Firestore had no time to take waits in this browser for the next visit
+  const flush = () => { if (S.ready) try { window.LOWAY_FLUSH?.(); } catch (e) { console.warn("waydocs: salvar ao sair", e); } };
+  addEventListener("pagehide", () => { flush(); if (S.ready && me.canWrite) files.leave(); });
+  addEventListener("pageshow", (e) => e.persisted && files.stay());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); files.idle(); } });
+  // and the note that was open in this tab opens again (src/app/loway.rs clears the wish once it did)
+  const HERE = "waydocs.here", was = sessionStorage.getItem(HERE);
+  if (was) { window.LOWAY_REOPEN = was; setTimeout(() => { window.LOWAY_REOPEN = null; }, 20_000); }
+  setInterval(() => { if (window.LOWAY_REOPEN) window.LOWAY_REOPEN = files.where(window.LOWAY_REOPEN); const n = window.LOWAY_NOW; if (n && S.ready && !window.LOWAY_REOPEN && (n.path || "") !== (sessionStorage.getItem(HERE) || "")) sessionStorage.setItem(HERE, n.path || ""); }, 500);
 
   // presence: what I have open, by nickname; a heartbeat keeps "online" true
   // the caret's place (block and offset) goes too, so the others can show my name on my line

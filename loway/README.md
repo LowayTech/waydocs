@@ -32,6 +32,20 @@ A ação Database conserva o comportamento anterior do fork. No Waydocs web sem 
 
 As pastas de topo criadas no Waydocs (`/<projeto>`, ao lado da biblioteca `/Waydocs`) podem ser renomeadas e excluídas por quem tem perfil de edição. A biblioteca `/Waydocs` mantém o nome. Excluir pede confirmação e remove a pasta para todo o time. A pasta e tudo o que está dentro dela ficam marcados com `deleted: true` em `files`. Renomear grava o caminho novo e marca o antigo como excluído. Quem estiver com a pasta aberta a vê sair da barra lateral, sem salvar o que estava aberto nela.
 
+## Várias pessoas na mesma nota
+
+`loway/web/loway-sync.js` troca os arquivos com a coleção `files`. As regras são estas:
+
+- Com mais alguém no app, cada gravação de texto lê antes o documento no servidor, em uma transação, e junta as duas versões a partir do texto em comum. Isso custa uma leitura por gravação. Quem está sozinho grava sem ler.
+- Quem renomeia um arquivo deixa o nome novo no campo `to` do documento antigo. O editor das outras pessoas renomeia a nota aberta e o que elas estavam digitando vai para o nome novo.
+- Dois arquivos criados com o mesmo nome ao mesmo tempo ficam separados: o segundo recebe o próximo número livre.
+- Ao recarregar ou fechar a página, o editor salva o que foi digitado. O que o Firestore não teve tempo de receber fica no `localStorage` (`waydocs.unsent.*`) por até uma semana e é enviado na visita seguinte. A nota que estava aberta naquela aba volta a abrir.
+- Uma gravação recusada ou sem conexão continua na fila e é tentada de novo, com espera crescente. Enquanto isso, a página mostra um aviso com "Tentar agora" e "Baixar cópia".
+
+Planilhas (`loway/web/loway-sheets.js`) juntam a gravação de cada pessoa célula por célula; se as duas mudaram a mesma célula, fica a de quem gravou por último.
+
+Quando duas pessoas mudam as mesmas letras, fica o texto de quem gravou por último. Rode os testes com `node --test loway/tests/sync.test.mjs`.
+
 ## Idioma
 
 O idioma escolhido em Configurações fica na conta, em `prefs/{uid}` no Firestore, e acompanha a pessoa em qualquer navegador. Uma cópia no `localStorage` abre o editor já nesse idioma. A coleção depende das regras atuais de `loway/firebase/firestore.rules`.

@@ -8,6 +8,9 @@
 //!   `LOWAY_SYNC.inbox` into the vfs, unjournaled, and the app's own look at the disk (every 2 s) lists it.
 //!   A project folder the team made is opened here too, and one the team deleted (or renamed) leaves.
 //!   Deleting or renaming a project folder here is noted like any edit (`top_folders::web_project`).
+//!   A file one of them renamed is renamed here too (`from`), so an open note goes on under its new name.
+//! - `window.LOWAY_FLUSH` saves and sends what is typed, for a page about to go; `window.LOWAY_REOPEN` is the
+//!   note (its path) that was open in this tab before it was loaded again.
 //! - The interface language follows the account: the one in use is published on `window.LOWAY_LANG_NOW`,
 //!   the account's comes in on `window.LOWAY_LANG`, and the browser's copy (`LANG_KEY`) opens the next load.
 use crate::app::Workspace; use crate::shell::View;
@@ -100,7 +103,8 @@ mod trash;
 
 /// Not shared: the preferences and local state of each browser, the page's own files.
 fn shared(rel: &str) -> bool {
-    if rel.split('/').any(|c| matches!(c, "" | "." | ".." | ".web") || c.starts_with(".lock")) { return false }
+    // (`.tmp`: a file half written, renamed into place right after)
+    if rel.split('/').any(|c| matches!(c, "" | "." | ".." | ".web") || c.starts_with(".lock") || c.ends_with(".tmp")) { return false }
     if !rel.split('/').any(|c| c == ".quiet") { return true }
     rel.split_once('/').is_some_and(|(top, rest)| !top.starts_with('.') && trash::payload(rest) && !rest[7..].contains("/.quiet/"))
 }
@@ -113,8 +117,33 @@ fn rel_of(p: &Path) -> Option<String> {
     (TOPS.with(|t| t.borrow().contains(top)) && shared(&s)).then_some(s)
 }
 
+/// A file the team renamed from `from` to `rel` (both from `/`): renamed in the library, so its page keeps its
+/// id and an open editor, with what is typed in it, goes on under the new name. False when it can't be (not
+/// here, the name taken): the caller writes the new one and drops the old.
+fn follow_move(w: &mut Workspace, from: &str, rel: &str, cx: &mut gpui::Context<Workspace>) -> bool {
+    let (Some((top, _)), Some((new_top, inside))) = (from.split_once('/'), rel.split_once('/')) else { return false };
+    let (old, new) = (Path::new("/").join(from), Path::new("/").join(rel));
+    if top != new_top || !old.fs_is_file() || new.fs_exists() { return false }
+    let Some(id) = w.entries.iter().find(|e| e.meta.folder.is_none() && w.store.file_path(&e.id).is_some_and(|p| p == old)).map(|e| e.id.clone()) else { return false };
+    if let Some(d) = new.parent() { let _ = vfs::create_dir_all(d); }
+    let meta = match w.store.with(Some(&id), |s| s.follow_outside_move(&id, inside)) { Ok(m) => m, Err(e) => { log::warn!("waydocs: {from} → {rel}: {e}"); return false } };
+    let meta = w.store.as_row(&id, meta);
+    // a Markdown file's title is its name; a DocxXML page's comes with its text
+    let title = new.file_stem().filter(|_| meta.named_by_file()).map(|s| s.to_string_lossy().into_owned());
+    if let Some(e) = w.entries.edit().iter_mut().find(|e| e.id == id) {
+        e.meta = meta;
+        if let Some(t) = &title { e.title = t.clone(); }
+    }
+    if let Some(t) = title {
+        if w.current.as_deref() == Some(id.as_str()) && let Some(ed) = w.editor.clone() { ed.update(cx, |e, cx| e.receive_file_title(&t, cx)); }
+        for ed in w.parked_editors(&id) { ed.update(cx, |e, cx| e.receive_file_title(&t, cx)); }
+    }
+    cx.notify();
+    true
+}
+
 /// What the team wrote, into the vfs. True when something came.
-fn take_inbox(sync: &JsValue) -> bool {
+fn take_inbox(sync: &JsValue, w: &mut Workspace, cx: &mut gpui::Context<Workspace>) -> bool {
     let inbox = get(sync, "inbox");
     let Some(list) = inbox.dyn_ref::<Array>() else { return false };
     if list.length() == 0 { return false }
@@ -143,6 +172,7 @@ fn take_inbox(sync: &JsValue) -> bool {
             continue
         }
         let p = root.join(&rel);
+        if let Some(from) = get(f, "from").as_string() && !follow_move(w, &from, &rel, cx) && shared(&from) { let _ = vfs::remove_file(root.join(&from)); }
         if deleted { if p.fs_is_dir() { let _ = vfs::remove_dir_all(&p); } else { let _ = vfs::remove_file(&p); } }
         else if dir { let _ = vfs::create_dir_all(&p); }
         else {
@@ -180,12 +210,27 @@ fn send_edits(sync: &JsValue) {
     if let Ok(push) = get(sync, "push").dyn_into::<Function>() { let _ = push.call1(sync, &out); }
 }
 
+/// The page is about to go: what is typed is saved, and all that was written handed to `LOWAY_SYNC.push`.
+fn leave(cx: &mut App) {
+    let Some(sync) = web_sys::window().map(|w| get(&w, "LOWAY_SYNC")).filter(|s| s.is_object()) else { return };
+    let Some(handle) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return };
+    if !JOURNALING.with(Cell::get) { return }
+    let _ = handle.update(cx, |w: &mut Workspace, _, cx| { w.flush(cx); w.settle_tree_writes(cx); });
+    send_edits(&sync);
+}
+
 pub fn tick(cx: &mut App) {
     let Some(window) = web_sys::window() else { return };
     let Some(handle) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return };
     if get(&window, "LOWAY_ONLINE_CHANGED").is_truthy() {
         set(&window, "LOWAY_ONLINE_CHANGED", &JsValue::FALSE);
         cx.refresh_windows();
+    }
+    if get(&window, "LOWAY_FLUSH").is_undefined() {
+        let app = cx.to_async();
+        let f = wasm_bindgen::closure::Closure::<dyn Fn()>::new(move || app.update(leave));
+        set(&window, "LOWAY_FLUSH", f.as_ref());
+        f.forget();
     }
     let open = get(&window, "LOWAY_OPEN").as_string().filter(|s| !s.is_empty());
     if open.is_some() { set(&window, "LOWAY_OPEN", &JsValue::NULL); }
@@ -205,11 +250,10 @@ pub fn tick(cx: &mut App) {
     let mut arrived = false;
     if sync.is_object() {
         if get(&sync, "canWrite").is_truthy() { fdl_core::top_folders::set_web_shared(); }
-        arrived = take_inbox(&sync);
-        if get(&sync, "ready").is_truthy() {
-            if !JOURNALING.with(|j| j.replace(true)) { vfs::journal(true); }
-            else { send_edits(&sync); }
-        }
+        // what was saved here goes first: the others' version of the same note, taken now, would write over it unseen
+        if get(&sync, "ready").is_truthy() && JOURNALING.with(Cell::get) { send_edits(&sync); }
+        arrived = handle.update(cx, |w: &mut Workspace, _, cx| take_inbox(&sync, w, cx)).unwrap_or(false);
+        if get(&sync, "ready").is_truthy() && !JOURNALING.with(|j| j.replace(true)) { vfs::journal(true); }
     }
 
     let _ = handle.update(cx, |w: &mut Workspace, win, cx| {
@@ -233,12 +277,20 @@ pub fn tick(cx: &mut App) {
             }
         }
         if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.open_in(&id, crate::shell::OpenIn::Here, win, cx); }
+        // the note this tab had before it was loaded again, unless one was opened meanwhile
+        if let Some(path) = get(&window, "LOWAY_REOPEN").as_string() {
+            let id = w.entries.iter().find(|e| e.meta.folder.is_none() && w.store.file_path(&e.id).and_then(|p| rel_of(&p)).as_deref() == Some(path.as_str())).map(|e| e.id.clone());
+            let busy = w.view == View::Doc && w.current.is_some();
+            if busy || id.is_some() { set(&window, "LOWAY_REOPEN", &JsValue::NULL); }
+            if !busy && let Some(id) = id { w.open_in(&id, crate::shell::OpenIn::Here, win, cx); }
+        }
         let (id, title) = match (w.view, w.current.as_ref()) {
             (View::Doc, Some(id)) => (id.clone(), w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default()),
             _ => (String::new(), String::new()),
         };
         let has = !id.is_empty();
         let o = Object::new();
+        if let Some(p) = w.store.file_path(&id).and_then(|p| rel_of(&p)) { set(&o, "path", &p.into()); }
         set(&o, "id", &id.into());
         set(&o, "title", &title.into());
         // where in the page the caret is: the block's place and its first words
