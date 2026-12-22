@@ -12,13 +12,12 @@ export async function live({ app, cdn, uid, nick, databaseURL }) {
   // connected and allowed to write, within a few seconds, or not used at all
   const ok = await new Promise((resolve) => {
     let off = null, done = false;
-    const stop = setTimeout(() => { done = true; off?.(); resolve(false); }, 6000);
+    const end = (r) => { if (done) return; done = true; clearTimeout(stop); setTimeout(() => off?.()); resolve(r); };
+    const stop = setTimeout(() => end(false), 6000);
     off = db.onValue(db.ref(base, ".info/connected"), (s) => {
       if (s.val() !== true || done) return;
-      done = true; clearTimeout(stop); setTimeout(() => off?.());
       db.set(db.ref(base, `rooms/_check/${uid}`), { n: String(nick).slice(0, 48) })
-        .then(() => db.remove(db.ref(base, `rooms/_check/${uid}`)).catch(() => {}), (e) => { console.warn("waydocs: canal ao vivo sem permissão", e); return false; })
-        .then((r) => resolve(r !== false));
+        .then(() => { db.remove(db.ref(base, `rooms/_check/${uid}`)).catch(() => {}); end(true); }, (e) => { console.warn("waydocs: canal ao vivo sem permissão", e); end(false); });
     });
   });
   if (!ok) { db.goOffline(base); return null; }
@@ -26,7 +25,7 @@ export async function live({ app, cdn, uid, nick, databaseURL }) {
   const name = String(nick).slice(0, 48);
   const roomOf = async (id) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)))].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("");
   let note = "", mine = null, unlisten = null, peers = new Map(), joining = Promise.resolve(), changed = () => {};
-  const last = { b: null, o: 0, p: null };
+  const last = { b: null, o: 0 };
   // The others in the room, in the shape loway.js and loway-pointers.js read from Firestore presence:
   // times are when the packet reached this browser (no clock of another computer involved).
   const list = () => [...peers.values()];
@@ -42,6 +41,14 @@ export async function live({ app, cdn, uid, nick, databaseURL }) {
       pointer: pts ? { points: pts, at: { toMillis: () => at } } : null,
     });
   };
+  // The server drops the entry, and forgets the onDisconnect, whenever the socket falls (sleep, a change of
+  // network), and the rules refuse a caret without `n`: write the whole entry again on every connection.
+  const enter = () => {
+    if (!mine) return;
+    db.onDisconnect(mine).remove().catch(() => {});
+    db.set(mine, { n: name, ...(last.b != null ? { b: last.b, o: last.o } : {}) }).catch((e) => console.warn("waydocs: canal ao vivo", e));
+  };
+  db.onValue(db.ref(base, ".info/connected"), (s) => { if (s.val() === true) enter(); });
   const join = (id) => joining = joining.then(async () => {
     if (id === note) return;
     if (unlisten) { unlisten(); unlisten = null; }
@@ -51,9 +58,7 @@ export async function live({ app, cdn, uid, nick, databaseURL }) {
     const room = db.ref(base, `rooms/${await roomOf(id)}`);
     if (note !== id) return;
     mine = db.child(room, uid);
-    db.onDisconnect(mine).remove().catch(() => {});
-    last.p = null;
-    db.set(mine, { n: name, ...(last.b != null ? { b: last.b, o: last.o } : {}) }).catch((e) => console.warn("waydocs: canal ao vivo", e));
+    enter();
     const offs = [
       db.onChildAdded(room, (s) => { take(s.key, s.val()); changed(); }),
       db.onChildChanged(room, (s) => { take(s.key, s.val()); changed(); }),

@@ -7,7 +7,7 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Parte | Local |
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
-| Regras do Firestore e administração de membros | `loway/firebase/` |
+| Regras do Firestore e do Realtime Database, administração de membros | `loway/firebase/` |
 | Sincronização do editor, presença e pastas | `src/app/loway.rs` |
 | Ações do Waydocs no menu de criação | `src/folders/loway.rs` |
 | Componentes, ícones e tema do Quiet | `src/design/`, `src/ui.rs`, `src/theme.rs` |
@@ -56,8 +56,10 @@ Faça a integração em uma branch criada a partir de `origin/main`. Revise o me
 
 ## Cursores compartilhados
 
-O Waydocs usa a presença do Firestore em `presence/{uid}`. Cada conta grava no próprio registro. Pelas regras atuais, todos os membros ativos podem ler a presença. O navegador mostra apenas os ponteiros das outras pessoas no mesmo documento. Não há um serviço separado de cursores.
+Os cursores e ponteiros passam pelo Realtime Database do Firebase (`loway/web/loway-live.js`), em `rooms/<hash do documento>/{uid}`. Cada conta grava no próprio registro, que o servidor remove quando a conexão cai e o navegador grava de novo ao reconectar. O banco precisa existir no projeto do Firebase, com o endereço em `databaseURL` (`loway/web/loway-config.js`) e as regras de `loway/firebase/database.rules.json` publicadas. O deploy do site não cria o banco nem publica as regras. Pelas regras atuais, qualquer conta autenticada que saiba o identificador da sala pode lê-la, mesmo sem ser membro ativo.
 
-O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 400 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
+Se o banco não responder em 6 segundos ou recusar a gravação, o navegador usa a presença do Firestore em `presence/{uid}`, que também alimenta a aba Pessoas. Pelas regras atuais, todos os membros ativos podem ler essa presença. O navegador mostra apenas os ponteiros das outras pessoas no mesmo documento.
 
-Execute `node --test loway/tests/pointers.test.mjs` para validar as coordenadas e o envio. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.
+O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 50 ms entre lotes (400 ms pelo Firestore). Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
+
+Execute `node --test loway/tests/pointers.test.mjs loway/tests/live.test.mjs` para validar as coordenadas, o envio e a reconexão. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.
