@@ -79,7 +79,7 @@ zsh "$repo/web/build.sh" "$out"
 # ---- 3. frontend do Waydocs ----------------------------------------------------------------------
 log "3/5 Frontend do Waydocs"
 frontend="$repo/loway/web"
-for f in loway.js loway-config.js loway-pointers.js loway-sheets.js loway-images.js quiet-ui.css doc-stack.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html app.html; do
+for f in loway.js loway-config.js loway-pointers.js loway-sheets.js loway-images.js quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html app.html; do
   [ -f "$frontend/$f" ] || die "$frontend/$f nao existe"
   cp "$frontend/$f" "$out/$f"
 done
@@ -123,7 +123,7 @@ cat > "$out/_headers" <<'EOF'
 EOF
 
 fail=0
-for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-pointers.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css doc-stack.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
+for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-pointers.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
   [ -e "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }
 done
 if grep -q "COLE" "$out/loway-config.js"; then echo "loway-config.js ainda tem valor de exemplo (COLE...)" >&2; fail=1; fi

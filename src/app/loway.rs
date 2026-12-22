@@ -22,6 +22,8 @@ use wasm_bindgen::{JsCast, JsValue};
 
 thread_local! {
     static JOURNALING: Cell<bool> = const { Cell::new(false) };
+    /// Aparência as the page and the editor last agreed on it.
+    static THEME: RefCell<Option<String>> = const { RefCell::new(None) };
     /// A picture file came from the team since the last tick: the page may have drawn it as missing before.
     static PICS: Cell<bool> = const { Cell::new(false) };
     static SEEN_TOPS: RefCell<std::collections::HashSet<String>> = RefCell::new(Default::default());
@@ -40,6 +42,30 @@ fn set(o: &JsValue, k: &str, v: &JsValue) { let _ = Reflect::set(o, &k.into(), v
 /// (`.lang2`: the old key held Chinese/English that was only the page's default, never a choice.)
 const LANG_KEY: &str = "waydocs.lang2";
 const SIDEBAR_KEY: &str = "waydocs.sidebarOpen";
+/// Where loway/web/loway-theme.js keeps Aparência: "", "light" or "dark", as `Preferences::appearance`.
+const THEME_KEY: &str = "waydocs.theme";
+
+/// The landing, the login and Settings › Appearance are one choice: what changed on one side goes to
+/// the other. True when the page's was just taken.
+fn sync_theme(window: &web_sys::Window, cx: &mut App) -> bool {
+    let Some(s) = window.local_storage().ok().flatten() else { return false };
+    let stored = s.get_item(THEME_KEY).ok().flatten().filter(|v| matches!(v.as_str(), "" | "light" | "dark"));
+    let ours = crate::prefs::prefs().appearance;
+    let seen = THEME.with(|t| t.borrow().clone());
+    // chosen on the page since the last look (or before this visit): the editor follows it
+    if let Some(theirs) = stored.filter(|v| seen.as_ref() != Some(v)) {
+        THEME.with(|t| *t.borrow_mut() = Some(theirs.clone()));
+        if theirs == ours { return false }
+        if let Err(e) = crate::prefs::set(|p| p.appearance = theirs, cx) { log::warn!("waydocs: appearance: {e}") }
+        return true;
+    }
+    // chosen in Settings, or never kept: the page follows
+    if seen.as_ref() != Some(&ours) {
+        let _ = s.set_item(THEME_KEY, &ours);
+        THEME.with(|t| *t.borrow_mut() = Some(ours));
+    }
+    false
+}
 
 // Waydocs runs without Quiet Cloud's window snapshots. Only an explicit
 // close should hide the sidebar on startup, even if storage is unavailable.
@@ -164,7 +190,8 @@ pub fn tick(cx: &mut App) {
     let open = get(&window, "LOWAY_OPEN").as_string().filter(|s| !s.is_empty());
     if open.is_some() { set(&window, "LOWAY_OPEN", &JsValue::NULL); }
     // the look the editor draws, for the panels drawn in HTML (loway/web/quiet-ui.css)
-    set(&window, "LOWAY_DARK", &crate::theme::dark().into());
+    // (not in the tick that takes the page's choice: the editor redraws after it)
+    if !sync_theme(&window, cx) { set(&window, "LOWAY_DARK", &crate::theme::dark().into()); }
     // the account's language, once; its strings come first (`l10n::load`)
     // (not applied: the page opens in Portuguese, src/web.rs; a language picked in Settings lasts the session)
     if get(&window, "LOWAY_LANG").as_string().is_some() { set(&window, "LOWAY_LANG", &JsValue::NULL); }

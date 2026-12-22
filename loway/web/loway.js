@@ -54,11 +54,12 @@ const css = `
 #lw-nick{position:fixed;inset:0 0 var(--lw-kb,0px);z-index:30;overflow:auto;background:var(--q-bg)}
 #lw-nick .wrap{min-height:100%;display:grid;place-items:center;padding:32px 22px}
 #lw-nick .wrap.login{grid-template-columns:minmax(0,640px) minmax(0,440px);justify-content:center;padding:0}
-/* a entrada é uma cena só, escura em qualquer tema: a pilha e o formulário no mesmo fundo */
-#lw-nick.q-dark{background:radial-gradient(ellipse 70% 90% at 35% 50%,#181818,#070707 70%)}
-/* no campo em uso, um feixe de luz branca corre pela borda */
+/* a entrada é uma cena só, clara ou escura conforme a escolha: a pilha e o formulário no mesmo fundo */
+#lw-nick.wd-login{background:radial-gradient(ellipse 70% 90% at 35% 50%,light-dark(var(--q-bg),var(--q-window)),light-dark(var(--q-window),var(--q-bg)) 70%)}
+#lw-nick>.wd-theme{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:1}
+/* no campo em uso, um feixe corre pela borda: branco no escuro, preto no claro */
 @property --lw-turn{syntax:"<angle>";inherits:false;initial-value:0deg}
-#lw-nick.q-dark .q-field:focus{border-color:transparent;background:linear-gradient(#111,#111) padding-box,conic-gradient(from var(--lw-turn),rgb(255 255 255 / .18) 60%,rgb(255 255 255 / .7) 80%,#fff 85%,rgb(255 255 255 / .18)) border-box;box-shadow:0 0 16px rgb(255 255 255 / .16);animation:lw-run 2s linear infinite}
+#lw-nick.wd-login .q-field:focus{border-color:transparent;background:linear-gradient(light-dark(var(--q-bg),var(--q-window)),light-dark(var(--q-bg),var(--q-window))) padding-box,conic-gradient(from var(--lw-turn),light-dark(rgb(10 10 10 / .14),rgb(255 255 255 / .18)) 60%,light-dark(rgb(10 10 10 / .6),rgb(255 255 255 / .7)) 80%,light-dark(#0a0a0a,#fff) 85%,light-dark(rgb(10 10 10 / .14),rgb(255 255 255 / .18))) border-box;box-shadow:0 0 16px light-dark(rgb(10 10 10 / .12),rgb(255 255 255 / .16));animation:lw-run 2s linear infinite}
 @keyframes lw-run{to{--lw-turn:360deg}}
 @media(prefers-reduced-motion:reduce){#lw-nick .q-field:focus{animation:none!important}}
 #lw-nick .login .box{width:min(calc(100% - 44px),332px);margin:24px 0}
@@ -174,7 +175,7 @@ const authError = (e) => {
 };
 function loginDialog({ signIn, reset }) {
   return new Promise((res) => {
-    const d = $(`<div id="lw-nick" class="q-ui q-dark"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
+    const d = $(`<div id="lw-nick" class="q-ui wd-login"><div class="wrap login"><div class="sky" aria-hidden="true"><canvas></canvas></div>
       <div class="box">
       <form class="lg"><h2>Entrar no Waydocs</h2>
         <div><label class="q-label" for="lw-e">E-mail</label><input class="q-field" id="lw-e" type="email" name="e" placeholder="voce@empresa.com" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
@@ -186,6 +187,7 @@ function loginDialog({ signIn, reset }) {
         <div class="err q-field-error" role="alert" hidden></div><div class="ok" role="status" hidden></div><button class="btn q-btn primary block">Enviar link</button>
         <a href="#" class="alt q-btn link">Voltar para o login</a></form>
       </div></div></div>`);
+    if (window.wdTheme) d.prepend(window.wdTheme.toggle()); // sem o seletor, o login segue funcionando
     const stack = new AbortController();
     const lg = d.querySelector(".lg"), rs = d.querySelector(".rs");
     const eye = d.querySelector(".eye"); eye.onclick = () => { const i = lg.querySelector("input[type=password],input[name=p]"); const show = i.type === "password"; i.type = show ? "text" : "password"; eye.textContent = show ? "Ocultar" : "Mostrar"; };
@@ -211,6 +213,7 @@ function loginDialog({ signIn, reset }) {
     d.querySelectorAll(".alt").forEach((a, k) => a.onclick = (ev) => { ev.preventDefault(); swap(k === 0); });
     for (const t of ["keydown", "keyup", "keypress", "beforeinput", "input", "paste", "compositionstart", "compositionupdate", "compositionend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"]) d.addEventListener(t, (e) => e.stopPropagation());
     document.body.append(d);
+    window.wdTheme?.mark();
     import("./doc-stack.js?v=__BUILD__")
       .then(({mount}) => mount(d.querySelector("canvas"), stack.signal))
       .catch(() => { if (!stack.signal.aborted) d.querySelector(".wrap").classList.remove("login"); });

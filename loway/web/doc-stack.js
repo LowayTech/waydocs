@@ -1,6 +1,10 @@
-// A pilha de documentos da tela de login (loway.js) e da página inicial: folhas escuras feitas de pontos
-// claros, rotas de luz em arco e pontos que brilham. Gira sozinha; arrastar gira e inclina.
+// A pilha de documentos da tela de login (loway.js) e da página inicial: folhas feitas de pontos (claros
+// no tema escuro, escuros no claro), rotas de luz em arco e pontos que brilham. Gira sozinha; arrastar gira e inclina.
 // Uso: mount(canvas, signal).
+// as cores dos dois temas; o da página está em html[data-quiet] (loway-theme.js)
+const DARK = {edge: '#eee', text: '#d4d4d4', back: '#9a9a9a', fill: ['#000', '#080808', '#2a2a2a'], shade: '#000', route: '#ffffff75', light: '#fff', glow: '#fff'}
+const LIGHT = {edge: '#3f3f46', text: '#52525b', back: '#a1a1aa', fill: ['#ffffff', '#fbfbfc', '#e4e4e7'], shade: 'rgb(0 0 0 / .18)', route: 'rgb(10 10 10 / .38)', light: '#0a0a0a', glow: 'rgb(10 10 10 / .4)'}
+
 export function mount(canvas, signal) {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas 2D indisponível')
@@ -58,6 +62,7 @@ export function mount(canvas, signal) {
   function draw() {
     if (!canvas.width) return
     const size = canvas.width, r = size * 0.4
+    const look = document.documentElement.dataset.quiet === 'light' ? LIGHT : DARK
     const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(pitch), v = Math.sin(pitch)
     const proj = ([px, py, pz]) => {
       const z = pz * c - px * s
@@ -76,29 +81,29 @@ export function mount(canvas, signal) {
       q.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)))
       ctx.closePath()
       const fill = ctx.createLinearGradient(...q[0], ...q[2])
-      fill.addColorStop(0, '#000')
-      fill.addColorStop(0.7, '#080808')
-      fill.addColorStop(1, '#2a2a2a')
+      fill.addColorStop(0, look.fill[0])
+      fill.addColorStop(0.7, look.fill[1])
+      fill.addColorStop(1, look.fill[2])
       ctx.fillStyle = fill
-      ctx.shadowColor = '#000'
+      ctx.shadowColor = look.shade
       ctx.shadowBlur = size / 40
       ctx.fill()
       ctx.shadowBlur = 0
-      ctx.fillStyle = '#eee'
+      ctx.fillStyle = look.edge
       for (const p of sheet.dots) ctx.fillRect(...proj(p), dot, dot)
-      ctx.fillStyle = sheet === top ? '#d4d4d4' : '#9a9a9a'
+      ctx.fillStyle = sheet === top ? look.text : look.back
       for (const p of sheet.text) ctx.fillRect(...proj(p), dot, dot)
     }
 
     // a linha sendo digitada na folha de cima, e o cursor piscando no fim dela
     const from = -W + 0.14, len = Math.min(typed, 1) * (typing.end - from)
-    ctx.fillStyle = '#eee'
+    ctx.fillStyle = look.edge
     for (let px = from; px <= from + len; px += 0.018) ctx.fillRect(...proj(top.put(px, typing.z + 0.085)), dot, dot)
     const lights = []
     const caret = proj(top.put(from + len + 0.02, typing.z + 0.085))
 
     // as rotas de luz e os pontos que correm por elas
-    ctx.strokeStyle = '#ffffff75'
+    ctx.strokeStyle = look.route
     ctx.lineWidth = size / 1200
     paths.forEach((path, i) => {
       ctx.beginPath()
@@ -107,8 +112,8 @@ export function mount(canvas, signal) {
       lights.push(proj(path[(Math.floor(progress) + i * 13) % path.length]))
     })
     for (const p of spots) lights.push(proj(p))
-    ctx.fillStyle = '#fff'
-    ctx.shadowColor = '#fff'
+    ctx.fillStyle = look.light
+    ctx.shadowColor = look.glow
     ctx.shadowBlur = size / 85
     for (const p of lights) {
       ctx.beginPath()
@@ -170,6 +175,7 @@ export function mount(canvas, signal) {
   visibility.observe(canvas)
   document.addEventListener('visibilitychange', resume)
   reduced.addEventListener('change', resume)
+  addEventListener('quiet-look', draw) // parada (movimento reduzido) também troca de cor
   if (reduced.matches) typed = 1
   resize()
   signal.addEventListener('abort', () => {
@@ -178,6 +184,7 @@ export function mount(canvas, signal) {
     visibility.disconnect()
     document.removeEventListener('visibilitychange', resume)
     reduced.removeEventListener('change', resume)
+    removeEventListener('quiet-look', draw)
   }, {once: true})
   resume()
 }

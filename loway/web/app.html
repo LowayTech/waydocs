@@ -5,17 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waydocs</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#eff0f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#262727" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="./quiet-ui.css?v=__BUILD__">
-<script>
-  // Quiet's look (quiet-ui.css) follows the system until the editor says which one it draws (window.LOWAY_DARK, loway.js).
-  { const m = matchMedia("(prefers-color-scheme: dark)"), set = () => { if (window.LOWAY_DARK === undefined) document.documentElement.dataset.quiet = m.matches ? "dark" : "light"; };
-    set(); m.addEventListener?.("change", set); }
-</script>
+<!-- Quiet's look (quiet-ui.css) follows the person's choice, or the system, until the editor says which one it draws (window.LOWAY_DARK, loway.js). -->
+<script src="./loway-theme.js?v=__BUILD__"></script>
 <link rel="modulepreload" href="./quiet_md.js?v=__BUILD__">
 <link rel="preload" as="fetch" crossorigin href="./quiet_md_bg.wasm?v=__BUILD__" type="application/wasm">
 <script>
