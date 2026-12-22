@@ -73,7 +73,7 @@ impl FolderPage {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(ask(to, HeaderAct::Create(!create_open)));
         div().relative().flex_none().flex().items_center().gap(px(crate::design::HEADER_ACTIONS_GAP))
-            .children(crate::folders::ai_button()).children(crate::folders::team_button()).child(primary).child(display).child(search).child(more).child(self.track("tb-right"))
+            .children(crate::folders::team_button()).child(primary).child(display).child(search).child(more).child(self.track("tb-right"))
     }
 
     /// 批量管理's row, left: 全选 (over `ids`, the level's rows as far as it goes) and the count,

@@ -7,8 +7,7 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Parte | Local |
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
-| Painel da IA | `loway/web/loway-ai.js` |
-| Funções na Cloudflare: chave dos cursores ao vivo e IA | `loway/api/worker.js` |
+| Função na Cloudflare: chave dos cursores ao vivo | `loway/api/worker.js` |
 | Regras do Firestore e do Realtime Database, administração de membros | `loway/firebase/` |
 | Sincronização do editor, presença e pastas | `src/app/loway.rs` |
 | Ações do Waydocs no menu de criação | `src/folders/loway.rs` |
@@ -29,39 +28,6 @@ O código Rust é a referência. Quando um valor do design system mudar, atualiz
 O menu de criação usa o mesmo componente GPUI do Quiet para todas as opções. A ação Planilha está disponível quando o painel registra `LOWAY_CREATE_SHEET` para quem tem permissão de edição. Ela abre o formulário de nome. O Firestore continua validando cada gravação. As planilhas pertencem à equipe e ficam na coleção `sheets`. A pasta do documento atual não determina o destino.
 
 O Waydocs não oferece bancos de dados, que dependem do SQLite: a opção não aparece no menu de criação, no menu "/" nem na importação de CSV. Quem só lê vê Planilhas no lugar de Planilha, para abrir a lista. A página Sincronização das configurações também não aparece, porque é da nuvem do Quiet. O aplicativo nativo conserva os dois.
-
-## IA
-
-O botão com a faísca, ao lado de Equipe, abre o painel da IA. A pessoa escreve um pedido ou escolhe uma função pronta (melhorar, corrigir, encurtar, alongar, simplificar, mudar o tom, resumir, listar pontos, extrair tarefas, explicar, virar tabela, traduzir, continuar, ideias, esboço, e-mail, post e pauta). A IA usa o trecho selecionado ou, sem seleção, a nota aberta. Dá para desmarcar esse uso em pedidos livres. A resposta só entra na nota quando a pessoa escolhe substituir a seleção ou inserir abaixo.
-
-Cada nota tem a sua conversa. Todo pedido leva a versão atual da nota, o que já foi pedido, as respostas e quais delas entraram na nota, até 40.000 caracteres, do mais recente para o mais antigo. A conversa fica no `localStorage` do navegador, separada por conta e pelo caminho da nota. Ela não aparece para o time nem em outro computador, e recomeça se a nota for movida ou renomeada. Ficam guardados os últimos 40 pedidos de cada nota, sem o texto dela e sem as imagens. Limpar apaga a conversa da nota aberta.
-
-O botão direito no texto abre o chat e, com um trecho selecionado, melhora, corrige ou traduz esse trecho (para o português ou, se já estiver em português, para o inglês). Sem seleção, melhora ou corrige o parágrafo clicado. A escolha já envia o pedido e gasta um da cota.
-
-O navegador chama `/api/ai` com o token do Firebase. A função confere no Firestore se a conta é de um membro ativo e chama o provedor. As chaves ficam nos segredos do projeto `waydocs` no Cloudflare Pages e nunca vão para o navegador nem para o repositório. Só entram modelos gratuitos:
-
-| Segredo | Modelos e pedidos por dia, do time todo | Renova |
-| --- | --- | --- |
-| `GEMINI_API_KEY` | Gemma 4 31B e 26B: 14.400 cada. Gemini 3.5 e 3.1 Flash-Lite: 500 cada. Gemini 4 Hydrogen, Helium, 3.8 Flash e 3.6 Flash: 20 cada | Meia-noite no horário do Pacífico (04:00 ou 05:00 em Brasília) |
-| `OPENROUTER_API_KEY` | Automático, GLM 5.3, Nemotron 3 Ultra, Gemma 4 31B e sorteado (`openrouter/free`): 50 somando todos, até 10 por pessoa | 00:00 UTC (21:00 em Brasília) |
-
-A pessoa escolhe o modelo no painel, que mostra quantos pedidos já foram usados e quantos restam. Um modelo esgotado fica bloqueado até a renovação, e a função também recusa o pedido. O Automático tenta GLM 5.3, Nemotron e `openrouter/free`, nessa ordem, ou Gemma 4 e `openrouter/free` quando há imagem. Ele só passa ao próximo se o modelo estiver lotado ou fora do ar, e para se o limite for da conta. Cada tentativa conta no total do time, e o pedido conta uma vez para a pessoa.
-
-A pessoa pode anexar ou colar uma imagem no pedido. O navegador a reduz antes de enviar, e ela não é salva na nota. GLM 5.3 e Nemotron só leem texto. No plano grátis, o Google e quem hospeda os modelos do OpenRouter podem guardar e usar o que é enviado. O painel avisa para não mandar dados sigilosos ou de clientes.
-
-Tudo pode vir das variáveis do projeto no Cloudflare. O que não estiver lá usa o padrão de `loway/api/ai-config.js`. Os limites do Gemini foram conferidos em 22/12/2026 em medições de terceiros, porque o Google só mostra os valores de cada projeto em https://aistudio.google.com/rate-limit. Há também limites por minuto, que o painel não conta (5 pedidos nos modelos de 20 por dia). O GLM 5.3 sai do OpenRouter em 07/01/2027 e deixa de ser oferecido nesse dia.
-
-Variáveis opcionais, que também só valem no próximo deploy:
-
-- `AI_LIMITS`, por exemplo `{"gemini-3.8-flash": 8, "openrouter": 1000, "person": 100}`. O OpenRouter sobe para 1.000 por dia depois da compra de 10 créditos.
-- `GEMINI_MODELS`, com ids separados por vírgula, substitui a lista do Gemini. Um modelo que o projeto não conhece começa com 20 pedidos por dia.
-- `OPENROUTER_MODELS` faz o mesmo no OpenRouter, e o Automático segue essa ordem, com até três tentativas. Só valem ids que terminam em `:free` e `openrouter/free`. Um modelo desconhecido entra como só texto.
-
-Os pedidos são contados em `aiUsage` no Firestore antes de chamar o provedor, mesmo que a resposta falhe ou seja interrompida: `<dia>_<modelo>` é do time e `<dia>_<modelo>_<uid>` é da pessoa. As regras só deixam o contador subir de um em um. Publique `loway/firebase/firestore.rules` antes de usar a IA: sem o contador, ela não responde. Um membro ainda conseguiria aumentar o contador do time à mão, mas não diminuir.
-
-Basta uma chave. Provedor sem chave não aparece no painel. Para cadastrar, rode `npx wrangler pages secret put GEMINI_API_KEY --project-name waydocs` ou use Settings › Variables and Secrets no painel da Cloudflare. O valor passa a valer no próximo deploy. Crie a chave do Gemini em um projeto sem faturamento ativado: com faturamento, o Google cobra pelos pedidos.
-
-Para testar no computador, copie `loway/api/.dev.vars.example` para `.dev.vars` na raiz do repositório, preencha uma chave e rode `npx wrangler pages dev dist-web`. O Git ignora `.dev.vars`. Os testes são `node --test loway/tests/ai.test.mjs` e não chamam nenhum provedor.
 
 ## Pastas de projeto
 

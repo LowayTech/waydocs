@@ -149,7 +149,7 @@ setInterval(() => {
   if (typeof window.LOWAY_DARK === "boolean") { const look = window.LOWAY_DARK ? "dark" : "light"; if (document.documentElement.dataset.quiet !== look) { document.documentElement.dataset.quiet = look; dispatchEvent(new Event("quiet-look")); } }
 }, 40);
 
-const toggle = (on) => { panel.classList.toggle("open", on); if (on) { window.LOWAY_CLOSE_AI?.(); render(); } };
+const toggle = (on) => { panel.classList.toggle("open", on); if (on) render(); };
 // The team button is drawn on the editor canvas. Its click callback runs
 // after pointerdown, so the same press must not reopen a dismissed panel.
 let dismissedByPress = false;
@@ -440,12 +440,6 @@ async function start() {
   };
   window.LOWAY_OPEN_SHEETS = () => openSheets(false);
   if (me.canWrite) window.LOWAY_CREATE_SHEET = () => openSheets(true);
-
-  // the AI panel (loway-ai.js); its button in the editor's header shows once it is here
-  import("./loway-ai.js?v=__BUILD__").then(({ mount }) => {
-    mount({ token: () => user.getIdToken(), who: me.uid, canWrite: me.canWrite, icon, opened: () => toggle(false) });
-    window.LOWAY_ONLINE_CHANGED = true;
-  }).catch((e) => console.warn("waydocs: IA", e));
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
