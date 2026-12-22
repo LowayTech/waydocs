@@ -1,2 +1,2 @@
-Leia AGENTS.md e siga o fluxo de revisão da LowayTech. Escreva commits em inglês no formato Conventional Commits. Revise em português. Priorize regressões reproduzíveis, riscos de dados e testes ausentes. Cite arquivo, linha, impacto e correção sugerida. Revisão automatizada nunca substitui a aprovação humana.
+Leia AGENTS.md e siga o fluxo de revisão da LowayTech. Escreva commits em inglês no formato Conventional Commits. Revise em português. Priorize regressões reproduzíveis, riscos de dados e testes ausentes. Cite arquivo, linha, impacto e correção sugerida. Revisão automatizada nunca substitui as duas aprovações humanas.
 Verifique compatibilidade wasm32, persistência dos documentos e acessibilidade do editor.
