@@ -1,3 +1,5 @@
+Closes #<!-- número da tarefa -->
+
 <!--
 Thanks for contributing! Please read "What to work on" in CONTRIBUTING.md first.
 Large UI/UX changes are rarely merged as they are: open an issue and agree on the design before writing them.
@@ -20,3 +22,8 @@ Large UI/UX changes are rarely merged as they are: open an issue and agree on th
 - What users will see or do differently:
 - Before / after screenshots, light and dark, for each platform affected:
 -->
+
+## Riscos e reversão
+
+- [ ] Conferi os critérios da issue e anexei evidências sem dados sensíveis.
+- [ ] Solicitei revisão de outro dev. Antes do merge, confirmar aprovação humana no último commit, CI verde e conversas resolvidas.

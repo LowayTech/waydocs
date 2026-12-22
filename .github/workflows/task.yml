@@ -1,0 +1,24 @@
+name: Tarefa
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  issues: read
+jobs:
+  task:
+    name: Validar tarefa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request
+            const match = /^(\d+)-.+/.exec(pr.head.ref)
+            if (!match) return core.setFailed('Use 123-descricao na branch da tarefa.')
+            const number = Number(match[1])
+            const {data: issue} = await github.rest.issues.get({...context.repo, issue_number: number})
+            if (issue.pull_request || issue.state !== 'open' || issue.labels.some(l => l.name.toLowerCase() === 'epic'))
+              return core.setFailed('Escolha uma tarefa aberta que não seja epic ou PR.')
+            const links = [...(pr.body || '').matchAll(/^(?:closes|fixes|resolves)\s+#(\d+)\b/gim)]
+            if (!links.some(m => Number(m[1]) === number))
+              core.setFailed('Inclua uma linha Closes #' + number + ' na descrição.')
