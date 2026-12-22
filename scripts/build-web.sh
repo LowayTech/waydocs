@@ -91,7 +91,8 @@ for f in avif_enc.js avif_enc.wasm LICENSE; do
 done
 # a IA: o painel e a funcao do Cloudflare (_worker.js), chamada so em /api/*; o resto continua estatico
 cp "$frontend/loway-ai.js" "$out/loway-ai.js"
-cp "$repo/loway/api/worker.js" "$out/_worker.js"
+# um arquivo so: a configuracao (modelos e limites) e a funcao, sem as exportacoes que so os testes usam
+{ cat "$repo/loway/api/ai-config.js"; grep -v '^import .*"\./ai-config\.js";' "$repo/loway/api/worker.js"; } | sed -E 's/^export (const|function|async function) /\1 /' > "$out/_worker.js"
 echo '{"version":1,"include":["/api/*"],"exclude":[]}' > "$out/_routes.json"
 stamp=$( (git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S) | head -n1)
 sed -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"waydocs-$stamp\";/" "$frontend/loway-sw.js" > "$out/loway-sw.js"

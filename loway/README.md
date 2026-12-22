@@ -34,15 +34,28 @@ O Waydocs não oferece bancos de dados, que dependem do SQLite: a opção não a
 
 O botão com a faísca, ao lado de Equipe, abre o painel da IA. A pessoa escreve um pedido ou escolhe uma função pronta (melhorar, corrigir, encurtar, alongar, simplificar, mudar o tom, resumir, listar pontos, extrair tarefas, explicar, virar tabela, traduzir, continuar, ideias, esboço, e-mail, post e pauta). A IA usa o trecho selecionado ou, sem seleção, a nota aberta. Dá para desmarcar esse uso em pedidos livres. A resposta só entra na nota quando a pessoa escolhe substituir a seleção ou inserir abaixo.
 
-O navegador chama `/api/ai` com o token do Firebase. A função confere no Firestore se a conta é de um membro ativo e chama o provedor. As chaves ficam nos segredos do projeto `waydocs` no Cloudflare Pages e nunca vão para o navegador nem para o repositório:
+O navegador chama `/api/ai` com o token do Firebase. A função confere no Firestore se a conta é de um membro ativo e chama o provedor. As chaves ficam nos segredos do projeto `waydocs` no Cloudflare Pages e nunca vão para o navegador nem para o repositório. Só entram modelos gratuitos:
 
-| Segredo | Provedor | Modelo padrão | Variável para trocar o modelo |
-| --- | --- | --- | --- |
-| `GEMINI_API_KEY` | Gemini | `gemini-3.8-flash` | `GEMINI_MODEL` |
-| `OPENAI_API_KEY` | OpenAI | `gpt-6-luna` | `OPENAI_MODEL` |
-| `DEEPSEEK_API_KEY` | DeepSeek | `deepseek-flash` | `DEEPSEEK_MODEL` |
+| Segredo | Modelos e pedidos por dia, do time todo | Renova |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Gemma 4 31B e 26B: 14.400 cada. Gemini 3.5 e 3.1 Flash-Lite: 500 cada. Gemini 4 Hydrogen, Helium, 3.8 Flash e 3.6 Flash: 20 cada | Meia-noite no horário do Pacífico (04:00 ou 05:00 em Brasília) |
+| `OPENROUTER_API_KEY` | Automático, GLM 5.3, Nemotron 3 Ultra, Gemma 4 31B e sorteado (`openrouter/free`): 50 somando todos, até 10 por pessoa | 00:00 UTC (21:00 em Brasília) |
 
-Basta uma chave. Provedor sem chave não aparece no painel. Para cadastrar, rode `npx wrangler pages secret put GEMINI_API_KEY --project-name waydocs` ou use Settings › Variables and Secrets no painel da Cloudflare. O valor passa a valer no próximo deploy. Não há limite de uso por pessoa: defina um teto de gasto na conta de cada provedor.
+A pessoa escolhe o modelo no painel, que mostra quantos pedidos já foram usados e quantos restam. Um modelo esgotado fica bloqueado até a renovação, e a função também recusa o pedido. O Automático tenta GLM 5.3, Nemotron e `openrouter/free`, nessa ordem, ou Gemma 4 e `openrouter/free` quando há imagem. Ele só passa ao próximo se o modelo estiver lotado ou fora do ar, e para se o limite for da conta. Cada tentativa conta no total do time, e o pedido conta uma vez para a pessoa.
+
+A pessoa pode anexar ou colar uma imagem no pedido. O navegador a reduz antes de enviar, e ela não é salva na nota. GLM 5.3 e Nemotron só leem texto. No plano grátis, o Google e quem hospeda os modelos do OpenRouter podem guardar e usar o que é enviado. O painel avisa para não mandar dados sigilosos ou de clientes.
+
+Tudo pode vir das variáveis do projeto no Cloudflare. O que não estiver lá usa o padrão de `loway/api/ai-config.js`. Os limites do Gemini foram conferidos em 22/12/2026 em medições de terceiros, porque o Google só mostra os valores de cada projeto em https://aistudio.google.com/rate-limit. Há também limites por minuto, que o painel não conta (5 pedidos nos modelos de 20 por dia). O GLM 5.3 sai do OpenRouter em 07/01/2027 e deixa de ser oferecido nesse dia.
+
+Variáveis opcionais, que também só valem no próximo deploy:
+
+- `AI_LIMITS`, por exemplo `{"gemini-3.8-flash": 8, "openrouter": 1000, "person": 100}`. O OpenRouter sobe para 1.000 por dia depois da compra de 10 créditos.
+- `GEMINI_MODELS`, com ids separados por vírgula, substitui a lista do Gemini. Um modelo que o projeto não conhece começa com 20 pedidos por dia.
+- `OPENROUTER_MODELS` faz o mesmo no OpenRouter, e o Automático segue essa ordem, com até três tentativas. Só valem ids que terminam em `:free` e `openrouter/free`. Um modelo desconhecido entra como só texto.
+
+Os pedidos são contados em `aiUsage` no Firestore antes de chamar o provedor, mesmo que a resposta falhe ou seja interrompida: `<dia>_<modelo>` é do time e `<dia>_<modelo>_<uid>` é da pessoa. As regras só deixam o contador subir de um em um. Publique `loway/firebase/firestore.rules` antes de usar a IA: sem o contador, ela não responde. Um membro ainda conseguiria aumentar o contador do time à mão, mas não diminuir.
+
+Basta uma chave. Provedor sem chave não aparece no painel. Para cadastrar, rode `npx wrangler pages secret put GEMINI_API_KEY --project-name waydocs` ou use Settings › Variables and Secrets no painel da Cloudflare. O valor passa a valer no próximo deploy. Crie a chave do Gemini em um projeto sem faturamento ativado: com faturamento, o Google cobra pelos pedidos.
 
 Para testar no computador, copie `loway/api/.dev.vars.example` para `.dev.vars` na raiz do repositório, preencha uma chave e rode `npx wrangler pages dev dist-web`. O Git ignora `.dev.vars`. Os testes são `node --test loway/tests/ai.test.mjs` e não chamam nenhum provedor.
 

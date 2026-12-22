@@ -1,9 +1,8 @@
 # Copie para .dev.vars na raiz do repositório (o Git ignora) e preencha pelo menos uma chave.
-# Em produção, cadastre os mesmos nomes como segredos do projeto waydocs no Cloudflare Pages.
+# Em produção, cadastre os mesmos nomes no projeto waydocs do Cloudflare Pages: as chaves como segredo.
 GEMINI_API_KEY=
-OPENAI_API_KEY=
-DEEPSEEK_API_KEY=
-# Opcional: trocar o modelo de um provedor
-# GEMINI_MODEL=
-# OPENAI_MODEL=
-# DEEPSEEK_MODEL=
+OPENROUTER_API_KEY=
+# Opcionais: sem elas, valem os padrões de loway/api/ai-config.js
+# GEMINI_MODELS=gemini-3.5-flash-lite,gemma-4-31b-it,gemini-3.8-flash
+# OPENROUTER_MODELS=nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,openrouter/free
+# AI_LIMITS={"gemini-3.8-flash": 8, "openrouter": 1000, "person": 100}
