@@ -232,7 +232,7 @@ pub fn tick(cx: &mut App) {
                 cx.notify();
             }
         }
-        if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.try_open(&id, win, cx); }
+        if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.open_in(&id, crate::shell::OpenIn::Here, win, cx); }
         let (id, title) = match (w.view, w.current.as_ref()) {
             (View::Doc, Some(id)) => (id.clone(), w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default()),
             _ => (String::new(), String::new()),
