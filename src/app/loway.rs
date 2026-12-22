@@ -1,7 +1,9 @@
 //! Waydocs: the window's side of the team panel (loway/web/loway.js).
-//! - Every tick the open page is published on `window.LOWAY_NOW` (`{id, title, block, snippet}`) for the
-//!   presence, and a page the panel asked for (`window.LOWAY_OPEN = id`) is opened. `window.LOWAY_DARK`
-//!   tells the panels drawn in HTML which look the editor draws.
+//! - Every tick the open page is published on `window.LOWAY_NOW` (`{id, path, title, block, snippet}`) for the
+//!   presence, and a page the panel asked for (`window.LOWAY_OPEN`, a path or an id) is opened, or
+//!   `window.LOWAY_OPEN_FAILED` says it is not here. A page's id is this browser's own (the index is not
+//!   shared): between people a page is its path from `/`. `window.LOWAY_DARK` tells the panels drawn in HTML
+//!   which look the editor draws.
 //! - The notes and project folders are shared through Firestore. A project folder is a top-level folder
 //!   of the library in memory (`/Waydocs`, `/<project>`); only those are shared, by path from `/`. What the
 //!   editor writes (the vfs journal) goes to `LOWAY_SYNC.push`; what the team wrote comes from
@@ -232,7 +234,10 @@ pub fn tick(cx: &mut App) {
                 cx.notify();
             }
         }
-        if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.open_in(&id, crate::shell::OpenIn::Here, win, cx); }
+        if let Some(asked) = open {
+            let id = w.entries.iter().find(|e| e.meta.folder.is_none() && (e.id == asked || path_of(w, &e.id).as_deref() == Some(asked.as_str()))).map(|e| e.id.clone());
+            match id { Some(id) => { w.open_in(&id, crate::shell::OpenIn::Here, win, cx); } None => set(&window, "LOWAY_OPEN_FAILED", &true.into()) }
+        }
         publish_here(&window, w, cx);
         ai_bridge(&window, w, win, cx);
         if arrived {
@@ -276,6 +281,9 @@ fn ai_bridge(window: &web_sys::Window, w: &mut Workspace, win: &mut gpui::Window
     }
 }
 
+/// Page `id` as the whole team knows it: its path from `/`, None outside the shared folders.
+fn path_of(w: &Workspace, id: &str) -> Option<String> { w.store.file_path(id).and_then(|p| rel_of(&p)) }
+
 /// Between two `tick`s (src/web.rs runs this every 40 ms): only where this page's caret and the
 /// others' carets and pointers are, and only while someone else is on the same note
 /// (`LOWAY_PEERS` not empty, or `LOWAY_POINTERS`), so their tags follow at once.
@@ -296,6 +304,7 @@ fn publish_here(window: &web_sys::Window, w: &Workspace, cx: &App) {
     };
     let has = !id.is_empty();
     let o = Object::new();
+    if let Some(p) = path_of(w, &id) { set(&o, "path", &p.into()); }
     set(&o, "id", &id.into());
     set(&o, "title", &title.into());
     // where in the page the caret is: the block's place and its first words

@@ -124,6 +124,10 @@ const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt
 let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
 const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 60000;
 const here = () => window.LOWAY_NOW || {};
+// The note as the others know it: by its path. Its id is this browser's own, and another one may give the same
+// file a different id. What was saved by id before (comments, tasks) is still found by it.
+const spot = () => { const n = here(); return n.path ? { ...n, id: n.path } : n; };
+const sameNote = (x, n) => !!n.id && (x.notePath ? x.notePath === n.path : x.noteId === n.id);
 // other people's carets with their names, on the line they are editing (like Google Docs): the editor (src/app/loway.rs)
 // turns `window.LOWAY_PEERS` into screen positions `window.LOWAY_RECTS`; the tags are drawn here
 const caretLayer = $(`<div id="lw-carets"></div>`);
@@ -294,7 +298,7 @@ function draw() {
       ${cur.id ? `<label class="link"><input class="q-check" type="checkbox" ${linkNote ? "checked" : ""}> vincular à nota aberta: <b>${esc(cur.title || "Sem título")}</b></label>` : ""}
       <div class="q-seg" role="tablist">${[["all", "Todas"], ["free", "Livres"], ["mine", "Minhas"], ["done", "Feitas"]].map(([k, l]) => `<button role="tab" aria-selected="${filter === k}" data-f="${k}">${l}<span class="q-muted">${tasks.filter(f[k]).length}</span></button>`).join("")}</div>
       <div class="list">${list.map(card).join("") || (filter === "all" ? empty("Nenhuma tarefa ainda.", "Crie a primeira acima.") : empty("Nenhuma tarefa nesse filtro."))}</div>`;
-    main.querySelector("#lw-new").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"); const v = i.value.trim(); if (v) { api.create(v, linkNote && cur.id ? { noteId: cur.id, noteTitle: cur.title || "" } : {}); i.value = ""; } };
+    main.querySelector("#lw-new").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"); const v = i.value.trim(); if (v) { api.create(v, linkNote && cur.id ? { noteId: cur.id, notePath: cur.path || "", noteTitle: cur.title || "" } : {}); i.value = ""; } };
     main.querySelector(".link input")?.addEventListener("change", (ev) => { linkNote = ev.target.checked; });
     main.querySelectorAll("[data-f]").forEach((x) => x.onclick = () => { filter = x.dataset.f; render(); });
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
@@ -307,7 +311,7 @@ function draw() {
     main.querySelector("#lw-msg").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.say(v); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
   } else if (tab === "comments") {
-    const cur = here(), list = comments.filter((c) => c.noteId === cur.id);
+    const cur = here(), list = comments.filter((c) => sameNote(c, cur));
     main.innerHTML = `${e}${cur.id ? `<div class="link">${icon("file")}Comentários na nota: <b>${esc(cur.title || "Sem título")}</b></div>
       <form id="lw-msg"><input class="q-field" type="text" placeholder="Comentar esta nota…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Comentar</button></form>
       <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || empty("Sem comentários nesta nota.")}</div>`
@@ -317,13 +321,21 @@ function draw() {
   } else {
     const sorted = [...people].sort((a, b) => online(b) - online(a) || (a.nick || "").localeCompare(b.nick || ""));
     main.innerHTML = `${e}<div class="list">${sorted.map((p) => `<div class="q-card small"><div class="who">${av(p.nick, "lg")}<div class="grow"><div class="n"><span class="q-dot ${online(p) ? "success" : "muted"}"></span>@${esc(p.nick)}${p.uid === me?.uid ? " (você)" : ""}</div>
-      <div class="w">${!online(p) ? "offline" : p.noteTitle ? `em “${esc(p.noteTitle)}”${p.noteId === here().id && p.uid !== me?.uid ? " · <b>na mesma nota que você</b>" : ""}` : "online, sem nota aberta"}</div>${online(p) && p.snippet ? `<div class="w sn">${esc(p.snippet)}</div>` : ""}</div>
+      <div class="w">${!online(p) ? "offline" : p.noteTitle ? `em “${esc(p.noteTitle)}”${p.noteId === spot().id && p.uid !== me?.uid ? " · <b>na mesma nota que você</b>" : ""}` : "online, sem nota aberta"}</div>${online(p) && p.snippet ? `<div class="w sn">${esc(p.snippet)}</div>` : ""}</div>
       ${online(p) && p.noteId && p.uid !== me?.uid ? `<button class="q-btn outline tool" data-open="${esc(p.noteId)}">Abrir</button>` : ""}</div></div>`).join("") || empty("Ninguém por aqui ainda.")}</div>`;
     main.querySelectorAll("[data-open]").forEach((x) => x.onclick = () => openNote(x.dataset.open));
   }
 }
 
-function openNote(id) { window.LOWAY_OPEN = id; toggle(false); }
+function openNote(id) {
+  window.LOWAY_OPEN_FAILED = false; window.LOWAY_OPEN = id; toggle(false);
+  // the editor answers on its next look (every 160 ms)
+  setTimeout(() => {
+    if (!window.LOWAY_OPEN_FAILED) return;
+    const text = err = "Não foi possível abrir esse documento: ele foi movido, excluído ou ainda não chegou aqui."; toggle(true);
+    setTimeout(() => { if (err === text) { err = ""; render(); } }, 8000);
+  }, 600);
+}
 
 function card(t) {
   const mine = t.assigneeUid === me?.uid, free = !t.assigneeUid, done = t.status === "done";
@@ -332,7 +344,7 @@ function card(t) {
     free && !done ? `<button class="q-btn primary tool" data-a="claim" data-id="${t.id}">Assumir</button>` : "",
     mine && !done ? `<button class="q-btn primary tool" data-a="finish" data-id="${t.id}">Concluir</button><button class="q-btn outline tool" data-a="release" data-id="${t.id}">Soltar</button>` : "",
     done && (mine || t.createdBy === me?.uid) ? `<button class="q-btn outline tool" data-a="reopen" data-id="${t.id}">Reabrir</button>` : "",
-    t.noteId ? `<button class="q-btn outline tool" data-open="${esc(t.noteId)}">Abrir nota</button>` : "",
+    t.noteId ? `<button class="q-btn outline tool" data-open="${esc(t.notePath || t.noteId)}">Abrir nota</button>` : "",
     t.createdBy === me?.uid ? `<button class="q-btn destructive tool" data-a="remove" data-id="${t.id}">Excluir</button>` : "",
   ].join("");
   return `<div class="q-card small ${done ? "done" : ""}"><div class="t">${esc(t.title)}</div>
@@ -418,7 +430,7 @@ async function start() {
     remove: guard((id) => deleteDoc(t(id))),
     say: guard((text) => addDoc(collection(db, "chat"), { text, by: nick, byUid: me.uid, ts: serverTimestamp() })),
     rmChat: guard((id) => deleteDoc(doc(db, "chat", id))),
-    comment: guard((text, n) => addDoc(collection(db, "comments"), { text, noteId: n.id, noteTitle: n.title || "", by: nick, byUid: me.uid, ts: serverTimestamp() })),
+    comment: guard((text, n) => addDoc(collection(db, "comments"), { text, noteId: n.id, notePath: n.path || "", noteTitle: n.title || "", by: nick, byUid: me.uid, ts: serverTimestamp() })),
     rmComment: guard((id) => deleteDoc(doc(db, "comments", id))),
   };
 
@@ -665,7 +677,7 @@ async function start() {
   let last = "", lastAt = 0, lastNote;
   const keyOf = (n) => `${n.id}|${n.title}|${n.block}|${n.off}|${n.snippet}`;
   const beat = (force, pointer) => {
-    const n = here(), key = keyOf(n);
+    const n = spot(), key = keyOf(n);
     if (!force && key === last && document.hidden) return;
     last = key; lastAt = Date.now();
     // Caret updates and heartbeats must neither clear nor renew a moving pointer.
@@ -684,13 +696,13 @@ async function start() {
   // the Firestore presence: on every caret move without the live channel; with it, a new note at once and the
   // rest (the snippet in Pessoas) every few seconds
   setInterval(() => {
-    const n = here();
+    const n = spot();
     if (keyOf(n) === last) return;
     if (!liveCh ? Date.now() - lastAt > 350 : (n.id || "") !== lastNote || Date.now() - lastAt > 3000) beat(true);
   }, 180);
   // who else is on this same note, and where (read by the editor, which answers with screen positions)
   const peers = () => {
-    const cur = here(), list = [], info = {};
+    const cur = spot(), list = [], info = {};
     if (liveCh) {
       if ((cur.id || "") !== liveNote) { liveNote = cur.id || ""; liveCh.join(liveNote); }
       liveCh.caret(cur.id && cur.block != null ? cur.block : null, cur.off || 0);
@@ -713,7 +725,7 @@ async function start() {
     // Never queue a stream of positions behind a slow Firestore write, or refresh a stale pointer on a heartbeat.
     const { pointers } = await import("./loway-pointers.js?v=__BUILD__");
     let writing = false;
-    pointers(caretLayer, me.uid, here, others, points => {
+    pointers(caretLayer, me.uid, spot, others, points => {
       if (liveCh) return liveCh.pointer(points);
       if (writing && points) return false;
       if (!points) { beat(true, null); return true; }
