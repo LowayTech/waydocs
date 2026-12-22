@@ -48,7 +48,7 @@ const css = `
 .lw-pointer b{display:block;max-width:128px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--q-bg);font:600 12px/1.25 var(--q-font)}
 .lw-pointer.left span{left:auto;right:18px;border-radius:9px 3px 9px 9px}
 .lw-pointer.above span{top:auto;bottom:100%;border-radius:9px}
-.lwc{position:absolute;left:0;top:0;width:2px;border-radius:1px;background:var(--q-tint-fg);transition:transform .14s linear,opacity .15s;will-change:transform}
+.lwc{position:absolute;left:0;top:0;width:2px;border-radius:1px;background:var(--q-tint-fg);transition:transform .06s linear,opacity .15s;will-change:transform}
 .lwc b{position:absolute;left:-1px;top:-18px;padding:3px 6px;border-radius:4px 4px 4px 0;background:var(--q-tint-fg);color:var(--q-bg);font:500 11px/1.1 var(--q-font);white-space:nowrap;box-shadow:var(--q-shadow-sm)}
 .lwc.flip b{top:auto;bottom:-18px;border-radius:0 4px 4px 4px}
 #lw-nick{position:fixed;inset:0 0 var(--lw-kb,0px);z-index:30;overflow:auto;background:var(--q-bg)}
@@ -134,7 +134,7 @@ setInterval(() => {
   if (window.LOWAY_SHEETS) { window.LOWAY_SHEETS = false; window.LOWAY_OPEN_SHEETS?.(); }
   // the editor's look (src/app/loway.rs), for quiet-ui.css
   if (typeof window.LOWAY_DARK === "boolean") { const look = window.LOWAY_DARK ? "dark" : "light"; if (document.documentElement.dataset.quiet !== look) { document.documentElement.dataset.quiet = look; dispatchEvent(new Event("quiet-look")); } }
-}, 120);
+}, 40);
 
 const toggle = (on) => { panel.classList.toggle("open", on); if (on) render(); };
 // The team button is drawn on the editor canvas. Its click callback runs
@@ -644,9 +644,43 @@ async function start() {
     lastNote = noteId;
     return setDoc(doc(db, "presence", me.uid), data, { merge: true }).catch(fail);
   };
-  // Reuse each member's protected presence record. Never queue a stream of
-  // positions behind a slow write, or refresh a stale pointer on a heartbeat.
-  import("./loway-pointers.js?v=__BUILD__").then(({ pointers }) => {
+  // Carets and mouse pointers: through the live channel (loway-live.js, Realtime Database) when it
+  // answers, sent as they change (~20 a second); otherwise through the Firestore presence as before.
+  // The Firestore presence stays for the Pessoas tab and "N online" either way, written less often.
+  let liveCh = null, liveNote;
+  const others = () => liveCh ? liveCh.peers() : people;
+  beat(true); setInterval(() => beat(false), 20000);
+  // the Firestore presence: on every caret move without the live channel; with it, a new note at once and the
+  // rest (the snippet in Pessoas) every few seconds
+  setInterval(() => {
+    const n = here();
+    if (keyOf(n) === last) return;
+    if (!liveCh ? Date.now() - lastAt > 350 : (n.id || "") !== lastNote || Date.now() - lastAt > 3000) beat(true);
+  }, 180);
+  // who else is on this same note, and where (read by the editor, which answers with screen positions)
+  const peers = () => {
+    const cur = here(), list = [], info = {};
+    if (liveCh) {
+      if ((cur.id || "") !== liveNote) { liveNote = cur.id || ""; liveCh.join(liveNote); }
+      liveCh.caret(cur.id && cur.block != null ? cur.block : null, cur.off || 0);
+    }
+    for (const p of others()) {
+      if (p.uid === me.uid || !online(p) || !cur.id || p.noteId !== cur.id || p.block == null) continue;
+      list.push({ uid: p.uid, block: p.block, off: p.off || 0 }); info[p.uid] = { nick: p.nick, tint: tint(p.nick) };
+    }
+    window.LOWAY_PEERS_INFO = info; window.LOWAY_PEERS = list;
+  };
+  setInterval(peers, 40);
+  // the live channel connects meanwhile (up to a few seconds); the mouse pointers start once it is known which way they go
+  (async () => {
+    try {
+      const { live } = await import("./loway-live.js?v=__BUILD__");
+      liveCh = await live({ app, cdn: CDN, uid: me.uid, nick, databaseURL: firebaseConfig.databaseURL });
+      if (liveCh) liveCh.onChange(peers);
+    } catch (e) { console.warn("waydocs: canal ao vivo indisponível, usando o Firestore", e); }
+    // Never queue a stream of positions behind a slow Firestore write, or refresh a stale pointer on a heartbeat.
+    const { pointers } = await import("./loway-pointers.js?v=__BUILD__");
+    if (liveCh) { pointers(caretLayer, me.uid, here, others, (points) => liveCh.pointer(points), tint, { every: 50, frame: 33 }); return; }
     let writing = false;
     pointers(caretLayer, me.uid, here, () => people, points => {
       if (writing && points) return false;
@@ -655,19 +689,7 @@ async function start() {
       beat(true, { points, at: serverTimestamp() }).finally(() => { writing = false; });
       return true;
     }, tint);
-  }).catch(e => console.warn("Waydocs pointers unavailable", e));
-  beat(true); setInterval(() => beat(false), 20000);
-  setInterval(() => { if (keyOf(here()) !== last && Date.now() - lastAt > 350) beat(true); }, 180);
-  // who else is on this same note, and where (read by the editor, which answers with screen positions)
-  const peers = () => {
-    const cur = here(), list = [], info = {};
-    for (const p of people) {
-      if (p.uid === me.uid || !online(p) || !cur.id || p.noteId !== cur.id || p.block == null) continue;
-      list.push({ uid: p.uid, block: p.block, off: p.off || 0 }); info[p.uid] = { nick: p.nick, tint: tint(p.nick) };
-    }
-    window.LOWAY_PEERS_INFO = info; window.LOWAY_PEERS = list;
-  };
-  setInterval(peers, 300);
+  })().catch(e => console.warn("Waydocs pointers unavailable", e));
   document.addEventListener("visibilitychange", () => !document.hidden && beat(true));
   render();
 }

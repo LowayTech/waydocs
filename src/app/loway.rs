@@ -206,53 +206,70 @@ pub fn tick(cx: &mut App) {
             }
         }
         if let Some(id) = open && w.entries.iter().any(|e| e.id == id) { w.open_in(&id, crate::shell::OpenIn::Here, win, cx); }
-        let (id, title) = match (w.view, w.current.as_ref()) {
-            (View::Doc, Some(id)) => (id.clone(), w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default()),
-            _ => (String::new(), String::new()),
-        };
-        let has = !id.is_empty();
-        let o = Object::new();
-        set(&o, "id", &id.into());
-        set(&o, "title", &title.into());
-        // where in the page the caret is: the block's place and its first words
-        if let Some((unit, off, text)) = w.editor.as_ref().filter(|_| has).and_then(|e| e.read(cx).caret_snippet()) {
-            set(&o, "block", &unit.into());
-            set(&o, "off", &off.into());
-            set(&o, "snippet", &text.into());
-        }
-        // Share only local geometry with the pointer overlay. Block IDs are local
-        // to this editor, so use the same document order as the peer carets.
-        if has && get(&window, "LOWAY_POINTERS").is_truthy() && let Some(ed) = w.editor.as_ref() {
-            let editor = ed.read(cx);
-            if !editor.board_file && !editor.table_file {
-                let bounds = editor.block_bounds.borrow();
-                let mut rows = Vec::with_capacity(bounds.len() * 5);
-                for (index, unit) in editor.core.units().iter().enumerate() {
-                    if let Some(b) = bounds.get(&unit.id) {
-                        rows.extend([index as f32, f32::from(b.origin.x), f32::from(b.origin.y), f32::from(b.size.width), f32::from(b.size.height)]);
-                    }
-                }
-                set(&o, "rows", &js_sys::Float32Array::from(rows.as_slice()).into());
-            }
-        }
-        set(&window, "LOWAY_NOW", &o);
-        // where the others' carets (`window.LOWAY_PEERS`: [{uid, block, off}]) fall on this screen, for their name tags
-        let rects = Array::new();
-        if has && let Some(ed) = w.editor.as_ref() && let Some(list) = get(&window, "LOWAY_PEERS").dyn_ref::<Array>() {
-            let peers: Vec<JsValue> = list.iter().collect();
-            let at: Vec<(u32, u32)> = peers.iter().map(|p| (get(p, "block").as_f64().unwrap_or(0.0).max(0.0) as u32, get(p, "off").as_f64().unwrap_or(0.0).max(0.0) as u32)).collect();
-            for (p, r) in peers.iter().zip(ed.read(cx).peer_rects(&at)) {
-                let Some([x, y, h]) = r else { continue };
-                let q = Object::new();
-                set(&q, "uid", &get(p, "uid")); set(&q, "x", &x.into()); set(&q, "y", &y.into()); set(&q, "h", &h.into());
-                rects.push(&q);
-            }
-        }
-        set(&window, "LOWAY_RECTS", &rects);
+        publish_here(&window, w, cx);
         if arrived {
             if PICS.with(|p| p.replace(false)) && let Some(ed) = w.editor.as_ref() { ed.update(cx, |e, cx| e.images_arrived(cx)); }
             crate::disk_poll::poke();
             cx.notify();
         }
     });
+}
+
+/// Between two `tick`s (src/web.rs runs this every 40 ms): only where this page's caret and the
+/// others' carets and pointers are, and only while someone else is on the same note
+/// (`LOWAY_PEERS` not empty, or `LOWAY_POINTERS`), so their tags follow at once.
+pub fn fast_tick(cx: &mut App) {
+    let Some(window) = web_sys::window() else { return };
+    let busy = get(&window, "LOWAY_POINTERS").is_truthy() || get(&window, "LOWAY_PEERS").dyn_ref::<Array>().is_some_and(|a| a.length() > 0);
+    if !busy { return }
+    let Some(handle) = cx.windows().into_iter().find_map(|w| crate::app::Win::of(w, cx)) else { return };
+    let _ = handle.update(cx, |w: &mut Workspace, _, cx| publish_here(&window, w, cx));
+}
+
+/// `window.LOWAY_NOW` (the open page, the caret, the visible blocks' rectangles for the pointers)
+/// and `window.LOWAY_RECTS` (where the others' carets fall on this screen).
+fn publish_here(window: &web_sys::Window, w: &Workspace, cx: &App) {
+    let (id, title) = match (w.view, w.current.as_ref()) {
+        (View::Doc, Some(id)) => (id.clone(), w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default()),
+        _ => (String::new(), String::new()),
+    };
+    let has = !id.is_empty();
+    let o = Object::new();
+    set(&o, "id", &id.into());
+    set(&o, "title", &title.into());
+    // where in the page the caret is: the block's place and its first words
+    if let Some((unit, off, text)) = w.editor.as_ref().filter(|_| has).and_then(|e| e.read(cx).caret_snippet()) {
+        set(&o, "block", &unit.into());
+        set(&o, "off", &off.into());
+        set(&o, "snippet", &text.into());
+    }
+    // Share only local geometry with the pointer overlay. Block IDs are local
+    // to this editor, so use the same document order as the peer carets.
+    if has && get(window, "LOWAY_POINTERS").is_truthy() && let Some(ed) = w.editor.as_ref() {
+        let editor = ed.read(cx);
+        if !editor.board_file && !editor.table_file {
+            let bounds = editor.block_bounds.borrow();
+            let mut rows = Vec::with_capacity(bounds.len() * 5);
+            for (index, unit) in editor.core.units().iter().enumerate() {
+                if let Some(b) = bounds.get(&unit.id) {
+                    rows.extend([index as f32, f32::from(b.origin.x), f32::from(b.origin.y), f32::from(b.size.width), f32::from(b.size.height)]);
+                }
+            }
+            set(&o, "rows", &js_sys::Float32Array::from(rows.as_slice()).into());
+        }
+    }
+    set(window, "LOWAY_NOW", &o);
+    // where the others' carets (`window.LOWAY_PEERS`: [{uid, block, off}]) fall on this screen, for their name tags
+    let rects = Array::new();
+    if has && let Some(ed) = w.editor.as_ref() && let Some(list) = get(window, "LOWAY_PEERS").dyn_ref::<Array>() {
+        let peers: Vec<JsValue> = list.iter().collect();
+        let at: Vec<(u32, u32)> = peers.iter().map(|p| (get(p, "block").as_f64().unwrap_or(0.0).max(0.0) as u32, get(p, "off").as_f64().unwrap_or(0.0).max(0.0) as u32)).collect();
+        for (p, r) in peers.iter().zip(ed.read(cx).peer_rects(&at)) {
+            let Some([x, y, h]) = r else { continue };
+            let q = Object::new();
+            set(&q, "uid", &get(p, "uid")); set(&q, "x", &x.into()); set(&q, "y", &y.into()); set(&q, "h", &h.into());
+            rects.push(&q);
+        }
+    }
+    set(window, "LOWAY_RECTS", &rects);
 }
