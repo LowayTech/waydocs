@@ -19,7 +19,7 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-// Safari can get an empty 421 before any script in app.html runs.
+// Safari can get an empty 421 before any script in the page runs.
 async function retryFetch(request, options) {
   try {
     const response = await fetch(request, options);
@@ -74,6 +74,16 @@ async function home(event, url) {
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
+// A landing (/) vem da rede, com a mesma recuperação de 421 do editor. Sem rede, ou se o 421 continuar,
+// segue para o editor guardado com os mesmos parâmetros (o navegador mantém o #).
+async function landing(request, url) {
+  try {
+    const response = await retryFetch(request);
+    if (response.status !== 421) return response;
+  } catch (error) { console.warn("Waydocs network unavailable", error); }
+  return Response.redirect(HOME + url.search);
+}
+
 async function asset(request) {
   let cache;
   try {
@@ -93,9 +103,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin || request.headers.has("range")) return;
   if (request.mode === "navigate") {
-    // Sem conexão, quem chega na landing (/) segue para o editor guardado.
-    if (url.pathname === "/") {
-      event.respondWith(fetch(request).catch(() => Response.redirect(HOME + url.search)));
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      event.respondWith(landing(request, url));
       return;
     }
     if (url.pathname !== HOME && url.pathname !== HOME + ".html") return;
