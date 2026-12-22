@@ -171,6 +171,7 @@ mod os {
     const SINCE_NOW: u64 = u64::MAX;
     const NO_DEFER: u32 = 0x2;
     const WATCH_ROOT: u32 = 0x4;
+    const FILE_EVENTS: u32 = 0x10; // kFSEventStreamCreateFlagFileEvents
     const QOS_CLASS_UTILITY: isize = 0x11;
 
     struct Shared { signal: Arc<Signal>, targets: Vec<Target> }
@@ -203,7 +204,7 @@ mod os {
             let mut ctx = Context { version: 0, info: shared as *mut c_void, retain: std::ptr::null(), release: Some(release), copy_description: std::ptr::null() };
             unsafe {
                 // 0.1 s: a burst of writes (a sync, an agent saving often) is one look.
-                let stream = FSEventStreamCreate(std::ptr::null(), callback, &mut ctx, paths.as_concrete_TypeRef() as *const c_void, SINCE_NOW, 0.1, NO_DEFER | WATCH_ROOT);
+                let stream = FSEventStreamCreate(std::ptr::null(), callback, &mut ctx, paths.as_concrete_TypeRef() as *const c_void, SINCE_NOW, 0.1, NO_DEFER | WATCH_ROOT | FILE_EVENTS);
                 if stream.is_null() { drop(Box::from_raw(shared)); return (None, false) }
                 FSEventStreamSetDispatchQueue(stream, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
                 if FSEventStreamStart(stream) == 0 {

@@ -645,7 +645,7 @@ fn a_newer_release_is_mentioned_on_stderr_once_a_day() {
     std::fs::create_dir_all(&staged).unwrap();
     std::fs::write(staged.join("manifest.json"), "{}").unwrap();
     let e = err(&counted(&lib, &usage, &["ls"], None));
-    assert!(e.contains("Quiet 99.1.0 is downloaded: restart Quiet"), "{e}");
+    assert!(e.contains("Waydocs 99.1.0 is downloaded: restart Waydocs"), "{e}");
     // Off by the environment; an older or equal release says nothing.
     std::fs::write(&usage, r#"{"noticed":true}"#).unwrap();
     let mut c = Command::new(env!("CARGO_BIN_EXE_quiet"));
@@ -1000,19 +1000,19 @@ fn guide_import_makes_a_folder_of_its_own() {
     let lib = library(&[("Plan", PLAN)]);
     let dry = json(&lib, &["guide", "import", "--lang", "en", "--dry-run"]);
     assert_eq!(dry["committed"], false);
-    assert!(!lib.join("Quiet Guide").exists());
-    for (lang, name) in [("en", "Quiet Guide"), ("zh", "Quiet 指南"), ("en", "Quiet Guide (2)")] {
+    assert!(!lib.join("Waydocs Guide").exists());
+    for (lang, name) in [("en", "Waydocs Guide"), ("zh", "Waydocs 指南"), ("en", "Waydocs Guide (2)")] {
         let v = json(&lib, &["guide", "import", "--lang", lang]);
         assert_eq!(v["changes"][0]["path"], name, "{v}");
         assert!(lib.join(name).is_dir());
     }
     let ls = ok(&lib, &["ls"]);
-    assert!(ls.contains("Plan") && ls.contains("Quiet 指南/"), "{ls}");
-    assert!(ok(&lib, &["ls", "Quiet Guide (2)"]).contains("Welcome to Quiet"));
+    assert!(ls.contains("Plan") && ls.contains("Waydocs 指南/"), "{ls}");
+    assert!(ok(&lib, &["ls", "Waydocs Guide (2)"]).contains("Welcome to Quiet"));
     let check = json(&lib, &["check"]);
     assert_eq!(check["issues"].as_array().map_or(0, Vec::len), 0, "{check}");
     assert!(!quiet(&lib, &["guide", "import", "--lang", "fr"]).status.success());
-    assert!(!quiet(&lib, &["guide", "import", "--in", "Quiet Guide"]).status.success());
+    assert!(!quiet(&lib, &["guide", "import", "--in", "Waydocs Guide"]).status.success());
     assert!(ok(&lib, &["guide"]).contains("# quiet"));
     let _ = std::fs::remove_dir_all(&lib);
 }
@@ -1319,4 +1319,35 @@ fn file_links_list_read_and_edit_through() {
     let text = std::fs::read_to_string(out.join("项目 › 子/CLAUDE.md")).unwrap();
     assert!(text.contains("先跑全部测试") && text.contains("推之前跑 check.sh"), "{text}");
     assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+}
+
+/// #793: to-dos in a table's cells are listed by `blocks` (after their table, by its ref and
+/// their cell), and a table read as Markdown and written back with `replace` keeps them.
+#[test]
+fn table_cell_todos_are_listed_and_survive_read_and_replace() {
+    let dir = TestDir::inside("quiet-cli-cell-todos", "lib");
+    let mut store = Store::open_at(dir.to_path_buf()).unwrap();
+    let xml = "<title>Demo</title><checkbox done=\"false\">outside the table</checkbox><table><tr><td>Task</td><td>Who</td></tr>\
+        <tr><td><checkbox done=\"false\">inside the table</checkbox></td><td>Anna</td></tr>\
+        <tr><td><checkbox done=\"true\">done in it</checkbox><p>a note</p></td><td>Bob</td></tr></table>";
+    store.create_from(&fdl_core::api::convert::docxml::parse(xml).unwrap()).unwrap();
+    drop(store);
+    let open = json(&dir, &["blocks", "Demo", "--kind", "todo", "--undone"]);
+    let open = open["blocks"].as_array().unwrap();
+    assert_eq!(open.iter().map(|b| b["text"].as_str().unwrap()).collect::<Vec<_>>(), ["outside the table", "inside the table"]);
+    let table = &open[1];
+    assert!(table["ref"].is_null() && table["id"].is_null() && table["table"].as_str().unwrap().starts_with("#2~"), "{table}");
+    assert_eq!((table["row"].as_u64(), table["col"].as_u64(), table["depth"].as_u64()), (Some(2), Some(1), Some(1)));
+    let text = ok(&dir, &["blocks", "Demo#2", "--kind", "todo"]);
+    assert!(text.contains("todo[ ]  inside the table  (in table #2~") && text.contains("row 2, column 1)") && text.contains("todo[x]  done in it"), "{text}");
+    let js = ok(&dir, &["run", "-e", "return lib.doc('Demo').blocks({ kind: 'todo', done: true }).map(b => b.text).join(',');"]);
+    assert_eq!(js.trim(), "done in it");
+    // read → replace: the cells' to-dos and paragraphs come back as they were.
+    let md = ok(&dir, &["read", "Demo#2"]);
+    assert!(md.contains("| [ ] inside the table | Anna |") && md.contains("| [x] done in it<br>a note | Bob |"), "{md}");
+    let cells = || json(&dir, &["blocks", "Demo"])["blocks"].as_array().unwrap().iter().map(|b| format!("{} {} {} {} {}", b["kind"], b["text"], b["done"], b["row"], b["col"])).collect::<Vec<_>>();
+    let before = cells();
+    assert_eq!(before.len(), 9, "{before:?}");
+    ok(&dir, &["replace", "Demo#2", "--md", &md]);
+    assert_eq!(cells(), before);
 }
