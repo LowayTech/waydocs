@@ -8,7 +8,6 @@
     const dark = choice ? choice === "dark" : system.matches;
     root.dataset.quiet = dark ? "dark" : "light";
     if (window.LOWAY_DARK !== undefined) window.LOWAY_DARK = dark;
-    document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", dark ? "#000000" : "#ffffff");
     mark();
     dispatchEvent(new Event("quiet-look"));
   }
@@ -53,6 +52,12 @@
     box.addEventListener("focusout", (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) open(box, false); });
     return box;
   }
+  // a barra do navegador segue o que está desenhado (aqui ou pelo editor, loway.js); app.html tem uma
+  // meta para cada esquema do aparelho, e a escolha vale para as duas
+  addEventListener("quiet-look", () => {
+    const color = root.dataset.quiet === "dark" ? "#000000" : "#ffffff";
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
+  });
   document.addEventListener("pointerdown", (e) => document.querySelectorAll(".wd-theme").forEach((box) => { if (!box.contains(e.target)) open(box, false); }), true);
   read();
   apply();

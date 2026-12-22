@@ -534,6 +534,8 @@ pub mod shadow {
     pub fn plane() -> Vec<BoxShadow> {
         let mut v = vec![drop(0.012, 0., 1., 0.), drop(0.014, 0., 6., 0.)];
         v[1].offset.x = px(-1.);
+        // Waydocs na web: no escuro a barra lateral e a página são o mesmo preto puro e a sombra some; um fio marca a borda
+        if cfg!(target_family = "wasm") && dark() { v.push(ring(super::color::border(), 1.)) }
         v
     }
     /// shadow-sm: the picked segment of a segmented control.
