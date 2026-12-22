@@ -1,6 +1,7 @@
 ---
 name: Tarefa
 about: Registrar tarefa no quadro de waydocs
+title: "feat: "
 labels: enhancement
 ---
 

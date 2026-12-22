@@ -81,7 +81,14 @@ See tools/harness/README.md for the full rules.
 ## Fluxo da LowayTech
 
 - Consulte a issue e o [Kanban](https://github.com/orgs/LowayTech/projects/2). Adicione a tarefa a Backlog, atribua um responsável e registre critérios de aceite. Use Epics para agrupar sub-issues. Nunca implemente diretamente em um epic.
-- Crie uma branch a partir de main no formato `123-descricao-curta`, com o número da tarefa. Use Conventional Commits em inglês. Preserve alterações locais e só publique mudanças autorizadas.
+- Crie uma branch a partir de main seguindo as convenções abaixo. Preserve alterações locais e só publique mudanças autorizadas.
 - Abra o PR para main com `Closes #123` no corpo. Mova a tarefa para In progress (PRs). Registre testes, riscos e como reverter. Só mova para Done após o merge e valide o aceite de todas as subtarefas antes de encerrar o epic.
 - Solicite revisão aos dois devs que não são o autor entre @viniciusnevescosta, @yLeonw e @theaghatangelo. Exija duas aprovações humanas distintas no último commit, CI verde e conversas resolvidas. Em dupla, use pair-programming e mantenha a exigência dos dois revisores.
 - IA pode sugerir mudanças e apontar regressões com arquivo, linha, impacto e reprodução. Nunca aprove em nome de alguém, dispense revisão, ignore checks ou faça push direto em main. Pare antes do merge sem autorização explícita. Informe falhas e testes pendentes.
+
+## Convenções obrigatórias da LowayTech
+
+- **Conventional Commits** — escreva em inglês no formato `type(scope): description`. Use verbo no imperativo, sem ponto final. Exemplo: `fix(editor): prevent duplicate submissions`. Para quebra de compatibilidade, use `!` antes dos dois-pontos e explique em `BREAKING CHANGE:` no rodapé.
+- **Conventional Branches** — use `type/numero-descricao-curta` com número real da issue, letras minúsculas sem acentos e palavras separadas por hífen. Exemplo: `fix/123-prevent-duplicate-submissions`. Não crie branches para epics.
+- **Conventional Issues** — ao abrir uma issue, use `type(scope): resumo` em português. Exemplo: `fix(editor): impedir envios duplicados`. Inclua contexto, critérios de aceite verificáveis e passos de validação. Em bugs, inclua reprodução, esperado e observado. Para agrupamentos, use `epic(editor): ...` com a label epic e vincule subtarefas.
+- O escopo é opcional. Tipos de commit e issue: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` ou `revert`. Para branches, use os mesmos tipos ou `feature`, `bugfix`, `hotfix` e `release`. Use o padrão de commits também no título do PR e no squash.

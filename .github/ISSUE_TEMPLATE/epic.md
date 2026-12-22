@@ -1,6 +1,7 @@
 ---
 name: Epic
 about: Registrar epic no quadro de waydocs
+title: "epic: "
 labels: epic
 ---
 

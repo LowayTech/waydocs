@@ -1,6 +1,7 @@
 ---
 name: Bug
 about: Registrar bug no quadro de waydocs
+title: "fix: "
 labels: bug
 ---
 
