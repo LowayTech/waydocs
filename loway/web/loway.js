@@ -122,6 +122,8 @@ let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: ""
 const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
 const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "enviando…"; };
 let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
+// The lists of the tabs, by tab: read from Firestore the first time the tab is seen (start()), and none before that.
+const lists = {}, coming = new Set();
 const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 60000;
 const here = () => window.LOWAY_NOW || {};
 // other people's carets with their names, on the line they are editing (like Google Docs): the editor (src/app/loway.rs)
@@ -258,6 +260,7 @@ function updatePresence() {
 }
 
 function draw() {
+  if (Object.hasOwn(lists, tab)) { const read = lists[tab]; delete lists[tab]; read(); }
   updatePresence();
   const mine = panel.querySelector(".me"); mine.hidden = !me; mine.innerHTML = me ? `${av(me.nick, "xs")}<bdi>@${esc(me.nick)}</bdi>` : "";
   if (!configured) { main.innerHTML = notice(`<b>Falta configurar o Firebase.</b><br>Preencha <code>loway/web/loway-config.js</code>.`); return; }
@@ -293,7 +296,7 @@ function draw() {
     main.innerHTML = `${e}<form id="lw-new"><input class="q-field" type="text" placeholder="Nova tarefa…" maxlength="200" required><button class="q-btn primary">Criar</button></form>
       ${cur.id ? `<label class="link"><input class="q-check" type="checkbox" ${linkNote ? "checked" : ""}> vincular à nota aberta: <b>${esc(cur.title || "Sem título")}</b></label>` : ""}
       <div class="q-seg" role="tablist">${[["all", "Todas"], ["free", "Livres"], ["mine", "Minhas"], ["done", "Feitas"]].map(([k, l]) => `<button role="tab" aria-selected="${filter === k}" data-f="${k}">${l}<span class="q-muted">${tasks.filter(f[k]).length}</span></button>`).join("")}</div>
-      <div class="list">${list.map(card).join("") || (filter === "all" ? empty("Nenhuma tarefa ainda.", "Crie a primeira acima.") : empty("Nenhuma tarefa nesse filtro."))}</div>`;
+      <div class="list">${list.map(card).join("") || (coming.has("tasks") ? empty("Carregando…") : filter === "all" ? empty("Nenhuma tarefa ainda.", "Crie a primeira acima.") : empty("Nenhuma tarefa nesse filtro."))}</div>`;
     main.querySelector("#lw-new").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"); const v = i.value.trim(); if (v) { api.create(v, linkNote && cur.id ? { noteId: cur.id, noteTitle: cur.title || "" } : {}); i.value = ""; } };
     main.querySelector(".link input")?.addEventListener("change", (ev) => { linkNote = ev.target.checked; });
     main.querySelectorAll("[data-f]").forEach((x) => x.onclick = () => { filter = x.dataset.f; render(); });
@@ -302,7 +305,7 @@ function draw() {
   } else if (tab === "chat") {
     main.className = "chat";
     main.innerHTML = `<div class="msgs q-scroll">${e}${[...chat].reverse().map((m) => { const mine = m.byUid === me?.uid;
-      return `<div class="msg">${av(m.by, "md")}<div class="b"><div class="h"><span class="n">${mine ? "você" : "@" + esc(m.by)}</span><span class="q-caption">${hour(m.ts)}</span>${mine ? `<button class="q-btn ghost xs" data-a="rmChat" data-id="${m.id}" title="Apagar">apagar</button>` : ""}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join("") || empty("Nenhuma mensagem ainda.", "Diga oi para o time.")}</div>
+      return `<div class="msg">${av(m.by, "md")}<div class="b"><div class="h"><span class="n">${mine ? "você" : "@" + esc(m.by)}</span><span class="q-caption">${hour(m.ts)}</span>${mine ? `<button class="q-btn ghost xs" data-a="rmChat" data-id="${m.id}" title="Apagar">apagar</button>` : ""}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join("") || (coming.has("chat") ? empty("Carregando…") : empty("Nenhuma mensagem ainda.", "Diga oi para o time."))}</div>
       <form id="lw-msg"><input class="q-field" type="text" placeholder="Mensagem para o time…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Enviar</button></form>`;
     main.querySelector("#lw-msg").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.say(v); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
@@ -310,7 +313,7 @@ function draw() {
     const cur = here(), list = comments.filter((c) => c.noteId === cur.id);
     main.innerHTML = `${e}${cur.id ? `<div class="link">${icon("file")}Comentários na nota: <b>${esc(cur.title || "Sem título")}</b></div>
       <form id="lw-msg"><input class="q-field" type="text" placeholder="Comentar esta nota…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Comentar</button></form>
-      <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || empty("Sem comentários nesta nota.")}</div>`
+      <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || (coming.has("comments") ? empty("Carregando…") : empty("Sem comentários nesta nota."))}</div>`
       : empty("Abra uma nota para ver e escrever comentários.")}`;
     const f = main.querySelector("#lw-msg"); if (f) f.onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.comment(v, cur); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
@@ -348,7 +351,7 @@ async function start() {
     import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-firestore.js`)]);
   const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, writeBatch, onSnapshot, query, orderBy, serverTimestamp } = fs;
   const app = initializeApp(firebaseConfig), auth = getAuth(app);
-  const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+  const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager(), cacheSizeBytes: fs.CACHE_SIZE_UNLIMITED }) });
   auth.languageCode = "pt-BR"; // the e-mail with the link comes in Portuguese
   // the session is kept by Firebase; signing in again (or out) is seen here
   let user = await new Promise((res) => { const off = onAuthStateChanged(auth, (u) => { off(); res(u); }); });
@@ -385,10 +388,10 @@ async function start() {
     }, 400);
   });
   // signed out in another tab
-  onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (loway/firebase/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
+  onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; coming.clear(); err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (loway/firebase/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
   const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
 
-  onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
+  lists.tasks = () => { coming.add("tasks"); onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { coming.delete("tasks"); tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail); };
   onSnapshot(collection(db, "presence"), (s) => {
     // Local writes await a server timestamp on every pointer move.
     people = s.docs.map(d => ({ ...d.data({ serverTimestamps: "estimate" }), uid: d.id }));
@@ -399,9 +402,9 @@ async function start() {
   setInterval(updatePresence, 5000);
 
   // chat and comments fail on their own (e.g. rules not published yet) without taking the rest of the panel down
-  const soft = (what) => (e) => { console.warn("waydocs:", what, e); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
-  onSnapshot(query(collection(db, "chat"), orderBy("ts", "desc"), fs.limit(150)), (s) => { chat = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("chat"));
-  onSnapshot(query(collection(db, "comments"), orderBy("ts", "desc")), (s) => { comments = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("comentários"));
+  const soft = (what) => (e) => { console.warn("waydocs:", what, e); coming.clear(); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
+  lists.chat = () => { coming.add("chat"); onSnapshot(query(collection(db, "chat"), orderBy("ts", "desc"), fs.limit(150)), (s) => { coming.delete("chat"); chat = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("chat")); };
+  lists.comments = () => { coming.add("comments"); onSnapshot(query(collection(db, "comments"), orderBy("ts", "desc")), (s) => { coming.delete("comments"); comments = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("comentários")); };
 
   const t = (id) => doc(db, "tasks", id), stamp = () => ({ updatedAt: serverTimestamp() });
   api = {
@@ -436,7 +439,7 @@ async function start() {
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
-    onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ email: d.id, ...d.data() })); render(); }, fail);
+    lists.admin = () => onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ email: d.id, ...d.data() })); render(); }, fail);
     const say = (ok, text) => { admMsg = { ok, text }; render(); };
     const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (loway/firebase/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
     const pass = () => { const u = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...u)); }; // never shown nor kept: the person sets their own
@@ -622,8 +625,9 @@ async function start() {
     setSyncing(true);
     if (!flushTimer) flushTimer = setTimeout(drainPending, 120);
   });
-  onSnapshot(collection(db, "files"), (s) => {
-    for (const c of s.docChanges()) {
+  const { follow } = await import("./loway-files.js?v=__BUILD__");
+  follow({ fs, db, fail, ready: () => { S.ready = true; if (status === "off") { status = "on"; updatePresence(); } }, take: (changes) => {
+    for (const c of changes) {
       if (c.doc.metadata.hasPendingWrites) continue; // my own write, already here
       const d = c.doc.data();
       if (!d?.path) continue;
@@ -636,8 +640,7 @@ async function start() {
       if (deleted) live.delete(d.path); else live.add(d.path);
       arrive({ path: d.path, dir: !!d.dir, bytes: deleted || d.dir ? null : unb64(data), deleted });
     }
-    S.ready = true;
-  }, fail);
+  } }).catch(fail);
 
   // presence: what I have open, by nickname; a heartbeat keeps "online" true
   // the caret's place (block and offset) goes too, so the others can show my name on my line

@@ -7,6 +7,7 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Parte | Local |
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
+| Leitura dos arquivos do Firestore | `loway/web/loway-files.js` |
 | Regras do Firestore e administração de membros | `loway/firebase/` |
 | Sincronização do editor, presença e pastas | `src/app/loway.rs` |
 | Ações do Waydocs no menu de criação | `src/folders/loway.rs` |
@@ -61,3 +62,7 @@ O Waydocs usa a presença do Firestore em `presence/{uid}`. Cada conta grava no 
 O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 400 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
 
 Execute `node --test loway/tests/pointers.test.mjs` para validar as coordenadas e o envio. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.
+
+## Leituras do Firestore
+
+O plano gratuito dá 50 mil leituras por dia para o time todo. Na primeira vez em um navegador, o app lê todos os documentos de `files` e os guarda no cache do Firestore. Depois disso, pede só o que mudou desde o mais novo e confere a quantidade com uma contagem, que custa uma leitura a cada mil documentos. Se a contagem não bater, lê tudo de novo. Tarefas, chat, comentários e membros são lidos só quando a aba é aberta. Execute `node --test loway/tests/files.test.mjs` para validar.
