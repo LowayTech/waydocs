@@ -10,7 +10,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 window.LOWAY_SYNC = window.LOWAY_SYNC || { inbox: [], ready: false, push() {} };
 const configured = !String(firebaseConfig.apiKey).startsWith("COLE");
 
-// Quiet's components and tokens come from quiet-ui.css (index.html); here only how the panel is laid out:
+// Quiet's components and tokens come from quiet-ui.css (app.html); here only how the panel is laid out:
 // version history's drawer (src/history/drawer.rs), a Popover under the header, 8 off the window's edges.
 const css = `
 #lw{position:fixed;top:calc(56px + env(safe-area-inset-top));right:8px;bottom:calc(8px + max(env(safe-area-inset-bottom),var(--lw-kb,0px)));width:min(400px,calc(100vw - 16px));z-index:21;display:none;flex-direction:column;overflow:hidden}
