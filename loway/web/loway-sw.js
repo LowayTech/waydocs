@@ -19,7 +19,7 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-// Safari can get an empty 421 before any script in index.html runs.
+// Safari can get an empty 421 before any script in the page runs.
 async function retryFetch(request, options) {
   try {
     const response = await fetch(request, options);
@@ -33,14 +33,17 @@ async function retryFetch(request, options) {
   return fetch(request, { cache: "no-store" });
 }
 
+// The editor's page (app.html, served at /app); / is the landing (index.html), left to the network.
+const HOME = "/app";
+
 // Only save the public shell for this exact build, never a library URL.
 async function rememberHome(response) {
   try {
-    response ??= await retryFetch("/", { cache: "no-store" });
+    response ??= await retryFetch(HOME, { cache: "no-store" });
     if (response.status !== 200 || response.redirected) return;
     const html = await response.clone().text();
     if (html.includes(`href="./quiet_md.js?v=${VERSION.slice("waydocs-".length)}"`)) {
-      await (await caches.open(VERSION)).put("/", response);
+      await (await caches.open(VERSION)).put(HOME, response);
     }
   } catch (error) { console.warn("Waydocs offline page unavailable", error); }
 }
@@ -50,14 +53,14 @@ async function home(event, url) {
     const response = await retryFetch(event.request);
     if (response.status !== 421) {
       // Repair a missing shell after an interrupted install or a rolling deploy.
-      if (url.pathname === "/" && !url.search && response.status === 200) {
+      if (url.pathname === HOME && !url.search && response.status === 200) {
         event.waitUntil(rememberHome(response.clone()));
       }
       return response;
     }
   } catch (error) { console.warn("Waydocs network unavailable", error); }
   try {
-    const cached = await (await caches.open(VERSION)).match("/");
+    const cached = await (await caches.open(VERSION)).match(HOME);
     if (cached?.status === 200) return cached;
   } catch (error) { console.warn("Waydocs cache unavailable", error); }
   return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8">
@@ -67,8 +70,18 @@ async function home(event, url) {
     <h1>Não foi possível abrir o Waydocs</h1>
     <p>Verifique sua conexão e tente novamente. No endereço alternativo, talvez seja necessário entrar de novo.</p>
     <a href="">Tentar novamente</a>
-    <a href="https://waydocs-41m.pages.dev/" rel="noreferrer">Abrir pelo Cloudflare Pages</a></html>`,
+    <a href="https://waydocs-41m.pages.dev/app" rel="noreferrer">Abrir pelo Cloudflare Pages</a></html>`,
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+// A landing (/) vem da rede, com a mesma recuperação de 421 do editor. Sem rede, ou se o 421 continuar,
+// segue para o editor guardado com os mesmos parâmetros (o navegador mantém o #).
+async function landing(request, url) {
+  try {
+    const response = await retryFetch(request);
+    if (response.status !== 421) return response;
+  } catch (error) { console.warn("Waydocs network unavailable", error); }
+  return Response.redirect(HOME + url.search);
 }
 
 async function asset(request) {
@@ -90,7 +103,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin || request.headers.has("range")) return;
   if (request.mode === "navigate") {
-    if (url.pathname !== "/" && url.pathname !== "/index.html") return;
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      event.respondWith(landing(request, url));
+      return;
+    }
+    if (url.pathname !== HOME && url.pathname !== HOME + ".html") return;
     event.respondWith(home(event, url));
     return;
   }

@@ -21,7 +21,7 @@ const pack = async (obj) => b64(new Uint8Array(await new Response(new Blob([JSON
 const unpack = async (s) => JSON.parse(await new Response(new Blob([unb64(s)]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
 const MAX = 900_000; // Firestore: 1 MiB per document
 
-// Quiet's components and tokens come from quiet-ui.css (index.html); here only the page's layout: a Quiet page
+// Quiet's components and tokens come from quiet-ui.css (app.html); here only the page's layout: a Quiet page
 // (`background`) under a 48pt header (design::HEADER_H) of ghost buttons, the sheets as cards.
 const css = `
 #lw-sh{position:fixed;inset:0 0 var(--lw-kb,0px);z-index:25;background:var(--q-bg);display:none;flex-direction:column}

@@ -2,7 +2,7 @@
    src/design/mod.rs (shadcn Nova colours on Vega geometry, affectUI edges) and its components
    (docs/design/COMPONENTS.md), one class per component. The Rust code is the reference: a value here
    that disagrees with it is a bug here. The look follows the editor's (`window.LOWAY_DARK`, set by
-   src/app/loway.rs) through `html[data-quiet]`; index.html sets it from the system until the editor runs. */
+   src/app/loway.rs) through `html[data-quiet]`; loway-theme.js sets it from the person's choice (or the system) until the editor runs. */
 
 @font-face { font-family: QuietInter; src: url("./fonts/Inter-Regular.ttf"); font-weight: 400; }
 @font-face { font-family: QuietInter; src: url("./fonts/Inter-Medium.ttf"); font-weight: 500; }
@@ -13,7 +13,7 @@
   color-scheme: light;
   --q-font: QuietInter, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   /* design::color, light */
-  --q-fg: #0a0a0a; --q-bg: #ffffff; --q-window: #eff0f1; --q-popover: #ffffff; --q-card: #ffffff;
+  --q-fg: #0a0a0a; --q-bg: #ffffff; --q-window: #ffffff; --q-popover: #ffffff; --q-card: #ffffff;
   --q-primary: #171717; --q-primary-fg: #fafafa; --q-primary-hover: rgb(23 23 23 / .8);
   --q-secondary: #f5f5f5; --q-secondary-fg: #171717; --q-secondary-hover: #e7e7e7;
   --q-muted: #f5f5f5; --q-muted-fg: #737373; --q-accent: #f5f5f5; --q-accent-fg: #171717;
@@ -41,7 +41,7 @@
 }
 :root[data-quiet="dark"] {
   color-scheme: dark;
-  --q-fg: #fafafa; --q-bg: #1c1c1c; --q-window: #262727; --q-popover: #262626; --q-card: #262626;
+  --q-fg: #fafafa; --q-bg: #000000; --q-window: #000000; --q-popover: #262626; --q-card: #262626;
   --q-primary: #e5e5e5; --q-primary-fg: #171717; --q-primary-hover: rgb(229 229 229 / .8);
   --q-secondary: #262626; --q-secondary-fg: #fafafa; --q-secondary-hover: #2f2f2f;
   --q-muted: #262626; --q-muted-fg: #a1a1a1; --q-accent: #404040; --q-accent-fg: #fafafa;
@@ -233,3 +233,16 @@ button.q-card:hover, a.q-card:hover { box-shadow: 0 0 0 .5px var(--q-ring), var(
 
 /* The scroll bar of a Quiet list (src/design/scroll.rs): a thin thumb on no track. */
 .q-scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--q-thumb) transparent; }
+
+/* a aparência (loway-theme.js): um ícone que abre as opções, na página inicial e no login */
+.wd-theme { position: relative; }
+.wd-theme button { border: 0; background: none; color: inherit; cursor: pointer; }
+.wd-theme button:focus-visible { outline: 2px solid var(--q-ring); outline-offset: 1px; }
+.wd-theme > button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 10px; opacity: .55; }
+.wd-theme > button:hover, .wd-theme > button[aria-expanded="true"] { opacity: 1; background: color-mix(in srgb, currentColor 9%, transparent); }
+.wd-theme > div { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; min-width: 148px; padding: 4px; border-radius: 12px; background: var(--q-popover); color: var(--q-fg); box-shadow: var(--q-shadow-popover); }
+.wd-theme > div[hidden] { display: none; }
+.wd-theme > div button { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border-radius: 8px; font: 400 14px/1 var(--q-font); text-align: left; }
+.wd-theme > div button:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
+.wd-theme > div button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
+@media (pointer: coarse) { .wd-theme > button { width: 44px; height: 44px; } .wd-theme > div button { height: 44px; font-size: 16px; } }
