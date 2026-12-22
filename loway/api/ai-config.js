@@ -45,7 +45,9 @@ export const AUTO = {
 };
 
 // characters a request can have, field by field; `image` as a data URL (the panel shrinks the picture until it fits)
-export const LIMITS = { instruction: 4000, title: 300, text: 60000, previous: 30000 };
+export const LIMITS = { instruction: 4000, title: 300, text: 60000 };
+// what was said before about the note goes along, the latest first, up to this many characters
+export const HISTORY_CHARS = 40000;
 export const IMAGE_CHARS = 900000;
 // a model only the variables know, until AI_LIMITS says more
 export const UNKNOWN_LIMIT = 20;

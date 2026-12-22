@@ -448,7 +448,7 @@ async function start() {
 
   // the AI panel (loway-ai.js); its button in the editor's header shows once it is here
   import("./loway-ai.js?v=__BUILD__").then(({ mount }) => {
-    mount({ token: () => user.getIdToken(), canWrite: me.canWrite, icon, opened: () => toggle(false) });
+    mount({ token: () => user.getIdToken(), who: me.uid, canWrite: me.canWrite, icon, opened: () => toggle(false) });
     window.LOWAY_ONLINE_CHANGED = true;
   }).catch((e) => console.warn("waydocs: IA", e));
 

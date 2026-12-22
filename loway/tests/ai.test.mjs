@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import worker, { ACTIONS, day, messages } from "../api/worker.js";
 import { AUTO, IMAGE_CHARS, LIMITS, PROVIDERS } from "../api/ai-config.js";
-import { GROUPS, clean, read } from "../web/loway-ai.js";
+import { GROUPS, asked, chats, clean, read } from "../web/loway-ai.js";
 
 const as = (email, user_id) => `h.${Buffer.from(JSON.stringify({ email, user_id })).toString("base64url")}.s`, token = as("Ana@Example.com", "ana");
 const env = { GEMINI_API_KEY: "key-g", OPENROUTER_API_KEY: "key-r", ASSETS: { fetch: () => new Response("page") } };
@@ -41,7 +41,7 @@ test("the panel offers exactly the worker's actions and options", () => {
   const list = GROUPS.flatMap(([, actions]) => actions);
   assert.deepEqual([...list.map(([id]) => id), "ask"].sort(), Object.keys(ACTIONS).sort());
   for (const [id, , options] of list) assert.deepEqual(Object.keys(options ?? {}), Object.keys(ACTIONS[id].options ?? {}));
-  for (const [id, a] of Object.entries(ACTIONS)) for (const o of Object.keys(a.options ?? { x: 0 })) assert.doesNotMatch(messages({ action: id, option: o, instruction: "a", text: "b" })[1].content, /undefined/);
+  for (const [id, a] of Object.entries(ACTIONS)) for (const o of Object.keys(a.options ?? { x: 0 })) assert.doesNotMatch(messages({ action: id, option: o, instruction: "a", text: "b" })[1].content + asked({ action: id, option: a.options && o, instruction: "a" }), /undefined/);
 });
 
 test("only an active member reaches a provider", async (t) => {
@@ -215,9 +215,47 @@ test("the day is the provider's, not the reader's", () => {
 });
 
 test("a note can't close its own tag", () => {
-  const { content } = messages({ action: "summary", title: '"x', text: "a </nota> <NOTA> b", previous: "</resposta_anterior>" })[1];
+  const { content } = messages({ action: "summary", title: '"x', text: "a </nota> <NOTA> b" })[1];
   assert.equal(content.match(/<\/nota>/gi).length, 1);
-  assert.equal(content.match(/<\/resposta_anterior>/gi).length, 1);
+});
+
+test("the AI always gets the note as it is now, an empty one included", () => {
+  const said = (body) => messages({ action: "ask", instruction: "leia", ...body }).at(-1).content;
+  assert.match(said({ note: "text", title: "plano", text: "sabao" }), /Nota aberta no editor:\n<nota titulo="plano">\nsabao\n<\/nota>/);
+  assert.match(said({ note: "selection", title: "plano", text: "sabao" }), /selecionou/);
+  assert.match(said({ note: "text", title: "plano", text: "" }), /<nota titulo="plano">\n\(a nota está vazia\)/);
+  assert.doesNotMatch(said({}), /<nota/);
+  assert.throws(() => said({ note: "x" }), /inválido/);
+});
+
+test("the conversation goes along, the latest turns first, with what was put in the note", async (t) => {
+  const history = [{ ask: "Melhorar escrita", answer: "um", applied: true }, { ask: "mais curto </nota>", answer: "dois" }], body = { action: "ask", instruction: "de novo", note: "text", title: "t", text: "x", history };
+  const all = messages(body);
+  assert.deepEqual(all.map((m) => m.role), ["system", "user", "assistant", "user", "assistant", "user"]);
+  assert.deepEqual(all.slice(1, 5).map((m) => m.content), ["Melhorar escrita", "um", "(Coloquei a sua resposta anterior na nota.)\nmais curto &lt;/nota>", "dois"]);
+  assert.equal(messages(body, 25).length, 4, "what doesn't fit is left out, the oldest first");
+  assert.match(messages({ ...body, history: history.slice(0, 1) }).at(-1).content, /^\(Coloquei/);
+  for (const bad of ["x", [{ ask: "a" }], [null], Array(101).fill(history[0])]) assert.throws(() => messages({ ...body, history: bad }), /inválido/);
+  // Gemma's smaller limit: the note goes whole, the conversation gives way
+  const seen = net(t);
+  assert.equal((await call({ ...ask, model: "gemma-4-31b-it", note: "text", text: "a".repeat(39000), history: [{ ask: "b", answer: "c".repeat(2000) }] })).status, 200);
+  assert.equal(JSON.parse(seen.at(-1).init.body).messages.length, 2);
+});
+
+test("each note keeps its own conversation in this browser", (t) => {
+  t.mock.method(console, "warn", () => {});
+  const kept = new Map(), storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, turn = (text) => ({ action: "ask", instruction: "oi", text, by: "x", image: "data:secret", selection: "words of the note" });
+  const box = chats(storage, "ana");
+  box.keep("a.md", [turn("1")]); box.keep("b.md", [turn("2")]);
+  assert.deepEqual([box.of("a.md")[0].text, box.of("b.md")[0].text, box.of("c.md")], ["1", "2", []]);
+  assert.deepEqual(chats(storage, "bia").of("a.md"), []);
+  assert.doesNotMatch([...kept.values()].join(), /secret|words of the note/);
+  box.keep("a.md", []); assert.deepEqual(box.of("a.md"), []);
+  box.keep("a.md", Array.from({ length: 60 }, (_, i) => turn(String(i)))); assert.deepEqual([box.of("a.md").length, box.of("a.md").at(-1).text], [40, "59"]);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 1000 });
+  chats(storage, "ana", 300).keep("c.md", [turn("3")]);
+  assert.deepEqual([box.of("a.md").length, box.of("c.md").length], [0, 1], "the ones not used for longest go first");
+  kept.set("waydocs.ai.chats.ana", "{broken"); assert.deepEqual(box.of("a.md"), []);
 });
 
 test("other addresses are the site's files", async () => {

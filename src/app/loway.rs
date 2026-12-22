@@ -249,7 +249,7 @@ pub fn tick(cx: &mut App) {
 }
 
 /// The AI panel (loway/web/loway-ai.js) and the open page. `LOWAY_AI_ASK = n` is answered on
-/// `LOWAY_AI_TEXT` ({n, id, title, selection, text, editable}; no id without a page that holds text);
+/// `LOWAY_AI_TEXT` ({n, id, path, title, selection, text, editable}; no id without a page that holds text);
 /// `LOWAY_AI_PUT = {n, id, text, was?}` writes in the page, answered on `LOWAY_AI_DONE` ({n, error}).
 fn ai_bridge(window: &web_sys::Window, w: &mut Workspace, win: &mut gpui::Window, cx: &mut gpui::Context<Workspace>) {
     let page = match (w.view, w.current.as_ref()) { (View::Doc, Some(id)) => w.editor.clone().map(|e| (id.clone(), e)), _ => None };
@@ -261,6 +261,7 @@ fn ai_bridge(window: &web_sys::Window, w: &mut Workspace, win: &mut gpui::Window
         if let Some((id, ed)) = &page && let Some((selection, text)) = ed.read(cx).ai_context() {
             let title = w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default();
             set(&o, "id", &id.into()); set(&o, "title", &title.into());
+            if let Some(p) = path_of(w, id) { set(&o, "path", &p.into()); }
             set(&o, "selection", &selection.into()); set(&o, "text", &text.into());
             set(&o, "editable", &(!ed.read(cx).read_only).into());
         }

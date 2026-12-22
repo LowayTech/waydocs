@@ -123,7 +123,7 @@ where
 }
 
 /// A row that runs editor code.
-fn act_row<F>(cx: &Context<Editor>, id: impl Into<ElementId>, icon_name: &str, label: impl Into<SharedString>, f: F) -> MenuItem
+pub(super) fn act_row<F>(cx: &Context<Editor>, id: impl Into<ElementId>, icon_name: &str, label: impl Into<SharedString>, f: F) -> MenuItem
 where
     F: Fn(&mut Editor, &mut Window, &mut Context<Editor>) + 'static,
 {
@@ -199,6 +199,17 @@ impl Editor {
         Some(at(crate::design::menu::at_pointer(pos), Anchor::TopLeft, el))
     }
 
+    /// Waydocs' AI, after the page's own rows (the submenus hang by the height of what is above them).
+    #[cfg_attr(not(target_family = "wasm"), allow(unused_variables))]
+    fn ctx_ai_rows(&self, p: Panel, kind: CtxKind, cx: &mut Context<Self>) -> Panel {
+        #[cfg(target_family = "wasm")]
+        {
+            let rows = super::loway::ai_rows(self, kind, cx);
+            if !rows.is_empty() { return rows.into_iter().fold(p.rule(), Panel::push).when(kind == CtxKind::Selection, Panel::rule) }
+        }
+        p
+    }
+
     /// The right-click menu at `pos` (page coordinates).
     pub(super) fn ctx_menu(&self, pos: Point<Pixels>, kind: CtxKind, sub: Option<CtxSub>, cx: &mut Context<Self>) -> Option<AnyElement> {
         let mut p = Panel::new();
@@ -225,6 +236,7 @@ impl Editor {
                     .push(fire_row(cx, "ctx-code", "code", crate::l10n::text("行内代码"), k::InlineCode))
                     .push(fire_row(cx, "ctx-comment", "comment", crate::l10n::text("评论"), k::AddComment));
                 if let Some(r) = self.ctx_comment_row(cx) { p = p.push(r) }
+                p = self.ctx_ai_rows(p, kind, cx);
                 p = p
                     .push(
                         danger_row("ctx-delete", "trash-2", crate::l10n::text("删除"))
@@ -242,6 +254,7 @@ impl Editor {
                 }
                 p = p.push(fire_row(cx, "ctx-all", "batch", crate::l10n::text("全选"), k::SelectAll));
                 if let Some(r) = self.ctx_comment_row(cx) { p = p.rule().push(r) }
+                p = self.ctx_ai_rows(p, kind, cx);
             }
             CtxKind::Caret | CtxKind::Title => {
                 p = p
@@ -261,6 +274,7 @@ impl Editor {
                         .push(fire_row(cx, "ctx-down", "caret-down", crate::l10n::text("下移块"), k::MoveBlockDown));
                     if let Some(r) = self.ctx_comment_row(cx) { p = p.rule().push(r) }
                 }
+                p = self.ctx_ai_rows(p, kind, cx);
             }
             CtxKind::Cell { block, row, col } => {
                 // 合并 needs the cell selection the user made: right-clicking

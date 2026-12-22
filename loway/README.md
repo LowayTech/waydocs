@@ -34,6 +34,10 @@ O Waydocs não oferece bancos de dados, que dependem do SQLite: a opção não a
 
 O botão com a faísca, ao lado de Equipe, abre o painel da IA. A pessoa escreve um pedido ou escolhe uma função pronta (melhorar, corrigir, encurtar, alongar, simplificar, mudar o tom, resumir, listar pontos, extrair tarefas, explicar, virar tabela, traduzir, continuar, ideias, esboço, e-mail, post e pauta). A IA usa o trecho selecionado ou, sem seleção, a nota aberta. Dá para desmarcar esse uso em pedidos livres. A resposta só entra na nota quando a pessoa escolhe substituir a seleção ou inserir abaixo.
 
+Cada nota tem a sua conversa. Todo pedido leva a versão atual da nota, o que já foi pedido, as respostas e quais delas entraram na nota, até 40.000 caracteres, do mais recente para o mais antigo. A conversa fica no `localStorage` do navegador, separada por conta e pelo caminho da nota. Ela não aparece para o time nem em outro computador, e recomeça se a nota for movida ou renomeada. Ficam guardados os últimos 40 pedidos de cada nota, sem o texto dela e sem as imagens. Limpar apaga a conversa da nota aberta.
+
+O botão direito no texto abre o chat e, com um trecho selecionado, melhora, corrige ou traduz esse trecho (para o português ou, se já estiver em português, para o inglês). Sem seleção, melhora ou corrige o parágrafo clicado. A escolha já envia o pedido e gasta um da cota.
+
 O navegador chama `/api/ai` com o token do Firebase. A função confere no Firestore se a conta é de um membro ativo e chama o provedor. As chaves ficam nos segredos do projeto `waydocs` no Cloudflare Pages e nunca vão para o navegador nem para o repositório. Só entram modelos gratuitos:
 
 | Segredo | Modelos e pedidos por dia, do time todo | Renova |
