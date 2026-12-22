@@ -913,6 +913,44 @@ impl Editor {
         Some((ix, self.core.sel.head.offset as u32, t.text.chars().take(70).collect()))
     }
 
+    /// What the AI panel reads (src/app/loway.rs): the selection ("" when nothing is selected) and
+    /// the whole page, as Markdown. `None` in a 画板 or a 数据表 file.
+    #[cfg(target_family = "wasm")]
+    pub fn ai_context(&self) -> Option<(String, String)> {
+        if self.board_file || self.table_file { return None }
+        let md = |blocks: &[Block]| crate::markdown::clipboard(None, blocks, &crate::store::Store::active_dir(), Some(fdl_core::table::block_markdown));
+        let selected = if self.core.cell_sel.is_some() { md(&self.core.selected_cells_content()) }
+            else if self.core.in_block_mode() || !self.core.sel.is_collapsed() { md(&self.core.selected_blocks_content()) }
+            else { String::new() };
+        Some((selected, md(&self.core.doc.blocks)))
+    }
+
+    /// The AI panel's answer into the page, one undo step: over the selection when `was` is what
+    /// it held (an answer about words no longer selected must not replace others), else after the
+    /// caret's block. The error is a word for the panel to explain.
+    #[cfg(target_family = "wasm")]
+    pub fn ai_insert(&mut self, text: &str, was: Option<&str>, window: &mut Window, cx: &mut Context<Self>) -> Result<(), &'static str> {
+        let (selected, _) = self.ai_context().ok_or("unsupported")?;
+        if self.read_only { return Err("locked") }
+        self.core.extra.clear();
+        if let Some(was) = was {
+            if self.core.cell_sel.is_some() { return Err("cells") }
+            if selected.is_empty() || selected != was { return Err("moved") }
+            let over_blocks = self.core.in_block_mode();
+            if over_blocks { self.core.begin_group(); self.core.paste_over_block_sel(); }
+            self.core.paste_markdown(text);
+            if over_blocks { self.core.end_group(); }
+        } else {
+            let blocks = crate::paste::markdown_to_blocks(text, Default::default());
+            if blocks.is_empty() { return Err("empty") }
+            self.core.sel = Selection::caret(self.core.ordered().1);
+            self.core.insert_blocks(blocks);
+        }
+        self.slash = None;
+        self.changed(window, cx);
+        Ok(())
+    }
+
     /// Where other people's carets (block place and offset, as `caret_snippet` gave them) are on screen now, in
     /// window coordinates `[x, top, height]`; `None` for one whose line is not drawn (scrolled away, hidden).
     pub fn peer_rects(&self, peers: &[(u32, u32)]) -> Vec<Option<[f32; 3]>> {

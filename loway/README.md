@@ -7,6 +7,8 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Parte | Local |
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
+| Painel da IA | `loway/web/loway-ai.js` |
+| Função da IA na Cloudflare | `loway/api/worker.js` |
 | Regras do Firestore e do Realtime Database, administração de membros | `loway/firebase/` |
 | Sincronização do editor, presença e pastas | `src/app/loway.rs` |
 | Ações do Waydocs no menu de criação | `src/folders/loway.rs` |
@@ -26,7 +28,23 @@ O código Rust é a referência. Quando um valor do design system mudar, atualiz
 
 O menu de criação usa o mesmo componente GPUI do Quiet para todas as opções. A ação Planilha está disponível quando o painel registra `LOWAY_CREATE_SHEET` para quem tem permissão de edição. Ela abre o formulário de nome. O Firestore continua validando cada gravação. As planilhas pertencem à equipe e ficam na coleção `sheets`. A pasta do documento atual não determina o destino.
 
-A ação Database conserva o comportamento anterior do fork. No Waydocs web sem SQLite, ela abre a lista de planilhas. O aplicativo nativo conserva a criação de bancos de dados do Quiet.
+O Waydocs não oferece bancos de dados, que dependem do SQLite: a opção não aparece no menu de criação, no menu "/" nem na importação de CSV. Quem só lê vê Planilhas no lugar de Planilha, para abrir a lista. A página Sincronização das configurações também não aparece, porque é da nuvem do Quiet. O aplicativo nativo conserva os dois.
+
+## IA
+
+O botão com a faísca, ao lado de Equipe, abre o painel da IA. A pessoa escreve um pedido ou escolhe uma função pronta (melhorar, corrigir, encurtar, alongar, simplificar, mudar o tom, resumir, listar pontos, extrair tarefas, explicar, virar tabela, traduzir, continuar, ideias, esboço, e-mail, post e pauta). A IA usa o trecho selecionado ou, sem seleção, a nota aberta. Dá para desmarcar esse uso em pedidos livres. A resposta só entra na nota quando a pessoa escolhe substituir a seleção ou inserir abaixo.
+
+O navegador chama `/api/ai` com o token do Firebase. A função confere no Firestore se a conta é de um membro ativo e chama o provedor. As chaves ficam nos segredos do projeto `waydocs` no Cloudflare Pages e nunca vão para o navegador nem para o repositório:
+
+| Segredo | Provedor | Modelo padrão | Variável para trocar o modelo |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | Gemini | `gemini-3.8-flash` | `GEMINI_MODEL` |
+| `OPENAI_API_KEY` | OpenAI | `gpt-6-luna` | `OPENAI_MODEL` |
+| `DEEPSEEK_API_KEY` | DeepSeek | `deepseek-flash` | `DEEPSEEK_MODEL` |
+
+Basta uma chave. Provedor sem chave não aparece no painel. Para cadastrar, rode `npx wrangler pages secret put GEMINI_API_KEY --project-name waydocs` ou use Settings › Variables and Secrets no painel da Cloudflare. O valor passa a valer no próximo deploy. Não há limite de uso por pessoa: defina um teto de gasto na conta de cada provedor.
+
+Para testar no computador, copie `loway/api/.dev.vars.example` para `.dev.vars` na raiz do repositório, preencha uma chave e rode `npx wrangler pages dev dist-web`. O Git ignora `.dev.vars`. Os testes são `node --test loway/tests/ai.test.mjs` e não chamam nenhum provedor.
 
 ## Pastas de projeto
 

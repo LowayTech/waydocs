@@ -89,6 +89,10 @@ for f in avif_enc.js avif_enc.wasm LICENSE; do
   [ -f "$frontend/avif/$f" ] || die "$frontend/avif/$f nao existe"
   cp "$frontend/avif/$f" "$out/avif/$f"
 done
+# a IA: o painel e a funcao do Cloudflare (_worker.js), chamada so em /api/*; o resto continua estatico
+cp "$frontend/loway-ai.js" "$out/loway-ai.js"
+cp "$repo/loway/api/worker.js" "$out/_worker.js"
+echo '{"version":1,"include":["/api/*"],"exclude":[]}' > "$out/_routes.json"
 stamp=$( (git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S) | head -n1)
 sed -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"waydocs-$stamp\";/" "$frontend/loway-sw.js" > "$out/loway-sw.js"
 grep -q "waydocs-$stamp" "$out/loway-sw.js" || die "nao consegui carimbar a versao do service worker"
@@ -126,6 +130,9 @@ fail=0
 for f in index.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css login-globe.js land.json loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
   [ -e "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }
 done
+for f in loway-ai.js _worker.js _routes.json; do [ -s "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }; done
+# chaves de API so existem como segredos do Cloudflare
+if find "$out" -name '.dev.vars*' -o -name '.env*' | grep -q . || grep -rlE --include='*.js' --include='*.html' --include='*.json' '(^|[^A-Za-z0-9])sk-(proj-)?[A-Za-z0-9_-]{24,}' "$out" | grep -q .; then echo "chave de API na saida" >&2; fail=1; fi
 if grep -q "COLE" "$out/loway-config.js"; then echo "loway-config.js ainda tem valor de exemplo (COLE...)" >&2; fail=1; fi
 grep -q "apiKey" "$out/loway-config.js" || { echo "loway-config.js sem firebaseConfig" >&2; fail=1; }
 # nada sigiloso no que vai ao ar

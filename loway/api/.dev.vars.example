@@ -1,0 +1,9 @@
+# Copie para .dev.vars na raiz do repositório (o Git ignora) e preencha pelo menos uma chave.
+# Em produção, cadastre os mesmos nomes como segredos do projeto waydocs no Cloudflare Pages.
+GEMINI_API_KEY=
+OPENAI_API_KEY=
+DEEPSEEK_API_KEY=
+# Opcional: trocar o modelo de um provedor
+# GEMINI_MODEL=
+# OPENAI_MODEL=
+# DEEPSEEK_MODEL=

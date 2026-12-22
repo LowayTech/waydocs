@@ -11,6 +11,14 @@ pub(crate) fn team_button() -> Option<crate::design::Button> {
     { None }
 }
 
+/// Waydocs' AI panel (loway/web/loway-ai.js), beside the team's.
+pub(crate) fn ai_button() -> Option<crate::design::Button> {
+    #[cfg(target_family = "wasm")]
+    { loway::ai_button() }
+    #[cfg(not(target_family = "wasm"))]
+    { None }
+}
+
 /// What a 新建 row makes.
 #[derive(Clone, Copy)]
 pub(crate) enum Make {
