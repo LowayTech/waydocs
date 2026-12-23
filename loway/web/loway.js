@@ -231,10 +231,18 @@ function loginDialog({ signIn, reset }) {
   });
 }
 // A signed-in account the admin has not released (or has switched off): nothing is loaded, only this screen.
-function blockedDialog(email, signOutFn) {
-  const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap solo"><div class="box q-dialog small q-raised"><div><h2>Acesso <em>não liberado</em></h2>
-    <p>A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.</p></div>
-    <footer><button class="btn q-btn primary">Sair</button></footer></div></div></div>`);  d.querySelector(".btn").onclick = signOutFn;
+// `error`: the answer never came, which says nothing about the account
+function blockedDialog(email, signOutFn, error) {
+  // Firestore's free day starts over at midnight in California
+  const back = () => { const h = +new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(), t = new Date(Date.now() + (24 - h) * 3600_000); t.setMinutes(0, 0, 0); return t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  const [title, text] = !error ? ["Acesso <em>não liberado</em>", `A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.`]
+    : error.code === "resource-exhausted" ? ["Limite diário <em>atingido</em>", `O banco de dados chegou ao limite gratuito de hoje. O Waydocs volta por volta das ${back()}. O que você escreveu e ainda não foi enviado continua guardado neste navegador.`]
+    // out of quota, Firestore may only say it is unavailable
+    : navigator.onLine === false ? ["Sem <em>conexão</em>", "Não foi possível conferir seu acesso. Verifique a internet e tente de novo."]
+    : ["O banco <em>não respondeu</em>", `Não foi possível conferir seu acesso. Tente de novo em instantes. Se for o limite gratuito do dia, ele zera por volta das ${back()}.`];
+  const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap solo"><div class="box q-dialog small q-raised"><div><h2>${title}</h2>
+    <p>${text}</p></div>
+    <footer><button class="btn q-btn primary">${error ? "Tentar de novo" : "Sair"}</button></footer></div></div></div>`);  d.querySelector(".btn").onclick = error ? () => location.reload() : signOutFn;
   for (const t of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel"]) d.addEventListener(t, (e) => e.stopPropagation());
   document.body.append(d);
 }
@@ -374,10 +382,10 @@ async function start() {
   if (!user) user = await loginDialog({ signIn: async (mail, pass) => (await signInWithEmailAndPassword(auth, mail, pass)).user, reset: (mail) => sendPasswordResetEmail(auth, mail) });
   const mail = (user.email || "").toLowerCase();
   // who may come in (and who administers) is the `members` collection; the rules check the same document
-  let mine = null;
-  try { const s = await getDoc(doc(db, "members", mail)); mine = s.exists() ? s.data() : null; } catch (e) { console.warn("waydocs: members", e); }
+  let mine = null, unsure = null;
+  try { const s = await getDoc(doc(db, "members", mail)); mine = s.exists() ? s.data() : null; } catch (e) { unsure = e; console.warn("waydocs: members", e); }
   const signOutNow = async () => { await signOut(auth); location.reload(); };
-  if (!(mine && mine.active === true)) { status = "off"; blockedDialog(mail, signOutNow); return; }
+  if (!(mine && mine.active === true)) { status = "off"; blockedDialog(mail, signOutNow, unsure?.code === "permission-denied" ? null : unsure); return; }
   const admin = mine.role === "admin";
   const nick = (mine.name || user.displayName || mail.split("@")[0]).trim();
   me = { uid: user.uid, nick, mail, admin, canWrite: admin || mine.role === "editor" };
@@ -449,7 +457,7 @@ async function start() {
 
   // the AI panel (loway-ai.js); its button in the editor's header shows once it is here
   import("./loway-ai.js?v=__BUILD__").then(({ mount }) => {
-    mount({ token: () => user.getIdToken(), who: me.uid, canWrite: me.canWrite, icon, opened: () => toggle(false) });
+    mount({ token: () => user.getIdToken(), who: me.uid, canWrite: me.canWrite, icon, opened: () => toggle(false), where: (path) => whereIs(path) });
     window.LOWAY_ONLINE_CHANGED = true;
   }).catch((e) => console.warn("waydocs: IA", e));
 
