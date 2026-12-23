@@ -115,7 +115,7 @@ export function store({ ask, fs, db, docs = new Map(), pause = 60, pieces = PIEC
     if (k > 3) await new Promise((r) => setTimeout(r, pause * Math.random()));
     fresh.clear(); if (!ids.some(behind)) await Promise.all(ids.map(read));
     if (!ids.some((id) => (docs.get(id)?.v ?? 0) !== were.get(id))) throw e;
-    if (k >= 40) throw Object.assign(new Error("Muita gente gravando ao mesmo tempo."), { code: "aborted", cause: e });
+    if (k >= 40) throw Object.assign(new Error("Outras pessoas estão gravando esta nota agora."), { code: "aborted", at: e.at, cause: e });
     for (const id of ids) fresh.add(id);
   };
   const near = (list) => list.filter(([, f]) => !heavy(f.path)).map(([id]) => id);

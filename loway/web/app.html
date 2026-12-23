@@ -90,9 +90,20 @@
   }
   download("./loway.js", loadModule).catch(e => window.waydocsFailure("Não foi possível carregar o login.", e));
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./loway-sw.js", { updateViaCache: "none" }).catch(console.warn);
-  download("./quiet_md.js", loadModule)
-    .then(async m => m.default({ module_or_path: await download("./quiet_md_bg.wasm", loadWasm) }))
-    .catch(e => window.waydocsFailure("Não foi possível iniciar o editor.", e));
+  // The editor draws with WebGPU or WebGL2. Without both it would only say so in English, over the loading words.
+  async function canDraw() {
+    const adapter = await navigator.gpu?.requestAdapter().catch(() => null);
+    return !!adapter || !!document.createElement("canvas").getContext("webgl2");
+  }
+  canDraw().then(ok => {
+    if (!ok) {
+      document.getElementById("status").textContent = "";
+      return window.waydocsFailure("Este navegador não consegue desenhar o editor. Ative a aceleração gráfica nas configurações dele ou use uma versão recente do Chrome, Edge ou Firefox.", "no WebGPU or WebGL2");
+    }
+    return download("./quiet_md.js", loadModule)
+      .then(async m => m.default({ module_or_path: await download("./quiet_md_bg.wasm", loadWasm) }))
+      .catch(e => window.waydocsFailure("Não foi possível iniciar o editor.", e));
+  });
 </script>
 </body>
 </html>

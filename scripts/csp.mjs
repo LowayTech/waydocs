@@ -13,8 +13,8 @@ export function csp(dir) {
     [...readFileSync(join(dir, f), "utf8").replace(/\r\n?/g, "\n").matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, s]) => `'sha256-${createHash("sha256").update(s).digest("base64")}'`));
   return Object.entries({
     "default-src": "'self'",
-    // Firebase; the spreadsheets (Univer); the Realtime Database where WebSocket is blocked, which asks with scripts
-    "script-src": ["'self'", "'wasm-unsafe-eval'", ...new Set(inline), "https://www.gstatic.com/firebasejs/", "https://esm.sh", "https://*.firebaseio.com", "https://*.firebasedatabase.app"].join(" "),
+    // Firebase; the spreadsheets (Univer); Cloudflare's visit counter, which it adds to the pages it serves; the Realtime Database where WebSocket is blocked, which asks with scripts
+    "script-src": ["'self'", "'wasm-unsafe-eval'", ...new Set(inline), "https://www.gstatic.com/firebasejs/", "https://esm.sh", "https://static.cloudflareinsights.com", "https://*.firebaseio.com", "https://*.firebasedatabase.app"].join(" "),
     "style-src": "'self' 'unsafe-inline' https://cdn.jsdelivr.net",
     // the notes' pictures and what the editor asks for can be anywhere
     "img-src": "'self' data: blob: https:",

@@ -30,7 +30,7 @@ As regras (`loway/firebase/firestore.rules`) só aceitam contas com e-mail confi
 
 O deploy do site não publica as regras. Antes de publicá-las, coloque a versão nova do site no ar e rode `node members.mjs unverified` em `loway/firebase/` para ver quem ainda não confirmou o e-mail: essas pessoas ficam sem acesso até confirmar.
 
-Para testar as regras em um emulador local, rode `npm install` e `npm test` em `loway/firebase/`. É preciso ter Java 21 ou mais novo. O CI não roda esses testes.
+Para testar as regras em um emulador local, rode `npm install` e `npm test` em `loway/firebase/`. É preciso ter Java 21 ou mais novo. O CI roda esses testes a cada PR e antes de publicar.
 
 O botão Equipe usa o componente Button do Quiet nas barras de documentos e pastas. Ele chama `LOWAY_TOGGLE_TEAM` para abrir o painel. O login usa campos HTML com a tipografia e as dimensões do Quiet para funcionar antes do carregamento do editor.
 

@@ -3,7 +3,7 @@
 // The editor is the wasm app; it publishes the open page on window.LOWAY_NOW, opens
 // window.LOWAY_OPEN, and trades files through window.LOWAY_SYNC (src/app/loway.rs).
 import { firebaseConfig } from "./loway-config.js?v=__BUILD__";
-import { filesSync } from "./loway-sync.js?v=__BUILD__";
+import { filesSync, whyStuck } from "./loway-sync.js?v=__BUILD__";
 
 const V = "10.14.1", CDN = `https://www.gstatic.com/firebasejs/${V}`;
 const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -600,13 +600,13 @@ async function start() {
   };
   // what could not be sent yet, said on the page until it has gone: the text is only in this browser meanwhile
   const bar = document.body.appendChild(Object.assign(document.createElement("div"), { className: "q-ui lw-stuck", hidden: true }));
-  bar.setAttribute("role", "alert");
+  bar.setAttribute("role", "status");
   function stuck({ files: list, error }) {
     bar.hidden = !list.length && !error; unsaved = !bar.hidden; updatePresence();
     if (bar.hidden) return;
     const big = list.filter((f) => f.bytes?.length > MAX).map((f) => f.path.split("/").pop());
-    const why = big.length ? `Grande demais para salvar (limite de 700 KB): ${big.join(", ")}` : error?.code === "permission-denied" ? "O servidor recusou a gravação (sem permissão)." : error?.code === "resource-exhausted" ? "O limite diário do banco acabou." : navigator.onLine === false ? "Sem conexão com a internet." : "Não foi possível salvar no servidor.";
-    bar.innerHTML = `<div class="q-toast" style="display:flex;align-items:center;gap:8px;width:max-content"><span class="q-dot destructive" style="flex:none"></span><span>${esc(why)} O texto está só neste navegador${big.length ? "." : "; tentando de novo."}</span><button class="q-btn outline tool try" style="flex:none"${big.length ? " hidden" : ""}>Tentar agora</button><button class="q-btn outline tool copy" style="flex:none"${list.length ? "" : " hidden"}>Baixar cópia</button></div>`;
+    const why = whyStuck(error, navigator.onLine !== false), text = big.length ? `Grande demais para salvar (limite de 700 KB): ${big.join(", ")}` : why.text, calm = why.calm && !big.length;
+    bar.innerHTML = `<div class="q-toast" style="display:flex;align-items:center;gap:8px;width:max-content"><span class="q-dot ${calm ? "warning" : "destructive"}" style="flex:none"></span><span>${esc(text)} ${calm ? "Até lá, o" : "O"} texto está só neste navegador${big.length || calm ? "." : "; tentando de novo."}</span><button class="q-btn outline tool try" style="flex:none"${big.length ? " hidden" : ""}>Tentar agora</button><button class="q-btn outline tool copy" style="flex:none"${list.length ? "" : " hidden"}>Baixar cópia</button></div>`;
     bar.querySelector(".try").onclick = () => files.idle();
     bar.querySelector(".copy").onclick = () => list.forEach((f) => { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([f.bytes])), download: f.path.split("/").pop() }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); });
   }

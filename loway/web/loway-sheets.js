@@ -59,6 +59,40 @@ export function oneTab(book, theirs) {
   return m.length !== 1 || t.length !== 1 || m[0] === t[0] ? book : { ...book, id: theirs.id, sheetOrder: theirs.sheetOrder, sheets: { [t[0]]: { ...book.sheets[m[0]], id: t[0] } } };
 }
 
+// Univer reads numbers the English way, so "1,5" would stay text. Only what has a decimal comma is converted here:
+// "1.5" and "1.500" are left to Univer. (Marking the workbook pt-BR instead makes it read "1.5" as 15.)
+const COMMA = /^-?(\d+|\d{1,3}(\.\d{3})+),\d+$/;
+export function brNumber(text) {
+  const t = typeof text === "string" ? text.trim() : "";
+  return COMMA.test(t) && t.replace(/\D/g, "").length <= 15 ? Number(t.replace(/\./g, "").replace(",", ".")) : null;
+}
+// The functions people write in Portuguese, by the name Univer knows them.
+const PT = Object.fromEntries(("SOMA:SUM MÉDIA:AVERAGE MÁXIMO:MAX MÍNIMO:MIN SE:IF SEERRO:IFERROR E:AND OU:OR NÃO:NOT " +
+  "CONT.NÚM:COUNT CONT.VALORES:COUNTA CONTAR.VAZIO:COUNTBLANK CONT.SE:COUNTIF CONT.SES:COUNTIFS SOMASE:SUMIF SOMASES:SUMIFS MÉDIASE:AVERAGEIF MÉDIASES:AVERAGEIFS SOMARPRODUTO:SUMPRODUCT " +
+  "ARRED:ROUND ARREDONDAR.PARA.CIMA:ROUNDUP ARREDONDAR.PARA.BAIXO:ROUNDDOWN MED:MEDIAN MAIOR:LARGE MENOR:SMALL " +
+  "PROCV:VLOOKUP PROCH:HLOOKUP PROCX:XLOOKUP ÍNDICE:INDEX CORRESP:MATCH CONCATENAR:CONCATENATE ESQUERDA:LEFT DIREITA:RIGHT EXT.TEXTO:MID NÚM.CARACT:LEN MAIÚSCULA:UPPER MINÚSCULA:LOWER ARRUMAR:TRIM " +
+  "HOJE:TODAY AGORA:NOW DIA:DAY MÊS:MONTH ANO:YEAR").split(" ").map((x) => x.split(":")));
+/// A formula as typed here, as Univer reads it: "=SOMA(1,5;2)" is "=SUM(1.5,2)". Text in quotes and sheet names are
+/// left alone. A decimal comma is only read where ";" separates the arguments: in "=SOMA(1,5)" it stays two numbers.
+export function english(formula) {
+  const parts = formula.split(/("(?:[^"]|"")*"|'(?:[^']|'')*'|\{[^{}]*\})/);
+  const local = parts.some((p, i) => !(i % 2) && p.includes(";"));
+  return parts.map((p, i) => {
+    if (i % 2) return p;
+    if (local) p = p.replace(/(\d),(?=\d)/g, "$1.").replace(/;/g, ",");
+    return p.replace(/(?<![\p{L}\p{N}_.])[\p{L}][\p{L}.]*(?=\()/gu, (name) => PT[name.toUpperCase()] ?? name);
+  }).join("");
+}
+// `cells` is what a set-values mutation is about to write ({row: {column: cell}}), changed in place
+export function commaNumbers(cells, isText) {
+  for (const [r, row] of Object.entries(cells || {})) for (const [c, cell] of Object.entries(row || {})) {
+    if (cell?.f) { if (typeof cell.f === "string") cell.f = english(cell.f); continue; }
+    if (!cell || cell.t > 1) continue; // text forced with a leading apostrophe
+    const n = brNumber(cell.v);
+    if (n !== null && !isText(+r, +c)) { cell.v = n; cell.t = 2; }
+  }
+}
+
 let libs = null;
 function loadLibs() {
   libs ??= (async () => {
@@ -129,6 +163,12 @@ export function init(ctx) {
     look(); addEventListener("quiet-look", look);
     const onCmd = (p) => { if (loading || !me.canWrite || !cur) return; if (/mutation/.test(p?.id || "") && !/selection/.test(p.id)) { if (!dirty()) since = Date.now(); edits++; status("Editando…"); clearTimeout(timer); timer = setTimeout(save, Math.max(0, Math.min(1400, 6000 - (Date.now() - since)))); } };
     try { univerAPI.addEvent(univerAPI.Event.CommandExecuted, onCmd); } catch { univerAPI.onCommandExecuted?.(onCmd); }
+    // typing and pasting both end in this mutation: the one place to read "1,5" as a number
+    univerAPI.addEvent(univerAPI.Event.BeforeCommandExecute, (p) => {
+      if (loading || p?.id !== "sheet.mutation.set-range-values") return;
+      const sheet = univerAPI.getActiveWorkbook()?.getSheetBySheetId(p.params.subUnitId);
+      commaNumbers(p.params.cellValue, (r, c) => sheet?.getRange(r, c).getNumberFormat?.() === "@");
+    });
     return (uni = univerAPI);
   }
 
