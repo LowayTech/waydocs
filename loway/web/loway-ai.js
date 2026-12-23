@@ -74,6 +74,26 @@ export function clean(text) {
   return s.split(/(\n[ \t]*\n)/).map((part) => { const end = named ? part.length : part.lastIndexOf("]("); return part.replace(/!(?=\[)/g, (mark, i) => (i < end ? "" : mark)); }).join("").trim();
 }
 
+const cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((c) => esc(c.trim().replace(/\\\|/g, "|")));
+/// The answer as the panel shows it: its Markdown tables drawn, the rest as written. Everything in it is escaped.
+export function render(text) {
+  const lines = String(text).split("\n"), row = (cells, tag) => `<tr>${cells.map((c) => `<${tag}>${c}</${tag}>`).join("")}</tr>`;
+  let html = "", plain = [], fenced = false;
+  const flush = () => { html += esc(plain.join("\n")); plain = []; };
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*```/.test(lines[i])) fenced = !fenced;
+    if (!fenced && lines[i].includes("|") && /^\s*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/.test(lines[i + 1] ?? "")) {
+      const head = cellsOf(lines[i]), body = [];
+      for (i += 2; i < lines.length && lines[i].includes("|"); i++) body.push(cellsOf(lines[i]));
+      i--;
+      if (plain.length) { flush(); html += "\n"; }
+      html += `<div class="tbl"><table><thead>${row(head, "th")}</thead><tbody>${body.map((r) => row(head.map((_, k) => r[k] ?? ""), "td")).join("")}</tbody></table></div>`;
+    } else plain.push(lines[i]);
+  }
+  flush();
+  return html;
+}
+
 /// Reads the worker's lines, giving each piece to `on`; {cut, model}: whether it was cut at the model's limit, and who answered.
 export async function read(stream, on) {
   const reader = stream.getReader(), decoder = new TextDecoder();
@@ -109,6 +129,7 @@ const css = `
 #lw-ai .ask{align-self:flex-end;max-width:88%;padding:7px 11px;border-radius:12px;background:var(--q-accent);color:var(--q-accent-fg);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;user-select:text;cursor:text}
 #lw-ai .on{align-self:flex-end;margin-top:-4px}
 #lw-ai .out{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;user-select:text;cursor:text}
+#lw-ai .tbl{overflow-x:auto;white-space:normal;margin:4px 0}#lw-ai table{border-collapse:collapse;font-size:12px}#lw-ai th,#lw-ai td{border:1px solid var(--q-border);padding:4px 8px;text-align:left;vertical-align:top}
 #lw-ai form{flex:none;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--q-border);padding:12px 14px}
 #lw-ai form textarea{resize:none}
 #lw-ai .ctx{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--q-muted-fg);min-width:0}
@@ -214,7 +235,7 @@ export function mount({ token, who = "", canWrite, icon, opened, where, storage 
       // the answer comes without pictures: over a selection that has some, it would delete them
       const over = into && t.on === "selection" && t.selection && !/!\[|<img\b/i.test(t.selection);
       const on = [t.on === "selection" ? "sobre o trecho selecionado" : "", t.pic ? "com imagem" : ""].filter(Boolean).join(", ");
-      return `<div class="turn"><div class="ask">${esc(asked(t))}</div>${on ? `<div class="on q-caption">${on}</div>` : ""}<div class="out">${esc(t === live ? "Pensando…" : t.text)}</div>${t === live ? "" : `<div class="q-caption">Respondido por ${esc(t.by)}${t.applied ? " · colocado na nota" : ""}</div>
+      return `<div class="turn"><div class="ask">${esc(asked(t))}</div>${on ? `<div class="on q-caption">${on}</div>` : ""}<div class="out">${t === live ? "Pensando…" : render(t.text)}</div>${t === live ? "" : `<div class="q-caption">Respondido por ${esc(t.by)}${t.applied ? " · colocado na nota" : ""}</div>
         <div class="row">${over ? `<button class="q-btn primary tool" data-i="${i}" data-use="replace">Substituir seleção</button>` : ""}${into ? `<button class="q-btn outline tool" data-i="${i}" data-use="insert">Inserir abaixo</button>` : ""}
         <button class="q-btn outline tool" data-i="${i}" data-use="copy">Copiar</button>${last ? `<button class="q-btn ghost tool" data-i="${i}" data-use="again">Tentar de novo</button>` : ""}</div>`}</div>`;
     }).join("");

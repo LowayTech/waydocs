@@ -105,6 +105,12 @@ const say = (data) => new TextDecoder().decode(unb64(data)), write = (text) => b
 // of a picture. tooBig(f): it can't be stored. onSyncing(bool): for the panel. onStuck({ files, error }): what
 // could not be sent yet ([{ path, bytes }], none: all is well) and why. store: localStorage. wait: how long after a
 // change it goes out, in ms, or a function that says so (`typing`: only words in files the others already have).
+/// Why what was typed hasn't gone yet, for the page to say; `calm`: nothing is wrong, it is only waiting its turn.
+export function whyStuck(error, online = true) {
+  if (error?.code === "aborted") return { calm: true, text: "Muita gente escrevendo agora. Seu texto está na fila e vai sozinho." };
+  const text = error?.code === "permission-denied" ? "O servidor recusou a gravação (sem permissão)." : error?.code === "resource-exhausted" ? "O limite diário do banco acabou." : !online ? "Sem conexão com a internet." : "Não foi possível salvar no servidor.";
+  return { calm: false, text };
+}
 export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = async (_, b) => b, max = 700_000, tooBig = () => {}, onSyncing = () => {}, onStuck = () => {}, store = null, valid = () => true, online = () => true, wait = 120, again = 2000 }) {
   const { doc, writeBatch, runTransaction, serverTimestamp } = fs;
   // every path not deleted: a folder deleted (or renamed) here takes what is inside it along, or those files

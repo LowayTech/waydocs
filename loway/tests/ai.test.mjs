@@ -297,3 +297,11 @@ test("an answer goes into a note without a fence around it or pictures", () => {
     assert.doesNotMatch(clean(pic), /!\[|<img/i, pic);
   for (const code of ["let v = vec![1, 2];", "if (![1, 2].includes(x)) y();"]) assert.equal(clean(code), code);
 });
+
+test("a table in an answer is drawn as a table, and nothing in it becomes markup", async () => {
+  const { render } = await import("../web/loway-ai.js");
+  const html = render("Veja:\n\n| Aba | Valor |\n|---|:--:|\n| A | <b>1</b> |\n| B \\| C |  |\n\nfim <i>");
+  assert.match(html, /<table><thead><tr><th>Aba<\/th><th>Valor<\/th><\/tr><\/thead><tbody><tr><td>A<\/td><td>&lt;b&gt;1&lt;\/b&gt;<\/td><\/tr><tr><td>B \| C<\/td><td><\/td><\/tr><\/tbody><\/table>/);
+  assert.ok(html.startsWith("Veja:\n") && html.endsWith("fim &lt;i&gt;") && !html.includes("<i>") && !html.includes("|---"));
+  for (const plain of ["a | b", "|só uma linha|", "```\n| a |\n|---|\n```", "sem tabela"]) assert.ok(!render(plain).includes("<table"), plain);
+});

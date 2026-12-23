@@ -1,6 +1,6 @@
 // Two people at one spreadsheet: node --test loway/tests/sheets.test.mjs
 import test from "node:test"; import assert from "node:assert/strict";
-import { joinSheets, oneTab, brNumber, commaNumbers } from "../web/loway-sheets.js";
+import { joinSheets, oneTab, brNumber, commaNumbers, english } from "../web/loway-sheets.js";
 const book = (cells, more = {}) => ({ id: "w", sheets: { s: { id: "s", cellData: cells, mergeData: [] } }, ...more });
 test("cells of two people both stay", () => {
   const base = book({ 0: { 0: { v: "A" }, 1: { v: "B" } } }), mine = book({ 0: { 0: { v: "A1" }, 1: { v: "B" } }, 3: { 0: { v: 3 } } }), theirs = book({ 0: { 0: { v: "A" }, 1: { v: "B2" } }, 2: { 0: { v: 9 } } });
@@ -25,4 +25,9 @@ test("cells being written get their numbers; forced text and text cells stay tex
   const cells = { 0: { 0: { v: "1,5", t: 1 }, 1: { v: "1,5", t: 4 }, 2: { v: "2,5" } }, 1: { 0: { v: "3,5", t: 1 }, 1: { f: "=A1", v: "1,5" }, 2: null } };
   commaNumbers(cells, (r, c) => r === 1 && c === 0);
   assert.deepEqual(cells, { 0: { 0: { v: 1.5, t: 2 }, 1: { v: "1,5", t: 4 }, 2: { v: 2.5, t: 2 } }, 1: { 0: { v: "3,5", t: 1 }, 1: { f: "=A1", v: "1,5" }, 2: null } });
+});
+test("functions written in Portuguese are the spreadsheet's", () => {
+  for (const [pt, en] of [["=SOMA(A1:A3)", "=SUM(A1:A3)"], ["=média(A1:A3)", "=AVERAGE(A1:A3)"], ["=SE(A1>2;\"SOMA(x)\";MÁXIMO(B1;2))", "=IF(A1>2,\"SOMA(x)\",MAX(B1,2))"],
+    ["=SOMA(1,5;2)", "=SUM(1.5,2)"], ["=SOMA(1,5)", "=SUM(1,5)"], ["=CONT.SE(A1:A3;\">1,5\")", "=COUNTIF(A1:A3,\">1,5\")"], ["='Se(1;2)'!A1", "='Se(1;2)'!A1"], ["=MINHASOMA(1)", "=MINHASOMA(1)"], ["=SUM(A1,B1)", "=SUM(A1,B1)"], ["={1;2}", "={1;2}"]]) assert.equal(english(pt), en, pt);
+  const cells = { 0: { 0: { f: "=SOMA(A1;A2)" } } }; commaNumbers(cells, () => false); assert.equal(cells[0][0].f, "=SUM(A1,A2)");
 });

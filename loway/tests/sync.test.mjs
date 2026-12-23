@@ -212,3 +212,11 @@ test("no document's id goes into the page's HTML as it is", async () => {
   const { readFileSync, readdirSync } = await import("node:fs"), web = new URL("../web/", import.meta.url);
   for (const f of readdirSync(web).filter((n) => n.endsWith(".js"))) assert.doesNotMatch(readFileSync(new URL(f, web), "utf8"), /="\$\{\w+\.(?:id|uid)\}"/, f);
 });
+
+test("waiting for its turn is said calmly; what is wrong is not", async () => {
+  const { whyStuck } = await import("../web/loway-sync.js");
+  assert.deepEqual(whyStuck({ code: "aborted" }), { calm: true, text: "Muita gente escrevendo agora. Seu texto está na fila e vai sozinho." });
+  for (const [error, online, said] of [[{ code: "permission-denied" }, true, /sem permissão/], [{ code: "resource-exhausted" }, true, /limite diário/], [null, false, /Sem conexão/], [{ code: "unavailable" }, true, /Não foi possível/]]) {
+    const why = whyStuck(error, online); assert.equal(why.calm, false); assert.match(why.text, said);
+  }
+});

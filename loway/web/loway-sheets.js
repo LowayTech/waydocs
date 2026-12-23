@@ -66,10 +66,28 @@ export function brNumber(text) {
   const t = typeof text === "string" ? text.trim() : "";
   return COMMA.test(t) && t.replace(/\D/g, "").length <= 15 ? Number(t.replace(/\./g, "").replace(",", ".")) : null;
 }
+// The functions people write in Portuguese, by the name Univer knows them.
+const PT = Object.fromEntries(("SOMA:SUM MÉDIA:AVERAGE MÁXIMO:MAX MÍNIMO:MIN SE:IF SEERRO:IFERROR E:AND OU:OR NÃO:NOT " +
+  "CONT.NÚM:COUNT CONT.VALORES:COUNTA CONTAR.VAZIO:COUNTBLANK CONT.SE:COUNTIF CONT.SES:COUNTIFS SOMASE:SUMIF SOMASES:SUMIFS MÉDIASE:AVERAGEIF MÉDIASES:AVERAGEIFS SOMARPRODUTO:SUMPRODUCT " +
+  "ARRED:ROUND ARREDONDAR.PARA.CIMA:ROUNDUP ARREDONDAR.PARA.BAIXO:ROUNDDOWN MED:MEDIAN MAIOR:LARGE MENOR:SMALL " +
+  "PROCV:VLOOKUP PROCH:HLOOKUP PROCX:XLOOKUP ÍNDICE:INDEX CORRESP:MATCH CONCATENAR:CONCATENATE ESQUERDA:LEFT DIREITA:RIGHT EXT.TEXTO:MID NÚM.CARACT:LEN MAIÚSCULA:UPPER MINÚSCULA:LOWER ARRUMAR:TRIM " +
+  "HOJE:TODAY AGORA:NOW DIA:DAY MÊS:MONTH ANO:YEAR").split(" ").map((x) => x.split(":")));
+/// A formula as typed here, as Univer reads it: "=SOMA(1,5;2)" is "=SUM(1.5,2)". Text in quotes and sheet names are
+/// left alone. A decimal comma is only read where ";" separates the arguments: in "=SOMA(1,5)" it stays two numbers.
+export function english(formula) {
+  const parts = formula.split(/("(?:[^"]|"")*"|'(?:[^']|'')*'|\{[^{}]*\})/);
+  const local = parts.some((p, i) => !(i % 2) && p.includes(";"));
+  return parts.map((p, i) => {
+    if (i % 2) return p;
+    if (local) p = p.replace(/(\d),(?=\d)/g, "$1.").replace(/;/g, ",");
+    return p.replace(/(?<![\p{L}\p{N}_.])[\p{L}][\p{L}.]*(?=\()/gu, (name) => PT[name.toUpperCase()] ?? name);
+  }).join("");
+}
 // `cells` is what a set-values mutation is about to write ({row: {column: cell}}), changed in place
 export function commaNumbers(cells, isText) {
   for (const [r, row] of Object.entries(cells || {})) for (const [c, cell] of Object.entries(row || {})) {
-    if (!cell || cell.f || cell.t > 1) continue; // formulas, and text forced with a leading apostrophe
+    if (cell?.f) { if (typeof cell.f === "string") cell.f = english(cell.f); continue; }
+    if (!cell || cell.t > 1) continue; // text forced with a leading apostrophe
     const n = brNumber(cell.v);
     if (n !== null && !isText(+r, +c)) { cell.v = n; cell.t = 2; }
   }
