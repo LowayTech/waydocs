@@ -11,7 +11,8 @@
 // Without `databaseURL` in loway-config.js, a key, or an answer from the database, `live()` gives null and
 // loway.js keeps the Firestore presence as before. Refused later on (no key any more, the rules changed), it
 // closes and says so once (`onDown`), and loway.js goes back to the Firestore presence.
-export async function live({ app, cdn, uid, nick, databaseURL, token }) {
+// `hold`: the same connection carries the notes (loway-notes.js), and stays open without the channel.
+export async function live({ app, cdn, uid, nick, databaseURL, token, hold = false }) {
   if (!databaseURL) return null;
   // {key, until}: `until` by this computer's clock, from the time left the server gives
   const grant = async () => {
@@ -38,7 +39,7 @@ export async function live({ app, cdn, uid, nick, databaseURL, token }) {
         .then(() => { db.remove(check).catch(() => {}); end(true); }, (e) => { console.warn("waydocs: canal ao vivo sem permissão", e); end(false); });
     });
   });
-  if (!ok) { db.goOffline(base); return null; }
+  if (!ok) { if (!hold) db.goOffline(base); return null; }
 
   const name = String(nick).slice(0, 48);
   const seats = [];
@@ -48,7 +49,7 @@ export async function live({ app, cdn, uid, nick, databaseURL, token }) {
     if (over) return;
     over = true; clearTimeout(timer); console.warn("waydocs: canal ao vivo recusado, usando o Firestore", e);
     for (const s of seats) s.shut();
-    db.goOffline(base); down();
+    if (!hold) db.goOffline(base); down();
   };
   // One person's place in a room under `at`. `entry`: all of what is written there; `read`: another's entry as the page
   // uses it (`prior`: what it was), null for one that is not right; `tell`: somebody came, moved or left.

@@ -206,5 +206,5 @@ test("the rules take only the server's rooms, each person's own entry, and list 
   assert.deepEqual([[ana, name], [null, name], [ana, "note"], [ana, name + "0"]].map(([a, r]) => allowed(room[".read"], a, r)), [true, false, false, false]);
   assert.deepEqual([[ana, name, "ana"], [ana, name, "bia"], [null, name, "ana"], [ana, "note", "ana"]].map((x) => allowed(room.$uid[".write"], ...x)), [true, false, false, false]);
   }
-  assert.ok(rules[".read"] === false && rules[".write"] === false && !rules.rooms[".read"] && !rules.team[".read"] && Object.keys(rules).length === 4);
+  assert.ok(rules[".read"] === false && rules[".write"] === false && !rules.rooms[".read"] && !rules.team[".read"] && Object.keys(rules).join() === ".read,.write,members,state,files,rooms,team");
 });

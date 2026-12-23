@@ -7,6 +7,7 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Parte | Local |
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
+| Notas no Realtime Database e mudança de banco | `loway/web/loway-notes.js` |
 | Leitura dos arquivos do Firestore | `loway/web/loway-files.js` |
 | Painel da IA | `loway/web/loway-ai.js` |
 | Funções na Cloudflare: chave dos cursores ao vivo e IA | `loway/api/worker.js` |
@@ -121,6 +122,27 @@ Sem o segredo, sem resposta do banco em 6 segundos ou com a leitura ou a gravaç
 O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 50 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
 
 Execute `node --test loway/tests/pointers.test.mjs loway/tests/live.test.mjs` para validar as coordenadas, o envio e a reconexão. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.
+
+## Notas no Realtime Database
+
+As notas, as pastas e os quadros ficam em `files/<id>` no Realtime Database, que não cobra por leitura (`loway/web/loway-notes.js`). As imagens e os outros binários continuam na coleção `files` do Firestore, assim como tarefas, chat, comentários, planilhas e acessos. O caminho do arquivo decide o banco (`heavy`).
+
+O registro `state/notes` diz que as notas já foram movidas. Sem ele, o app usa o Firestore para tudo. Para mover:
+
+1. Publique `loway/firebase/database.rules.json` em Realtime Database › Regras.
+2. Em Realtime Database › Dados, cadastre a si mesmo como administrador: em `members`, uma chave com o seu e-mail em minúsculas e com vírgula no lugar de cada ponto (`voce@exemplo,com`), contendo `active`: `true`, `role`: `"admin"` e `name`: o seu nome.
+3. Depois do deploy, peça para todos recarregarem a página. Uma aba com a versão anterior continuaria gravando no Firestore.
+4. No app, abra Equipe › Admin e use "Mover as notas". Não feche a aba até a página recarregar.
+
+A mudança copia os acessos e as notas, lê tudo de volta e compara. Só então grava `state/notes`. As páginas abertas esperam uma pausa na digitação, enviam o que falta e recarregam. O que chegou ao Firestore durante esse tempo é juntado às notas novas. Nada é apagado do Firestore. Para voltar, apague `state/notes` no console: o app volta a usar as notas do Firestore, sem o que foi escrito depois da mudança.
+
+- O navegador grava pela API REST, com todos os arquivos de uma gravação juntos. As regras só aceitam um arquivo com a versão seguinte à que está no banco (`v`). Se outra pessoa gravou antes, a gravação é recusada, o texto é lido de novo e as duas versões são juntadas.
+- O que os outros escrevem chega pela conexão do SDK. Uma cópia fica no IndexedDB (`waydocs.notes.<uid>`), e ao abrir o app pede só o que mudou.
+- As regras do Realtime Database não leem o Firestore. Por isso há uma cópia de `members` lá, atualizada pela aba Admin. Se alguém mudar um acesso direto no console do Firestore, abra a aba Admin para a cópia ser corrigida.
+- Os limites do plano gratuito passam a ser 1 GB guardado, 10 GB baixados por mês e 100 conexões ao mesmo tempo.
+- Quem digita sem ninguém na mesma nota envia o texto a cada 5 segundos. Com mais alguém na nota, e por 30 segundos depois que a pessoa sai, o envio é imediato.
+
+Execute `node --test loway/tests/notes.test.mjs` para validar. Ele repete os testes de `sync.test.mjs` sobre este banco e avalia as regras.
 
 ## Leituras do Firestore
 
