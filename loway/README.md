@@ -65,4 +65,4 @@ Execute `node --test loway/tests/pointers.test.mjs` para validar as coordenadas 
 
 ## Leituras do Firestore
 
-O plano gratuito dá 50 mil leituras por dia para o time todo. Na primeira vez em um navegador, o app lê todos os documentos de `files` e os guarda no cache do Firestore. Depois disso, pede só o que mudou desde o mais novo e confere a quantidade com uma contagem, que custa uma leitura a cada mil documentos. Se a contagem não bater, lê tudo de novo. Tarefas, chat, comentários e membros são lidos só quando a aba é aberta. Execute `node --test loway/tests/files.test.mjs` para validar.
+O plano gratuito dá 50 mil leituras por dia para o time todo. Na primeira vez em um navegador, o app lê todos os documentos de `files` e os guarda no cache do Firestore. Depois disso, pede só o que mudou desde a última resposta confirmada do servidor (`waydocs.files.point` no `localStorage`) e confere a quantidade com uma contagem, que custa uma leitura a cada mil documentos. Se a contagem não bater, lê tudo de novo. Tarefas, chat, comentários e membros são lidos só quando a aba é aberta. Execute `node --test loway/tests/files.test.mjs` para validar.

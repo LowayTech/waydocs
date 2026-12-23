@@ -68,3 +68,12 @@ test("a write of this browser still on its way does not count as the newest", as
   w.cache.set("mine", { ts: null }); w.server.set("mine", { ts: 3000 * HOUR }); w.server.set("f2", { ts: 2999 * HOUR });
   await w.open(); assert.ok(w.got.slice(301).includes("f2") && w.got.slice(301).includes("mine"));
 });
+
+test("a newer file kept here on its own does not hide an older change that never came", async () => {
+  const w = make({ server: library() }); await w.open();
+  const f1 = { ts: 1300 * HOUR }, f2 = { ts: 1301 * HOUR }; w.server.set("f1", f1); w.server.set("f2", f2); w.cache.set("f2", f2);
+  await w.open(); assert.ok(w.got.slice(300).includes("f1")); assert.equal(w.cache.get("f1"), f1); assert.ok(w.reads <= 5, `${w.reads}`);
+  // cut off before the server answered: the point stays where it was
+  const f4 = { ts: 1400 * HOUR }, f5 = { ts: 1401 * HOUR }; w.server.set("f4", f4); w.server.set("f5", f5); w.cache.set("f5", f5);
+  w.offline = true; await w.open(); w.offline = false; await w.open(); assert.ok(w.got.slice(300).includes("f4"));
+});
