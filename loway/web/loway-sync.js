@@ -83,6 +83,10 @@ export function renames(gone, made, dataOf) {
 
 export const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 export const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+// the bytes of what a document holds, or null when it is not base64: one like that must not stop the others
+const bytesOf = (data) => { try { return typeof data === "string" ? unb64(data) : null; } catch { return null; } };
+// when a document was written, by the server's clock; 0 for a date that can't be (days ahead), or nothing newer would be taken
+const written = (ts) => { const ms = ts?.toMillis?.(); return ms == null ? null : ms > Date.now() + 2 * 86_400_000 ? 0 : ms; };
 const say = (data) => new TextDecoder().decode(unb64(data)), write = (text) => b64(new TextEncoder().encode(text));
 
 // ---- the files --------------------------------------------------------------------------------------
@@ -134,7 +138,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
   const plain = async (items) => { const batch = writeBatch(db); for (const i of items) batch.set(doc(db, "files", i.id), record(i)); await batch.commit(); return { done: items, now: new Map() }; };
   // reads what each text is on the server now, and writes the two joined
   const careful = (items) => runTransaction(db, async (tx) => {
-    const now = new Map(), look = async (path) => { if (!now.has(path)) { const s = await tx.get(doc(db, "files", await idOf(path))); now.set(path, s.exists() ? s.data() : null); } return now.get(path); };
+    const now = new Map(), look = async (path) => { if (!now.has(path)) { const s = await tx.get(doc(db, "files", await idOf(path))); const d = s.exists() ? s.data() : null; now.set(path, d && !d.deleted && !d.dir && !bytesOf(d.data ?? "") ? null : d); } return now.get(path); };
     const out = new Map(items.map((i) => [i.path, { ...i }]));
     await Promise.all(items.filter((i) => !i.dir && isText(i.path)).map((i) => look(i.path))); // together: a folder renamed is many
     for (const i of items) {
@@ -234,7 +238,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
         for (const e of entries) if (sentNow.has(e.f.path)) left.delete(e);
         // (one only read here may still come in the version read; one written over, not)
         const wrote = new Set(done.map((d) => d.path));
-        for (const [p, t] of now) { const ms = t?.ts?.toMillis?.(); if (ms != null) floor.set(p, Math.max(floor.get(p) ?? 0, wrote.has(p) ? ms : ms - 1)); }
+        for (const [p, t] of now) { const ms = written(t?.ts); if (ms != null) floor.set(p, Math.max(floor.get(p) ?? 0, wrote.has(p) ? ms : ms - 1)); }
         for (const d of done) {
           const typed = unsent.get(d.path);
           // renamed by someone right after this write, and that came first: it stands (its text is in `missed`)
@@ -311,20 +315,22 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
 
   // what Firestore says changed (an onSnapshot of `files`)
   function snapshot(changes) {
-    const come = [], renamed = (c) => { const d = c.doc.data(); return !!(d?.deleted && d.to); };
+    const come = [], renamed = (c) => { const d = c.doc.data(); return !!(d?.deleted && d.to && typeof d.to === "string"); };
     // (the renamed ones first: they say which edit a text would be put over)
     for (const c of [...changes].sort((a, b) => renamed(b) - renamed(a))) {
       const d = c.doc.data();
-      if (!d?.path) continue;
+      if (!d?.path || typeof d.path !== "string") continue;
       const deleted = !!d.deleted || c.type === "removed", data = deleted || d.dir ? "" : d.data || "", s = `${d.dir ? "d" : deleted ? "x" : "f"}:${data}`;
       if (c.type !== "removed" && d.ts?.toMillis && d.ts.toMillis() <= (floor.get(d.path) ?? -1)) continue;
       // one still to go joins this one; a rename is followed at once
       if (!renamed(c) && writing(d.path)) { missed.set(d.path, c); continue; }
-      missed.delete(d.path); if (d.ts?.toMillis) heard.set(d.path, d.ts.toMillis());
+      missed.delete(d.path); if (d.ts?.toMillis) heard.set(d.path, written(d.ts));
       if (sig.get(d.path) === s) continue;
+      const bytes = deleted || d.dir ? null : bytesOf(data);
+      if (!deleted && !d.dir && !bytes) { console.warn("waydocs: arquivo ilegível no servidor, ignorado", d.path); continue; }
       sig.set(d.path, s);
-      if (deleted) { live.delete(d.path); if (d.to) went.set(d.path, d.to); } else { live.add(d.path); went.delete(d.path); }
-      come.push({ path: d.path, dir: !!d.dir, bytes: deleted || d.dir ? null : unb64(data), deleted });
+      if (deleted) { live.delete(d.path); if (renamed(c)) went.set(d.path, d.to); } else { live.add(d.path); went.delete(d.path); }
+      come.push({ path: d.path, dir: !!d.dir, bytes, deleted });
     }
     // a file that went elsewhere: one move, before the folder it was in goes
     const moves = [], done = new Set();

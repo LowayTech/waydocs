@@ -84,7 +84,7 @@ const css = `
 #lw-nick .pw .q-field{padding-right:76px}
 #lw-nick .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
 #lw-nick .eye:active{top:50%}
-#lw-nick .q-btn.primary{margin-top:8px}
+#lw-nick .q-btn.primary{margin-top:8px}#lw-nick footer .q-btn.primary{margin-top:0}
 #lw-nick .alt{align-self:center;color:var(--q-muted-fg)}
 #lw-nick .ok{color:var(--q-success-fg);line-height:1.5}
 #lw-nick .q-dialog h2{margin:0;font-size:18px;line-height:28px;font-weight:500}#lw-nick .q-dialog p{margin-top:8px}
@@ -231,10 +231,17 @@ function loginDialog({ signIn, reset }) {
   });
 }
 // A signed-in account the admin has not released (or has switched off): nothing is loaded, only this screen.
-function blockedDialog(email, signOutFn) {
-  const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap solo"><div class="box q-dialog small q-raised"><div><h2>Acesso <em>não liberado</em></h2>
-    <p>A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.</p></div>
-    <footer><button class="btn q-btn primary">Sair</button></footer></div></div></div>`);  d.querySelector(".btn").onclick = signOutFn;
+// `confirm`: the account's e-mail was never confirmed (the rules let no such account in): it sends the password's link, which
+// confirms it. Not a plain confirmation link: that one would also let in a stranger who signed up with this address first.
+function blockedDialog(email, signOutFn, confirm) {
+  const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap solo"><div class="box q-dialog small q-raised"><div><h2>${confirm ? "Confirme seu e-mail" : "Acesso <em>não liberado</em>"}</h2>
+    <p>${confirm ? `Para proteger as notas do time, precisamos confirmar que <b>${esc(email)}</b> é seu. Envie o link, defina a senha por ele e entre de novo.` : `A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.`}</p><p class="ok" role="status" hidden></p></div>
+    <footer>${confirm ? `<button class="send q-btn outline">Enviar link</button>` : ""}<button class="btn q-btn primary">Sair</button></footer></div></div></div>`);  d.querySelector(".btn").onclick = signOutFn;
+  if (confirm) d.querySelector(".send").onclick = async (ev) => {
+    const b = ev.currentTarget, ok = d.querySelector(".ok"); b.disabled = true;
+    try { await confirm(); ok.textContent = "Link enviado. Confira a caixa de entrada e o spam."; } catch (e) { b.disabled = false; ok.textContent = e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : "Não foi possível enviar agora. Tente de novo."; }
+    ok.hidden = false;
+  };
   for (const t of ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel"]) d.addEventListener(t, (e) => e.stopPropagation());
   document.body.append(d);
 }
@@ -313,7 +320,7 @@ function draw() {
   } else if (tab === "chat") {
     main.className = "chat";
     main.innerHTML = `<div class="msgs q-scroll">${e}${[...chat].reverse().map((m) => { const mine = m.byUid === me?.uid;
-      return `<div class="msg">${av(m.by, "md")}<div class="b"><div class="h"><span class="n">${mine ? "você" : "@" + esc(m.by)}</span><span class="q-caption">${hour(m.ts)}</span>${mine ? `<button class="q-btn ghost xs" data-a="rmChat" data-id="${m.id}" title="Apagar">apagar</button>` : ""}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join("") || (coming.has("chat") ? empty("Carregando…") : empty("Nenhuma mensagem ainda.", "Diga oi para o time."))}</div>
+      return `<div class="msg">${av(m.by, "md")}<div class="b"><div class="h"><span class="n">${mine ? "você" : "@" + esc(m.by)}</span><span class="q-caption">${hour(m.ts)}</span>${mine ? `<button class="q-btn ghost xs" data-a="rmChat" data-id="${esc(m.id)}" title="Apagar">apagar</button>` : ""}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join("") || (coming.has("chat") ? empty("Carregando…") : empty("Nenhuma mensagem ainda.", "Diga oi para o time."))}</div>
       <form id="lw-msg"><input class="q-field" type="text" placeholder="Mensagem para o time…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Enviar</button></form>`;
     main.querySelector("#lw-msg").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.say(v); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
@@ -321,7 +328,7 @@ function draw() {
     const cur = here(), list = comments.filter((c) => sameNote(c, cur));
     main.innerHTML = `${e}${cur.id ? `<div class="link">${icon("file")}Comentários na nota: <b>${esc(cur.title || "Sem título")}</b></div>
       <form id="lw-msg"><input class="q-field" type="text" placeholder="Comentar esta nota…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Comentar</button></form>
-      <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || (coming.has("comments") ? empty("Carregando…") : empty("Sem comentários nesta nota."))}</div>`
+      <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${esc(c.id)}">Excluir</button></div>` : ""}</div>`).join("") || (coming.has("comments") ? empty("Carregando…") : empty("Sem comentários nesta nota."))}</div>`
       : empty("Abra uma nota para ver e escrever comentários.")}`;
     const f = main.querySelector("#lw-msg"); if (f) f.onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.comment(v, cur); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
@@ -348,11 +355,11 @@ function card(t) {
   const mine = t.assigneeUid === me?.uid, free = !t.assigneeUid, done = t.status === "done";
   const who = done ? `<span class="q-badge">concluída</span>` : free ? `<span class="q-badge warning">livre</span>` : `<span class="q-badge ${mine ? "success" : ""}">${mine ? "com você" : "com @" + esc(t.assigneeNick)}</span>`;
   const acts = [
-    free && !done ? `<button class="q-btn primary tool" data-a="claim" data-id="${t.id}">Assumir</button>` : "",
-    mine && !done ? `<button class="q-btn primary tool" data-a="finish" data-id="${t.id}">Concluir</button><button class="q-btn outline tool" data-a="release" data-id="${t.id}">Soltar</button>` : "",
-    done && (mine || t.createdBy === me?.uid) ? `<button class="q-btn outline tool" data-a="reopen" data-id="${t.id}">Reabrir</button>` : "",
+    free && !done ? `<button class="q-btn primary tool" data-a="claim" data-id="${esc(t.id)}">Assumir</button>` : "",
+    mine && !done ? `<button class="q-btn primary tool" data-a="finish" data-id="${esc(t.id)}">Concluir</button><button class="q-btn outline tool" data-a="release" data-id="${esc(t.id)}">Soltar</button>` : "",
+    done && (mine || t.createdBy === me?.uid) ? `<button class="q-btn outline tool" data-a="reopen" data-id="${esc(t.id)}">Reabrir</button>` : "",
     t.noteId ? `<button class="q-btn outline tool" data-open="${esc(t.notePath || t.noteId)}">Abrir nota</button>` : "",
-    t.createdBy === me?.uid ? `<button class="q-btn destructive tool" data-a="remove" data-id="${t.id}">Excluir</button>` : "",
+    t.createdBy === me?.uid ? `<button class="q-btn destructive tool" data-a="remove" data-id="${esc(t.id)}">Excluir</button>` : "",
   ].join("");
   return `<div class="q-card small ${done ? "done" : ""}"><div class="t">${esc(t.title)}</div>
     <div class="m">${who}${t.assigneeNick && !done ? av(t.assigneeNick, "xs") : ""}<span>criada por @${esc(t.createdByNick)}</span>${t.noteTitle ? `<span>·</span>${icon("file")}<span>${esc(t.noteTitle)}</span>` : ""}</div>
@@ -373,10 +380,17 @@ async function start() {
   let user = await new Promise((res) => { const off = onAuthStateChanged(auth, (u) => { off(); res(u); }); });
   if (!user) user = await loginDialog({ signIn: async (mail, pass) => (await signInWithEmailAndPassword(auth, mail, pass)).user, reset: (mail) => sendPasswordResetEmail(auth, mail) });
   const mail = (user.email || "").toLowerCase();
+  // the rules only take a confirmed e-mail; one confirmed since the last token needs a new token to say so
+  let confirmed = true;
+  try {
+    const says = async () => (await user.getIdTokenResult()).claims.email_verified === true;
+    if (!(confirmed = await says())) { await user.reload(); await user.getIdToken(true); confirmed = await says(); }
+  } catch (e) { console.warn("waydocs: e-mail confirmado?", e); confirmed = true; } // offline: the rules decide
   // who may come in (and who administers) is the `members` collection; the rules check the same document
   let mine = null;
   try { const s = await getDoc(doc(db, "members", mail)); mine = s.exists() ? s.data() : null; } catch (e) { console.warn("waydocs: members", e); }
   const signOutNow = async () => { await signOut(auth); location.reload(); };
+  if (!confirmed) { status = "off"; blockedDialog(mail, signOutNow, () => sendPasswordResetEmail(auth, mail)); return; }
   if (!(mine && mine.active === true)) { status = "off"; blockedDialog(mail, signOutNow); return; }
   const admin = mine.role === "admin";
   const nick = (mine.name || user.displayName || mail.split("@")[0]).trim();

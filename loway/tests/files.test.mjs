@@ -77,3 +77,9 @@ test("a newer file kept here on its own does not hide an older change that never
   const f4 = { ts: 1400 * HOUR }, f5 = { ts: 1401 * HOUR }; w.server.set("f4", f4); w.server.set("f5", f5); w.cache.set("f5", f5);
   w.offline = true; await w.open(); w.offline = false; await w.open(); assert.ok(w.got.slice(300).includes("f4"));
 });
+test("a file dated years ahead does not hide what changes after it", async () => {
+  const w = make({ server: library() }); w.server.set("x", { ts: 253e12 }); await w.open();
+  w.server.set("f3", { ts: 2000 * HOUR }); await w.open(); assert.equal(w.cache.get("f3").ts, 2000 * HOUR);
+  // a point an older version kept
+  w.kept.set("waydocs.files.point", "253000000000000"); w.server.set("f4", { ts: 2001 * HOUR }); await w.open(); assert.equal(w.cache.get("f4").ts, 2001 * HOUR);
+});

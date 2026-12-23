@@ -164,3 +164,23 @@ test("a folder renamed moves what is in it", async () => {
   ana.write({ "W/P": null, "W/Q/a.md": "1", "W/Q/b.md": "2" }); await all(ana, bia);
   assert.deepEqual(s.live(), { "W/Q/a.md": "1", "W/Q/b.md": "2" }); assert.deepEqual(bia.moves.sort(), [["W/P/a.md", "W/Q/a.md"], ["W/P/b.md", "W/Q/b.md"]]);
 });
+test("a file that can't be read holds no other back, and the next edit of it repairs it", async () => {
+  for (const data of [12345, "%%%", { a: 1 }]) {
+    const s = server(), ana = person(s, "ana"); ana.write({ "W/a.md": "um\n", "W/b.md": "boa\n" }); await ana.rest();
+    s.docs.set("id:W/a.md", { ...s.docs.get("id:W/a.md"), data }); s.docs.set("x", { path: 7, data: "" });
+    const bia = person(s, "bia"); assert.deepEqual([...bia.files], [["W/b.md", "boa\n"]]);
+    ana.y.snapshot([...s.docs.values()].map((d) => ({ type: "modified", doc: { data: () => d } }))); ana.take(); assert.equal(ana.files.get("W/a.md"), "um\n");
+    ana.write({ "W/a.md": "um\ndois\n" }); await all(ana, bia); assert.equal(s.live()["W/a.md"], "um\ndois\n"); assert.equal(bia.files.get("W/a.md"), "um\ndois\n");
+  }
+});
+test("a date that can't be does not hide the edits after it", async () => {
+  const s = server(), first = person(s, "eva"); first.write({ "W/a.md": "um\n" }); await first.rest(); first.close();
+  s.docs.set("id:W/a.md", { ...s.docs.get("id:W/a.md"), ts: { toMillis: () => 253e12 } });
+  const ana = person(s, "ana"), bia = person(s, "bia");
+  for (const [p, t] of [[ana, "ana"], [bia, "bia"], [bia, "fim"], [ana, "mais"]]) { p.write({ "W/a.md": p.files.get("W/a.md") + t + "\n" }); await all(ana, bia); }
+  for (const p of [ana, bia]) assert.equal(p.files.get("W/a.md"), "um\nana\nbia\nfim\nmais\n");
+});
+test("no document's id goes into the page's HTML as it is", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs"), web = new URL("../web/", import.meta.url);
+  for (const f of readdirSync(web).filter((n) => n.endsWith(".js"))) assert.doesNotMatch(readFileSync(new URL(f, web), "utf8"), /="\$\{\w+\.(?:id|uid)\}"/, f);
+});

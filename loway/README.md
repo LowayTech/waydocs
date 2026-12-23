@@ -19,6 +19,14 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 
 Use `bash scripts/build-web.sh dist-web` para montar o Waydocs. O script copia uma lista explícita de arquivos públicos. A pasta de administração e as regras do Firestore ficam fora de `dist-web`. Para administrar membros, execute os comandos descritos em `loway/firebase/members.mjs` a partir de `loway/firebase/`.
 
+### Acesso e regras do Firestore
+
+As regras (`loway/firebase/firestore.rules`) só aceitam contas com e-mail confirmado, porque qualquer pessoa consegue criar uma conta com o e-mail de outra. Definir a senha pelo link recebido confirma o e-mail. Quem entra sem ter confirmado vê uma tela para pedir esse link. As regras também conferem o formato, o tamanho, a data (sempre a do servidor), o apelido e a autoria de cada gravação.
+
+O deploy do site não publica as regras. Antes de publicá-las, coloque a versão nova do site no ar e rode `node members.mjs unverified` em `loway/firebase/` para ver quem ainda não confirmou o e-mail: essas pessoas ficam sem acesso até confirmar.
+
+Para testar as regras em um emulador local, rode `npm install` e `npm test` em `loway/firebase/`. É preciso ter Java 21 ou mais novo. O CI não roda esses testes.
+
 O botão Equipe usa o componente Button do Quiet nas barras de documentos e pastas. Ele chama `LOWAY_TOGGLE_TEAM` para abrir o painel. O login usa campos HTML com a tipografia e as dimensões do Quiet para funcionar antes do carregamento do editor.
 
 ## Interface em HTML

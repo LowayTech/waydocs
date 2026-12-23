@@ -10,6 +10,10 @@
 //       Apaga do Authentication as contas que NAO tem documento em `members` (por exemplo, quem o admin
 //       removeu pelo app). Sem --yes so mostra o que apagaria. Nunca apaga um admin.
 //
+//   node members.mjs unverified
+//       Lista os membros que ainda nao confirmaram o e-mail. As regras do Firestore nao os deixam entrar: rode antes de
+//       publica-las. Cada um confirma definindo a senha pelo link do e-mail (aba Admin > Enviar e-mail de senha).
+//
 // Uso (PowerShell):
 //   cd loway/firebase; npm install
 //   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\caminho\fora-do-repo\waydocs-chave.json"
@@ -59,7 +63,12 @@ if (cmd === 'bootstrap') {
     await auth.deleteUser(u.uid); console.log('apagada:', u.email);
   }
   if (gone.length && !yes) console.log('\nNada foi apagado. Rode de novo com --yes para apagar.');
+} else if (cmd === 'unverified') {
+  const users = new Map((await allUsers()).map((u) => [u.email.toLowerCase(), u]));
+  const left = (await db.collection('members').get()).docs.filter((d) => d.data().active === true && !users.get(d.id)?.emailVerified);
+  for (const d of left) console.log(`${d.id} (${d.data().role})${users.has(d.id) ? '' : ' sem conta no Authentication'}`);
+  console.log(left.length ? `\n${left.length} sem e-mail confirmado.` : 'Todos os membros ativos confirmaram o e-mail.');
 } else {
-  console.error('Uso: node members.mjs bootstrap --admin <email>  |  node members.mjs purge [--yes]');
+  console.error('Uso: node members.mjs bootstrap --admin <email>  |  node members.mjs purge [--yes]  |  node members.mjs unverified');
   process.exit(1);
 }
