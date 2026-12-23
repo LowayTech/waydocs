@@ -139,7 +139,8 @@ A mudança copia os acessos e as notas, lê tudo de volta e compara. Só então 
 - O navegador grava pela API REST, com todos os arquivos de uma gravação juntos. As regras só aceitam um arquivo com a versão seguinte à que está no banco (`v`). Se outra pessoa gravou antes, a gravação é recusada, o texto é lido de novo e as duas versões são juntadas.
 - O que os outros escrevem chega pela conexão do SDK. Uma cópia fica no IndexedDB (`waydocs.notes.<uid>`), e ao abrir o app pede só o que mudou.
 - As regras só aceitam contas com e-mail confirmado, porque qualquer pessoa consegue criar uma conta com o e-mail de outra. Definir a senha pelo link recebido confirma o e-mail. Quem entra sem ter confirmado vê uma tela para pedir esse link.
-- Um arquivo que não dá para ler no Firestore não é copiado na mudança. O nome dele aparece no console do navegador.
+- Um arquivo que não dá para ler no Firestore, ou que as regras daqui não aceitam, não é copiado na mudança. O nome dele aparece no fim dela e no console do navegador.
+- Quem está em `members` no Firestore sem um perfil conhecido entra na cópia como `viewer`, que é o que as regras do Firestore já permitem a essa pessoa.
 - As regras do Realtime Database não leem o Firestore. Por isso há uma cópia de `members` lá, atualizada pela aba Admin. Se alguém mudar um acesso direto no console do Firestore, abra a aba Admin para a cópia ser corrigida.
 - Os limites do plano gratuito passam a ser 1 GB guardado, 10 GB baixados por mês e 100 conexões ao mesmo tempo.
 - Quem digita sem ninguém na mesma nota envia o texto a cada 5 segundos. Com mais alguém na nota, e por 30 segundos depois que a pessoa sai, o envio é imediato.
