@@ -10,7 +10,7 @@
 // - A write goes by REST, all its files at once or none. The rules take a file only as version v + 1 of what is there, so
 //   one written over an older reading is refused, and the reading is made again: that is the transaction.
 // - What the others wrote comes by the SDK's socket (`follow`): the files changed since the last time, over a copy in IndexedDB.
-import { b64, merge3, unb64 } from "./loway-sync.js?v=__BUILD__";
+import { b64, bytesOf, merge3, unb64 } from "./loway-sync.js?v=__BUILD__";
 
 export const heavy = (path) => /\.(png|jpe?g|gif|webp|bmp|avif|svg|ico|pdf|zip|mp[34]|m4a|mov|webm|wav|ogg|sqlite3?|db|qmdb|ttf|otf|woff2?|docx?|xlsx?|pptx?)$/i.test(path);
 const NOW = { ".sv": "timestamp" }, SLACK = 10 * 60 * 1000, MARK = "waydocs.notes.home";
@@ -35,7 +35,7 @@ export function rest({ url, token, fetch = (...a) => globalThis.fetch(...a) }) {
     if (r.status === 204) return null;
     if (r.ok) return r.json();
     r.body?.cancel().catch(() => {});
-    throw Object.assign(new Error(`Realtime Database: ${r.status}`), { code: r.status === 401 || r.status === 403 ? "permission-denied" : r.status === 402 || r.status === 429 ? "resource-exhausted" : r.status === 400 ? "invalid-argument" : "unavailable" });
+    throw Object.assign(new Error(`Realtime Database: ${r.status}`), { code: r.status === 401 || r.status === 403 ? "permission-denied" : r.status === 402 || r.status === 429 ? "resource-exhausted" : r.status === 400 ? "invalid-argument" : "unavailable", at: `${method} ${path.split("/")[0]}` });
   };
 }
 
@@ -127,14 +127,28 @@ export async function home({ ask, storage = localStorage }) {
     storage.setItem(MARK, at); return at;
   } catch (e) { console.warn("waydocs: onde estão as notas", e); return storage.getItem(MARK) === "notes" ? "notes" : "firestore"; }
 }
-/// A person as the notes' rules know them; `m` null: taken off.
-export const mirror = (ask, mail, m) => ask(`members/${keyOf(mail)}`, { method: "PUT", body: m && { active: m.active === true, role: m.role, name: m.name || "" } });
+/// A person as the notes' rules know them; `m` null: taken off. Firestore's rules let anyone active read, whatever the
+/// profile says, so one that is missing or spelt otherwise is a reader here.
+const profile = (m) => ({ active: m.active === true, role: ["admin", "editor"].includes(m.role) ? m.role : "viewer", name: typeof m.name === "string" ? m.name : "" });
+const fits = (mail) => !/[$#[\]/]/.test(mail); // what the database takes as a key
+export const mirror = async (ask, mail, m) => fits(mail) ? ask(`members/${keyOf(mail)}`, { method: "PUT", body: m && profile(m) }) : console.warn("waydocs: este e-mail não cabe no Realtime Database", mail);
+
+/// What is missing for this person to administer the notes' database, in words; "" when nothing is.
+export async function missing({ ask, me }) {
+  const key = keyOf(me.mail); let m;
+  try { m = await ask(`members/${key}`); }
+  catch (e) { if (e?.code !== "permission-denied") throw e; return "O Realtime Database recusou a leitura do seu cadastro. Publique as regras em Realtime Database › Regras (loway/firebase/database.rules.json) e confira se o seu e-mail está confirmado."; }
+  if (!m || typeof m !== "object") return `Falta o seu cadastro em Realtime Database › Dados: dentro de members, crie a chave ${key}, com active, role e name.`;
+  if (m.active !== true) return `No seu cadastro (members › ${key}), active precisa ser true do tipo booleano. Agora é ${JSON.stringify(m.active) ?? "vazio"}.`;
+  if (m.role !== "admin") return `No seu cadastro (members › ${key}), role precisa ser admin. Agora é ${JSON.stringify(m.role) ?? "vazio"}.`;
+  return "";
+}
 
 /// The whole copy put right by Firestore's list, which is what counts: a change made in Firebase's console, or one that failed half way.
 export async function agree({ ask, me, people }) {
-  const there = (await ask("members")) ?? {}, own = keyOf(me.mail), want = new Map(people.map((p) => [keyOf(p.email), p]));
+  const there = (await ask("members")) ?? {}, own = keyOf(me.mail), want = new Map(people.filter((p) => fits(p.email)).map((p) => [keyOf(p.email), p])), as = (p) => JSON.stringify(profile(p));
   if (!want.has(own)) return 0; // not a list to go by
-  const wrong = [...want].filter(([k, p]) => k !== own && !(there[k]?.active === (p.active === true) && there[k].role === p.role && there[k].name === (p.name || "")));
+  const wrong = [...want].filter(([k, p]) => k !== own && !(there[k] && JSON.stringify({ active: there[k].active, role: there[k].role, name: there[k].name }) === as(p)));
   const gone = Object.keys(there).filter((k) => k !== own && !want.has(k));
   for (const [, p] of wrong) await mirror(ask, p.email, p);
   for (const k of gone) await mirror(ask, k, null);
@@ -145,10 +159,13 @@ export async function agree({ ask, me, people }) {
 /// written in Firestore meanwhile comes after. Nothing is deleted there. `changes(ms)`: Firestore's files newer than that.
 export async function migrate({ ask, me, people, changes, say = () => {}, settle = 15000 }) {
   if (await ask("state/notes")) throw new Error("As notas já foram movidas.");
+  const lack = await missing({ ask, me }); if (lack) throw new Error(lack);
   await agree({ ask, me, people });
   const same = (d, f) => !!d && d.path === f.path && !!d.deleted === !!f.deleted && !!d.dir === !!f.dir && (d.to ?? null) === (f.to ?? null) && unpack(d).data === (f.dir || f.deleted ? "" : f.data || "");
   const shape = ({ path, dir, deleted, data, to, by }) => ({ path, dir: !!dir, deleted: !!deleted, data: data || "", ...(deleted && to && { to }), by: by || "", byUid: me.uid });
-  const near = (list) => list.filter(([, f]) => f?.path && !heavy(f.path)), time = (f) => f.ts?.toMillis?.() ?? 0;
+  // one that can't be read, or that the rules here would not take, stays there and does not stop the others
+  const left = new Set(), ok = ([id, f]) => (/^[0-9a-f]{40}$/.test(id) && f.path.length <= 1000 && (f.dir || f.deleted || bytesOf(f.data || ""))) || void left.add(f.path);
+  const near = (list) => list.filter((x) => typeof x[1]?.path === "string" && x[1].path && !heavy(x[1].path) && ok(x)), time = (f) => f.ts?.toMillis?.() ?? 0;
   let last = 0; const moved = new Map();
   const copy = async (list) => {
     const there = (await ask("files")) ?? {}, todo = list.filter(([id, f]) => !same(there[id], f));
@@ -178,5 +195,6 @@ export async function migrate({ ask, me, people, changes, say = () => {}, settle
       try { await ask("files", { method: "PATCH", body: { [id]: pack(next, (now?.v ?? 0) + 1) } }, "&print=silent"); break; } catch (e) { if (k >= 5) throw e; }
     }
   }
-  return { files: [...moved.values()].filter((f) => !f.deleted && !f.dir).length };
+  if (left.size) console.warn("waydocs: ficaram só no Firestore", [...left]);
+  return { files: [...moved.values()].filter((f) => !f.deleted && !f.dir).length, left: [...left] };
 }
