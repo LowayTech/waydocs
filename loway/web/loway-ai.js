@@ -25,17 +25,25 @@ export function asked({ action, option, instruction }) {
 
 /// The conversations kept in this browser for one person, by note: {<note>: {at, turns}}, the ones used last when they
 /// don't all fit. Neither the note's text nor a picture is kept, only what was asked and answered.
-export function chats(storage, who, max = 2e6) {
+/// `where(note)`: the name a renamed note has now (loway-sync.js); its conversation goes along.
+export function chats(storage, who, max = 2e6, where = (note) => note) {
   const name = `waydocs.ai.chats.${who}`;
   const all = () => { try { return JSON.parse(storage.getItem(name)) || {}; } catch { return {}; } };
+  const save = (box) => { try { storage.setItem(name, JSON.stringify(box)); } catch (e) { console.warn("waydocs: conversa da IA", e); } };
+  const move = (from, to) => { const box = all(); if (from === to || !box[from]) return; box[to] = box[from]; delete box[from]; save(box); };
   return {
-    of: (note) => all()[note]?.turns ?? [],
+    move,
+    of(note) {
+      const box = all();
+      if (note && !box[note]) { const old = Object.keys(box).find((k) => k !== note && where(k) === note); if (old) { move(old, note); return box[old].turns; } }
+      return box[note]?.turns ?? [];
+    },
     keep(note, turns) {
       const box = all();
       if (turns.length) box[note] = { at: Date.now(), turns: turns.slice(-40).map(({ action, option, instruction, on, pic, text, by, at, applied }) => ({ action, option, instruction, on, pic, text, by, at, applied })) };
       else delete box[note];
       for (const old of Object.keys(box).sort((a, b) => box[a].at - box[b].at)) { if (JSON.stringify(box).length <= max || old === note) break; delete box[old]; }
-      try { storage.setItem(name, JSON.stringify(box)); } catch (e) { console.warn("waydocs: conversa da IA", e); }
+      save(box);
     },
   };
 }
@@ -115,7 +123,7 @@ const PUT_ERRORS = {
   cells: "Não dá para substituir células de tabela. Copie a resposta.", empty: "Não há nada para inserir.", unsupported: "Esta página não aceita texto.",
 };
 
-export function mount({ token, who = "", canWrite, icon, opened, storage = localStorage }) {
+export function mount({ token, who = "", canWrite, icon, opened, where, storage = localStorage }) {
   document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
   const root = $(`<aside id="lw-ai" class="q-ui q-popover q-raised" role="dialog" aria-label="IA">
     <header><h1>IA</h1><select class="q-field sm" aria-label="Modelo de IA" hidden></select><button class="new q-btn ghost" hidden>Limpar</button><button class="x q-btn ghost xs square" title="Fechar (Esc)" aria-label="Fechar">${icon("x")}</button></header>
@@ -138,7 +146,7 @@ export function mount({ token, who = "", canWrite, icon, opened, storage = local
   // `page`: the note as last read; `turns`: its conversation ({action, option, instruction, on, pic, text, by, at, applied},
   // and until the page is reloaded `selection` and `image`, what the answer is about); `live`: the turn being answered
   // `want`: the model the person picked, kept while another stands in for it; `image`: the picture for the next request
-  const box = chats(storage, who);
+  const box = chats(storage, who, undefined, where);
   let page = {}, chat = null, turns = [], live = null, running = null, providers = [], seq = 0, want = storage.getItem("waydocs.ai"), image = "", acts = false, connecting = null, looking = Promise.resolve();
   const say = (text = "", tone = "destructive") => { q(".msg").innerHTML = text ? `<div class="q-notice"><span class="q-dot ${tone}"></span><div>${esc(text)}</div></div>` : ""; };
   /// A question to the editor, answered on its next look (every 160 ms).
@@ -151,9 +159,13 @@ export function mount({ token, who = "", canWrite, icon, opened, storage = local
   };
   // one question at a time: the editor answers only the last
   const look = () => looking = looking.catch(() => {}).then(async () => {
-    page = await editor("LOWAY_AI_ASK", "LOWAY_AI_TEXT", (n) => n);
-    const note = page.path || page.id || "";
-    if (note !== chat && !live) { chat = note; turns = box.of(note); acts = false; drawModels(); drawLog(); }
+    const now = await editor("LOWAY_AI_ASK", "LOWAY_AI_TEXT", (n) => n), note = now.path || now.id || "";
+    // renamed: the same conversation goes on
+    if (now.id && now.id === page.id && chat && note !== chat) { box.move(chat, note); chat = note; }
+    // another note opened while an answer is on its way: it stays the first one's, and goes into no other
+    if (live && note !== chat) return;
+    page = now;
+    if (note !== chat) { chat = note; turns = box.of(note); acts = false; drawModels(); drawLog(); }
     draw();
   });
 
@@ -275,6 +287,7 @@ export function mount({ token, who = "", canWrite, icon, opened, storage = local
       say(abort.signal.aborted ? "Resposta interrompida." : e.message, abort.signal.aborted ? "warning" : "destructive");
     }
     running = null; live = null; drawLog(); draw(); if (text) bottom();
+    look().catch(() => {});
   }
 
   const submit = () => {

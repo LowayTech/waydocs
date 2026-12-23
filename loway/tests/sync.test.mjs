@@ -6,6 +6,7 @@ const bytes = (s) => new TextEncoder().encode(s), text = (b) => new TextDecoder(
 let clock = 0;
 /** `wait`: each page hears of a write, and the writer of its own, after a while of its own, as over the network */
 function server(wait = null) {
+  if (globalThis.NOTES) return globalThis.NOTES(wait); // notes.test.mjs: the same tests over the other database
   const docs = new Map(), pages = new Set(), heard = new Map(); let turn = Promise.resolve();
   const tell = (ids) => { for (const p of pages) { const c = [...ids].map((id) => { const d = docs.get(id); return { type: "modified", doc: { data: () => d } }; }); if (!wait) p(c); else heard.set(p, (heard.get(p) ?? Promise.resolve()).then(wait).then(() => { if (pages.has(p)) p(c); })); } };
   const fs = { doc: (_, __, id) => id, serverTimestamp: () => { const n = ++clock; return { toMillis: () => n }; },
@@ -16,9 +17,9 @@ function server(wait = null) {
 }
 function memory() { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), key: (i) => [...m.keys()][i], get length() { return m.size; } }; }
 /** A page: `files` is the editor's disk, taken from and written to as src/app/loway.rs does. */
-function person(s, uid, { store = memory() } = {}) {
+function person(s, uid, { store = memory(), wait = 0 } = {}) {
   let me = null; const inbox = [], files = new Map(), moves = [];
-  const y = filesSync({ db: 0, fs: s.fs, uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), idOf, store, wait: 0, again: 5, online: () => s.online !== false, onStuck: (x) => me?.said.push(x) });
+  const y = filesSync({ db: 0, fs: s.fs, uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), idOf, store, wait, again: 5, online: () => s.online !== false, onStuck: (x) => me?.said.push(x) });
   const see = (c) => y.snapshot(c);
   me = { files, moves, store, said: [], y, closed: false,
     take() { for (const f of inbox.splice(0)) { if (f.from) { moves.push([f.from, f.path]); if (files.has(f.from) && !files.has(f.path)) files.set(f.path, files.get(f.from)); files.delete(f.from); } if (f.deleted) files.delete(f.path); else if (!f.dir && f.bytes) files.set(f.path, text(f.bytes)); } },
@@ -168,7 +169,7 @@ test("two cells of one table written at once, before either knows of the other",
   ana.write({ "W/Test.md": "| NEW | B |\n" }); bia.write({ "W/Test.md": "| A | XYZ |\n" }); await all(ana, bia);
   assert.deepEqual(s.live(), { "W/Test.md": "| NEW | XYZ |\n" }); assert.deepEqual([...ana.files], [...bia.files]); assert.equal(ana.files.get("W/Test.md"), "| NEW | XYZ |\n");
 });
-test("a write reads what it writes once, a picture nothing; and a deletion is a deletion", async () => {
+test("a write reads what it writes once, a picture nothing; and a deletion is a deletion", { skip: globalThis.NOTES && "counts Firestore's reads" }, async () => {
   const s = server(); let reads = 0; const run = s.fs.runTransaction; s.fs.runTransaction = (db, f) => run(db, (tx) => f({ ...tx, get: (id) => { reads++; return tx.get(id); } }));
   const ana = person(s, "ana"); ana.write({ "W/n.md": "1" }); await ana.rest(); ana.write({ "W/n.md": "2" }); await ana.rest(); assert.equal(reads, 2);
   ana.write({ "W/p.png": "x" }); await ana.rest(); assert.equal(reads, 2);
@@ -191,6 +192,13 @@ test("a folder renamed moves what is in it", async () => {
   ana.write({ "W/P": null, "W/Q/a.md": "1", "W/Q/b.md": "2" }); await all(ana, bia);
   assert.deepEqual(s.live(), { "W/Q/a.md": "1", "W/Q/b.md": "2" }); assert.deepEqual(bia.moves.sort(), [["W/P/a.md", "W/Q/a.md"], ["W/P/b.md", "W/Q/b.md"]]);
 });
+test("typing may wait, and a new or a deleted file doesn't: what waited goes with it", async () => {
+  const s = server(), asked = [], ana = person(s, "ana", { wait: (typing) => (asked.push(typing), typing ? 60_000 : 0) }), soon = () => new Promise((r) => setTimeout(r, 30));
+  ana.write({ "W/n.md": "um\n" }); await soon(); assert.deepEqual(s.live(), { "W/n.md": "um\n" });
+  ana.write({ "W/n.md": "um dois\n" }); await soon(); assert.deepEqual(s.live(), { "W/n.md": "um\n" });
+  ana.write({ "W/m.md": "outra\n" }); await soon(); assert.deepEqual(s.live(), { "W/m.md": "outra\n", "W/n.md": "um dois\n" });
+  ana.write({ "W/n.md": "um dois tres\n" }); ana.close(); await soon(); assert.equal(s.live()["W/n.md"], "um dois tres\n"); assert.deepEqual(asked, [false, true, false, true]);
+});
 test("a file that can't be read holds no other back, and the next edit of it repairs it", async () => {
   for (const data of [12345, "%%%", { a: 1 }]) {
     const s = server(), ana = person(s, "ana"); ana.write({ "W/a.md": "um\n", "W/b.md": "boa\n" }); await ana.rest();
@@ -199,13 +207,6 @@ test("a file that can't be read holds no other back, and the next edit of it rep
     ana.y.snapshot([...s.docs.values()].map((d) => ({ type: "modified", doc: { data: () => d } }))); ana.take(); assert.equal(ana.files.get("W/a.md"), "um\n");
     ana.write({ "W/a.md": "um\ndois\n" }); await all(ana, bia); assert.equal(s.live()["W/a.md"], "um\ndois\n"); assert.equal(bia.files.get("W/a.md"), "um\ndois\n");
   }
-});
-test("a date that can't be does not hide the edits after it", async () => {
-  const s = server(), first = person(s, "eva"); first.write({ "W/a.md": "um\n" }); await first.rest(); first.close();
-  s.docs.set("id:W/a.md", { ...s.docs.get("id:W/a.md"), ts: { toMillis: () => 253e12 } });
-  const ana = person(s, "ana"), bia = person(s, "bia");
-  for (const [p, t] of [[ana, "ana"], [bia, "bia"], [bia, "fim"], [ana, "mais"]]) { p.write({ "W/a.md": p.files.get("W/a.md") + t + "\n" }); await all(ana, bia); }
-  for (const p of [ana, bia]) assert.equal(p.files.get("W/a.md"), "um\nana\nbia\nfim\nmais\n");
 });
 test("no document's id goes into the page's HTML as it is", async () => {
   const { readFileSync, readdirSync } = await import("node:fs"), web = new URL("../web/", import.meta.url);

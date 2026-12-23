@@ -119,15 +119,37 @@ fn rel_of(p: &Path) -> Option<String> {
     (TOPS.with(|t| t.borrow().contains(top)) && shared(&s)).then_some(s)
 }
 
+/// `id`, a page of one project folder, into another one (`top`; the project folder itself renamed is this too), so
+/// the page open here is saved where it is now.
+fn follow_across(w: &mut Workspace, id: &str, old: &Path, new: &Path, top: &str, win: &mut gpui::Window, cx: &mut gpui::Context<Workspace>) -> bool {
+    // a project folder that came just now is opened first (the others: `tick`)
+    if TO_OPEN.with(|o| { let mut o = o.borrow_mut(); let n = o.len(); o.retain(|t| t != top); o.len() != n }) { w.add_top_quietly(&Path::new("/").join(top), win, cx); }
+    let (Some(a), Some(b), Some(dir)) = (w.store.folder_of_path(old), w.store.folder_of_path(new), new.parent()) else { return false };
+    let within = dir.strip_prefix(Path::new("/").join(top)).map(|r| r.to_string_lossy().into_owned()).unwrap_or_default();
+    let folder = |w: &Workspace| w.entries.iter().find(|e| e.meta.folder.is_some() && e.meta.rel == within && w.store.top_of(&e.id).as_deref() == Some(b.as_str())).map(|e| e.id.clone());
+    let parent = if within.is_empty() { None } else {
+        // (a folder that came along is not listed yet)
+        if folder(w).is_none() { let rows = w.store.list(); w.entries.set(rows); }
+        let Some(p) = folder(w) else { return false };
+        Some(p)
+    };
+    if let Err(e) = w.store.move_across(&a, &b, id, parent.as_deref(), crate::store::Place::Before(None)) { log::warn!("waydocs: {} → {}: {e}", old.display(), new.display()); return false }
+    w.moved_open_document(id, &a, &b);
+    let rows = w.store.list(); w.entries.set(rows);
+    w.sort(cx); w.sync_sub_pages(cx);
+    true
+}
+
 /// A file the team renamed from `from` to `rel` (both from `/`): renamed in the library, so its page keeps its
 /// id and an open editor, with what is typed in it, goes on under the new name. False when it can't be (not
 /// here, the name taken): the caller writes the new one and drops the old.
-fn follow_move(w: &mut Workspace, from: &str, rel: &str, cx: &mut gpui::Context<Workspace>) -> bool {
+fn follow_move(w: &mut Workspace, from: &str, rel: &str, win: &mut gpui::Window, cx: &mut gpui::Context<Workspace>) -> bool {
     let (Some((top, _)), Some((new_top, inside))) = (from.split_once('/'), rel.split_once('/')) else { return false };
     let (old, new) = (Path::new("/").join(from), Path::new("/").join(rel));
-    if top != new_top || !old.fs_is_file() || new.fs_exists() { return false }
+    if !old.fs_is_file() || new.fs_exists() { return false }
     let Some(id) = w.entries.iter().find(|e| e.meta.folder.is_none() && w.store.file_path(&e.id).is_some_and(|p| p == old)).map(|e| e.id.clone()) else { return false };
     if let Some(d) = new.parent() { let _ = vfs::create_dir_all(d); }
+    if top != new_top && !follow_across(w, &id, &old, &new, new_top, win, cx) { return false }
     let meta = match w.store.with(Some(&id), |s| s.follow_outside_move(&id, inside)) { Ok(m) => m, Err(e) => { log::warn!("waydocs: {from} → {rel}: {e}"); return false } };
     let meta = w.store.as_row(&id, meta);
     // a Markdown file's title is its name; a DocxXML page's comes with its text
@@ -145,7 +167,7 @@ fn follow_move(w: &mut Workspace, from: &str, rel: &str, cx: &mut gpui::Context<
 }
 
 /// What the team wrote, into the vfs. True when something came.
-fn take_inbox(sync: &JsValue, w: &mut Workspace, cx: &mut gpui::Context<Workspace>) -> bool {
+fn take_inbox(sync: &JsValue, w: &mut Workspace, win: &mut gpui::Window, cx: &mut gpui::Context<Workspace>) -> bool {
     let inbox = get(sync, "inbox");
     let Some(list) = inbox.dyn_ref::<Array>() else { return false };
     if list.length() == 0 { return false }
@@ -174,7 +196,11 @@ fn take_inbox(sync: &JsValue, w: &mut Workspace, cx: &mut gpui::Context<Workspac
             continue
         }
         let p = root.join(&rel);
-        if let Some(from) = get(f, "from").as_string() && !follow_move(w, &from, &rel, cx) && shared(&from) { let _ = vfs::remove_file(root.join(&from)); }
+        if let Some(from) = get(f, "from").as_string() && !follow_move(w, &from, &rel, win, cx) && shared(&from) {
+            // (without a text of its own, it keeps the one it had)
+            if get(f, "bytes").is_null() && !p.fs_exists() && let Ok(had) = vfs::read(root.join(&from)) { if let Some(d) = p.parent() { let _ = vfs::create_dir_all(d); } vfs::seed(&p, had); }
+            let _ = vfs::remove_file(root.join(&from));
+        }
         if deleted { if p.fs_is_dir() { let _ = vfs::remove_dir_all(&p); } else { let _ = vfs::remove_file(&p); } }
         else if dir { let _ = vfs::create_dir_all(&p); }
         else {
@@ -254,7 +280,7 @@ pub fn tick(cx: &mut App) {
         if get(&sync, "canWrite").is_truthy() { fdl_core::top_folders::set_web_shared(); }
         // what was saved here goes first: the others' version of the same note, taken now, would write over it unseen
         if get(&sync, "ready").is_truthy() && JOURNALING.with(Cell::get) { send_edits(&sync); }
-        arrived = handle.update(cx, |w: &mut Workspace, _, cx| take_inbox(&sync, w, cx)).unwrap_or(false);
+        arrived = handle.update(cx, |w: &mut Workspace, win, cx| take_inbox(&sync, w, win, cx)).unwrap_or(false);
         if get(&sync, "ready").is_truthy() && !JOURNALING.with(|j| j.replace(true)) { vfs::journal(true); }
     }
 

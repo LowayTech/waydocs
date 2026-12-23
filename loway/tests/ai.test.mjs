@@ -279,6 +279,9 @@ test("each note keeps its own conversation in this browser", (t) => {
   chats(storage, "ana", 300).keep("c.md", [turn("3")]);
   assert.deepEqual([box.of("a.md").length, box.of("c.md").length], [0, 1], "the ones not used for longest go first");
   kept.set("waydocs.ai.chats.ana", "{broken"); assert.deepEqual(box.of("a.md"), []);
+  // renamed here, or by someone else since: the conversation goes along, and only once
+  kept.clear(); box.keep("old.md", [turn("1")]); box.move("old.md", "new.md"); assert.deepEqual([box.of("old.md").length, box.of("new.md").length], [0, 1]);
+  const later = chats(storage, "ana", undefined, (n) => (n === "new.md" ? "last.md" : n)); assert.equal(later.of("last.md").length, 1); assert.equal(box.of("new.md").length, 0);
 });
 
 test("other addresses are the site's files", async () => {

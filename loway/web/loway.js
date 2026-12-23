@@ -122,7 +122,7 @@ let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: ""
 // (documents with `active` and `role`: admin | editor | viewer); the Firestore rules read it too.
 const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
 const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "enviando…"; };
-let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
+let notesMoved = true, moving = false, tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
 // The lists of the tabs, by tab: read from Firestore the first time the tab is seen (start()), and none before that.
 const lists = {}, coming = new Set();
 // two heartbeats of the Firestore presence and some slack
@@ -231,12 +231,21 @@ function loginDialog({ signIn, reset }) {
   });
 }
 // A signed-in account the admin has not released (or has switched off): nothing is loaded, only this screen.
+// `error`: the answer never came, which says nothing about the account
 // `confirm`: the account's e-mail was never confirmed (the rules let no such account in): it sends the password's link, which
 // confirms it. Not a plain confirmation link: that one would also let in a stranger who signed up with this address first.
-function blockedDialog(email, signOutFn, confirm) {
-  const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap solo"><div class="box q-dialog small q-raised"><div><h2>${confirm ? "Confirme seu e-mail" : "Acesso <em>não liberado</em>"}</h2>
-    <p>${confirm ? `Para proteger as notas do time, precisamos confirmar que <b>${esc(email)}</b> é seu. Envie o link, defina a senha por ele e entre de novo.` : `A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.`}</p><p class="ok" role="status" hidden></p></div>
-    <footer>${confirm ? `<button class="send q-btn outline">Enviar link</button>` : ""}<button class="btn q-btn primary">Sair</button></footer></div></div></div>`);  d.querySelector(".btn").onclick = signOutFn;
+function blockedDialog(email, signOutFn, error, confirm) {
+  // Firestore's free day starts over at midnight in California
+  const back = () => { const h = +new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(), t = new Date(Date.now() + (24 - h) * 3600_000); t.setMinutes(0, 0, 0); return t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  const [title, text] = confirm ? ["Confirme <em>seu e-mail</em>", `Para proteger as notas do time, precisamos confirmar que <b>${esc(email)}</b> é seu. Envie o link, defina a senha por ele e entre de novo.`]
+    : !error ? ["Acesso <em>não liberado</em>", `A conta <b>${esc(email)}</b> não está ativa no Waydocs. Fale com o administrador para liberar o acesso.`]
+    : error.code === "resource-exhausted" ? ["Limite diário <em>atingido</em>", `O banco de dados chegou ao limite gratuito de hoje. O Waydocs volta por volta das ${back()}. O que você escreveu e ainda não foi enviado continua guardado neste navegador.`]
+    // out of quota, Firestore may only say it is unavailable
+    : navigator.onLine === false ? ["Sem <em>conexão</em>", "Não foi possível conferir seu acesso. Verifique a internet e tente de novo."]
+    : ["O banco <em>não respondeu</em>", `Não foi possível conferir seu acesso. Tente de novo em instantes. Se for o limite gratuito do dia, ele zera por volta das ${back()}.`];
+  const d = $(`<div id="lw-nick" class="q-ui"><div class="wrap solo"><div class="box q-dialog small q-raised"><div><h2>${title}</h2>
+    <p>${text}</p><p class="ok" role="status" hidden></p></div>
+    <footer>${confirm ? `<button class="send q-btn outline">Enviar link</button>` : ""}<button class="btn q-btn primary">${error ? "Tentar de novo" : "Sair"}</button></footer></div></div></div>`);  d.querySelector(".btn").onclick = error ? () => location.reload() : signOutFn;
   if (confirm) d.querySelector(".send").onclick = async (ev) => {
     const b = ev.currentTarget, ok = d.querySelector(".ok"); b.disabled = true;
     try { await confirm(); ok.textContent = "Link enviado. Confira a caixa de entrada e o spam."; } catch (e) { b.disabled = false; ok.textContent = e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : "Não foi possível enviar agora. Tente de novo."; }
@@ -296,11 +305,13 @@ function draw() {
         <input class="q-field" type="email" name="m" placeholder="E-mail" autocapitalize="none" spellcheck="false" required value="${esc(admDraft.email)}">
         <select class="q-field" name="r">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${admDraft.role === k ? "selected" : ""}>${l}</option>`).join("")}</select>
         <button class="q-btn primary block">Criar acesso e enviar e-mail</button></form>
+      ${api.moveNotes && !notesMoved && !moving ? `<div class="q-card small"><div class="t">Banco das notas</div><div class="w">As notas estão no Firestore, que limita as leituras por dia. No Realtime Database não há esse limite.</div><div class="row"><button class="q-btn outline tool" id="lw-move">Mover as notas</button></div></div>` : ""}
       <div class="m">Pessoas <span class="q-badge">${members.length}</span></div><div class="list">${rows || empty("Nenhum acesso criado ainda.")}</div>`;
     const f = main.querySelector("#lw-adm");
     f.oninput = () => { admDraft = { name: f.n.value, email: f.m.value, role: f.r.value }; };
     f.onsubmit = (ev) => { ev.preventDefault(); admMsg = null; const v = { ...admDraft }; api.addMember(v.name.trim(), v.email.trim().toLowerCase(), v.role); };
     main.querySelectorAll("[data-m]").forEach((x) => x.onclick = () => api.member(x.dataset.m, x.dataset.id));
+    const move = main.querySelector("#lw-move"); if (move) move.onclick = () => { move.disabled = true; api.moveNotes().finally(() => { move.disabled = false; }); };
     main.querySelectorAll("[data-role]").forEach((x) => x.onchange = () => api.member("role", x.dataset.role, x.value));
     return;
   }
@@ -380,18 +391,22 @@ async function start() {
   let user = await new Promise((res) => { const off = onAuthStateChanged(auth, (u) => { off(); res(u); }); });
   if (!user) user = await loginDialog({ signIn: async (mail, pass) => (await signInWithEmailAndPassword(auth, mail, pass)).user, reset: (mail) => sendPasswordResetEmail(auth, mail) });
   const mail = (user.email || "").toLowerCase();
+  const signOutNow = async () => { await signOut(auth); location.reload(); };
   // the rules only take a confirmed e-mail; one confirmed since the last token needs a new token to say so
   let confirmed = true;
   try {
     const says = async () => (await user.getIdTokenResult()).claims.email_verified === true;
     if (!(confirmed = await says())) { await user.reload(); await user.getIdToken(true); confirmed = await says(); }
   } catch (e) { console.warn("waydocs: e-mail confirmado?", e); confirmed = true; } // offline: the rules decide
+  if (!confirmed) { status = "off"; blockedDialog(mail, signOutNow, null, () => sendPasswordResetEmail(auth, mail)); return; }
   // who may come in (and who administers) is the `members` collection; the rules check the same document
-  let mine = null;
-  try { const s = await getDoc(doc(db, "members", mail)); mine = s.exists() ? s.data() : null; } catch (e) { console.warn("waydocs: members", e); }
-  const signOutNow = async () => { await signOut(auth); location.reload(); };
-  if (!confirmed) { status = "off"; blockedDialog(mail, signOutNow, () => sendPasswordResetEmail(auth, mail)); return; }
-  if (!(mine && mine.active === true)) { status = "off"; blockedDialog(mail, signOutNow); return; }
+  let mine = null, unsure = null;
+  try { const s = await getDoc(doc(db, "members", mail)); mine = s.exists() ? s.data() : null; } catch (e) { unsure = e; console.warn("waydocs: members", e); }
+  // where the notes are (loway-notes.js); its copy of the members answers when Firestore's day is over
+  const N = await import("./loway-notes.js?v=__BUILD__"), ask = N.rest({ url: firebaseConfig.databaseURL, token: () => user.getIdToken() });
+  const inNotes = !!firebaseConfig.databaseURL && (await N.home({ ask })) === "notes";
+  if (unsure && inNotes) mine = await ask(`members/${N.keyOf(mail)}`).catch(() => null);
+  if (!(mine && mine.active === true)) { status = "off"; blockedDialog(mail, signOutNow, unsure?.code === "permission-denied" ? null : unsure); return; }
   const admin = mine.role === "admin";
   const nick = (mine.name || user.displayName || mail.split("@")[0]).trim();
   me = { uid: user.uid, nick, mail, admin, canWrite: admin || mine.role === "editor" };
@@ -463,25 +478,40 @@ async function start() {
 
   // the AI panel (loway-ai.js); its button in the editor's header shows once it is here
   import("./loway-ai.js?v=__BUILD__").then(({ mount }) => {
-    mount({ token: () => user.getIdToken(), who: me.uid, canWrite: me.canWrite, icon, opened: () => toggle(false) });
+    mount({ token: () => user.getIdToken(), who: me.uid, canWrite: me.canWrite, icon, opened: () => toggle(false), where: (path) => whereIs(path) });
     window.LOWAY_ONLINE_CHANGED = true;
   }).catch((e) => console.warn("waydocs: IA", e));
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
-    lists.admin = () => onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ ...d.data(), email: d.id })); render(); }, fail);
+    lists.admin = () => onSnapshot(collection(db, "members"), { includeMetadataChanges: true }, (s) => {
+      members = s.docs.map((d) => ({ ...d.data(), email: d.id })); render();
+      if (inNotes && !s.metadata.fromCache && !s.metadata.hasPendingWrites) N.agree({ ask, me, people: members }).catch((e) => console.warn("waydocs: acessos das notas", e));
+    }, fail);
     const say = (ok, text) => { admMsg = { ok, text }; render(); };
     const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (loway/firebase/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
     const pass = () => { const u = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...u)); }; // never shown nor kept: the person sets their own
     const sendLink = (email) => sendPasswordResetEmail(auth, email);
+    // the notes' database has a copy of who may come in: who is taken off there loses the notes at once
+    const copyOf = async (email, m) => { if (inNotes) await N.mirror(ask, email, m); }, now = (email) => members.find((x) => x.email === email) ?? {};
+    api.moveNotes = adm(async () => {
+      if (!confirm("Mover as notas para o Realtime Database?\n\nLeva alguns instantes. O app do time recarrega sozinho no fim, e as notas antigas continuam guardadas no Firestore.")) return;
+      moving = true; const files = collection(db, "files"), list = (s) => s.docs.map((d) => [d.id, d.data()]);
+      try {
+        const { files: n } = await N.migrate({ ask, me, people: (await fs.getDocs(collection(db, "members"))).docs.map((d) => ({ ...d.data(), email: d.id })), say: (text) => say(true, text),
+          changes: async (ms) => list(await fs.getDocsFromServer(ms ? query(files, fs.where("ts", ">", fs.Timestamp.fromMillis(ms))) : files)) });
+        say(true, `Pronto: ${n} arquivos movidos e conferidos. Recarregando…`); setTimeout(() => location.reload(), 2500);
+      } catch (e) { moving = false; if (e?.code === "permission-denied") throw new Error("O Realtime Database recusou. Publique loway/firebase/database.rules.json e cadastre você como administrador em members (loway/README.md)."); throw e; }
+    });
     api.addMember = adm(async (name, email, role) => {
       say(true, "Criando o acesso…");
       if (members.some((m) => m.email === email)) throw new Error("Esse e-mail já está na lista.");
       await setDoc(doc(db, "members", email), { name, email, role: role === "viewer" ? "viewer" : "editor", active: true, createdBy: nick, createdAt: serverTimestamp() });
+      await copyOf(email, { name, role: role === "viewer" ? "viewer" : "editor", active: true });
       // the login itself is made in a second Firebase app, so this admin session stays as it is
       const sec = initializeApp(firebaseConfig, "criar-" + Date.now()), sa = getAuth(sec);
       try { await createUserWithEmailAndPassword(sa, email, pass()); }
-      catch (e) { if (e?.code !== "auth/email-already-in-use") { await deleteDoc(doc(db, "members", email)).catch(() => {}); throw e; } }
+      catch (e) { if (e?.code !== "auth/email-already-in-use") { await deleteDoc(doc(db, "members", email)).catch(() => {}); await copyOf(email, null).catch(() => {}); throw e; } }
       finally { try { await signOut(sa); } catch {} try { await deleteApp(sec); } catch {} }
       await sendLink(email);
       admDraft = { name: "", email: "", role: "editor" };
@@ -489,10 +519,10 @@ async function start() {
     });
     api.member = adm(async (what, email, value) => {
       const r = doc(db, "members", email);
-      if (what === "toggle") { const m = members.find((x) => x.email === email); await updateDoc(r, { active: !m?.active }); say(true, m?.active ? `${email} foi desativado: não entra mais.` : `${email} foi ativado.`); }
-      else if (what === "role") { await updateDoc(r, { role: value === "viewer" ? "viewer" : "editor" }); say(true, "Perfil atualizado."); }
+      if (what === "toggle") { const m = members.find((x) => x.email === email); await updateDoc(r, { active: !m?.active }); await copyOf(email, { ...m, active: !m?.active }); say(true, m?.active ? `${email} foi desativado: não entra mais.` : `${email} foi ativado.`); }
+      else if (what === "role") { await updateDoc(r, { role: value === "viewer" ? "viewer" : "editor" }); await copyOf(email, { ...now(email), role: value === "viewer" ? "viewer" : "editor" }); say(true, "Perfil atualizado."); }
       else if (what === "resend") { await sendLink(email); say(true, `E-mail com o link de senha enviado para ${email}.`); }
-      else if (what === "drop") { if (!confirm(`Remover ${email}? A pessoa perde o acesso na hora.`)) return; await deleteDoc(r); say(true, `${email} removido. Para apagar também o login no Firebase, use loway/firebase/members.mjs purge.`); }
+      else if (what === "drop") { if (!confirm(`Remover ${email}? A pessoa perde o acesso na hora.`)) return; await deleteDoc(r); await copyOf(email, null); say(true, `${email} removido. Para apagar também o login no Firebase, use loway/firebase/members.mjs purge.`); }
     });
   }
 
@@ -581,8 +611,13 @@ async function start() {
     bar.querySelector(".copy").onclick = () => list.forEach((f) => { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([f.bytes])), download: f.path.split("/").pop() }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); });
   }
   // what is written here and by the others, joined (loway-sync.js)
+  notesMoved = inNotes || !firebaseConfig.databaseURL;
+  const versions = new Map(), notes = inNotes ? N.store({ ask, fs, db, known: versions }) : null;
+  let beside = 0; // when someone else was last on this note (a rename takes them off it for a moment)
   const files = filesSync({
-    db, fs, uid: me.uid, nick, idOf, max: MAX, onSyncing: setSyncing, onStuck: stuck, store: localStorage, online: () => navigator.onLine !== false,
+    // alone in a note, what is typed goes out every few seconds: each time is a write, and a read for everyone here
+    wait: (typing) => typing && Date.now() - beside > 30_000 ? 5000 : 120,
+    db, fs: notes ?? fs, uid: me.uid, nick, idOf, max: MAX, onSyncing: setSyncing, onStuck: stuck, store: localStorage, online: () => navigator.onLine !== false,
     inbox: () => S.inbox, give: arrive,
     prepare: (path, bytes) => (isPic(path) && !isAvif(bytes) ? shrink(bytes) : bytes),
     valid: (path, text) => { if (/\.excalidraw$/i.test(path)) { try { JSON.parse(text); return true; } catch { return false; } } return !/\.xml$/i.test(path) || !new DOMParser().parseFromString(`<r>${text.replace(/^\s*<\?xml[^>]*\?>/, "")}</r>`, "text/xml").querySelector("parsererror"); },
@@ -593,7 +628,30 @@ async function start() {
   let hush; const readOnly = () => { bar.hidden = false; bar.innerHTML = `<div class="q-toast" style="display:flex;align-items:center;gap:8px;width:max-content"><span class="q-dot destructive" style="flex:none"></span><span>Seu perfil é somente leitura: o que você escreve aqui não é salvo.</span></div>`; clearTimeout(hush); hush = setTimeout(() => { bar.hidden = true; }, 8000); };
   S.push = me.canWrite ? guard((list) => files.push(list)) : readOnly;
   const { follow } = await import("./loway-files.js?v=__BUILD__");
-  follow({ fs, db, fail, ready: () => { S.ready = true; if (status === "off") { status = "on"; updatePresence(); } }, take: (changes) => files.snapshot(changes) }).catch(fail);
+  const opened = () => { S.ready = true; if (status === "off") { status = "on"; updatePresence(); } };
+  const rt = firebaseConfig.databaseURL ? await import(`${CDN}/firebase-database.js`).catch((e) => { console.warn("waydocs: Realtime Database", e); return null; }) : null, base = rt?.getDatabase(app, firebaseConfig.databaseURL);
+  if (!inNotes) {
+    follow({ fs, db, fail, ready: opened, take: (changes) => files.snapshot(changes) }).catch(fail);
+    // moved while this page is open: at a pause in the typing (8 s at most: the move looks here for 15 more) what is
+    // typed is sent, and the page starts again over there. The page that is moving them has its own end.
+    let key = 0, going = false; addEventListener("keydown", () => { key = Date.now(); }, true);
+    if (rt) rt.onValue(rt.ref(base, "state/notes"), async (s) => {
+      if (!s.val() || moving || going) return; going = true;
+      const by = Date.now() + 8000; while (Date.now() < by && Date.now() - key < 1500) await new Promise((r) => setTimeout(r, 200));
+      try { window.LOWAY_FLUSH?.(); } catch (e) { console.warn("waydocs: salvar ao sair", e); }
+      await Promise.race([files.idle(), new Promise((r) => setTimeout(r, 3000))]); location.reload();
+    }, () => {});
+  } else {
+    // the notes from one database and the pictures from the other: the library opens with both
+    const first = { notes: [], pictures: [] }, here = new Set();
+    const take = (which) => (list) => here.size === 2 ? files.snapshot(list) : first[which].push(...list);
+    const ready = (which) => () => { if (here.has(which)) return; here.add(which); if (here.size === 2) { files.snapshot([...first.notes, ...first.pictures]); opened(); } };
+    if (!rt) return fail(new Error("Sem conexão com o banco das notas. Recarregue a página."));
+    N.follow({ rt, base, known: versions, box: await N.cabinet("waydocs.notes." + me.uid), take: take("notes"), ready: ready("notes"), fail }).catch(fail);
+    // without them (Firestore's day is over) the notes open all the same
+    const without = (e) => { console.warn("waydocs: imagens", e); ready("pictures")(); };
+    follow({ fs, db, fail: without, ready: ready("pictures"), take: (list) => take("pictures")(list.filter((c) => N.heavy(c.doc.data()?.path ?? ""))) }).catch(without); setTimeout(() => ready("pictures")(), 12_000);
+  }
   // the page going away (F5, the tab closed, the phone locked): what is typed is saved and sent, and what
   // Firestore had no time to take waits in this browser for the next visit
   const flush = () => { if (S.ready) try { window.LOWAY_FLUSH?.(); } catch (e) { console.warn("waydocs: salvar ao sair", e); } };
@@ -645,7 +703,9 @@ async function start() {
       liveCh.caret(cur.id && cur.block != null ? cur.block : null, cur.off || 0);
     }
     for (const p of others()) {
-      if (p.uid === me.uid || !online(p) || !cur.id || p.noteId !== cur.id || p.block == null) continue;
+      if (p.uid === me.uid || !online(p) || !cur.id || p.noteId !== cur.id) continue;
+      if (Date.now() - beside > 30_000) files.idle(); // just arrived: what was waiting goes now
+      beside = Date.now(); if (p.block == null) continue;
       list.push({ uid: p.uid, block: p.block, off: p.off || 0 }); info[p.uid] = { nick: p.nick, tint: tint(p.nick) };
     }
     window.LOWAY_PEERS_INFO = info; window.LOWAY_PEERS = list;
@@ -656,7 +716,7 @@ async function start() {
     let ch = null;
     try {
       const { live } = await import("./loway-live.js?v=__BUILD__");
-      ch = await live({ app, cdn: CDN, uid: me.uid, nick, databaseURL: firebaseConfig.databaseURL, token: () => user.getIdToken() });
+      ch = await live({ app, cdn: CDN, uid: me.uid, nick, databaseURL: firebaseConfig.databaseURL, token: () => user.getIdToken(), hold: true });
     } catch (e) { console.warn("waydocs: canal ao vivo indisponível, usando o Firestore", e); }
     if (!ch) return presence();
     liveCh = ch; lastNote = undefined;

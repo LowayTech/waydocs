@@ -95,9 +95,7 @@ export function renames(gone, made, dataOf) {
 export const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 export const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 // the bytes of what a document holds, or null when it is not base64: one like that must not stop the others
-const bytesOf = (data) => { try { return typeof data === "string" ? unb64(data) : null; } catch { return null; } };
-// when a document was written, by the server's clock; 0 for a date that can't be (days ahead), or nothing newer would be taken
-const written = (ts) => { const ms = ts?.toMillis?.(); return ms == null ? null : ms > Date.now() + 2 * 86_400_000 ? 0 : ms; };
+export const bytesOf = (data) => { try { return typeof data === "string" ? unb64(data) : null; } catch { return null; } };
 const say = (data) => new TextDecoder().decode(unb64(data)), write = (text) => b64(new TextEncoder().encode(text));
 
 // ---- the files --------------------------------------------------------------------------------------
@@ -105,7 +103,8 @@ const say = (data) => new TextDecoder().decode(unb64(data)), write = (text) => b
 // more into it, { path, dir, deleted, bytes, from }: `from` renamed to `path`; bytes null: the text it has stays.
 // idOf(path): the document's id. prepare(path, bytes): what is stored
 // of a picture. tooBig(f): it can't be stored. onSyncing(bool): for the panel. onStuck({ files, error }): what
-// could not be sent yet ([{ path, bytes }], none: all is well) and why. store: localStorage.
+// could not be sent yet ([{ path, bytes }], none: all is well) and why. store: localStorage. wait: how long after a
+// change it goes out, in ms, or a function that says so (`typing`: only words in files the others already have).
 export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = async (_, b) => b, max = 700_000, tooBig = () => {}, onSyncing = () => {}, onStuck = () => {}, store = null, valid = () => true, online = () => true, wait = 120, again = 2000 }) {
   const { doc, writeBatch, runTransaction, serverTimestamp } = fs;
   // every path not deleted: a folder deleted (or renamed) here takes what is inside it along, or those files
@@ -118,7 +117,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
   // Two things hold whatever the order the answers come in: a version older than the one last read is never taken
   // (`floor`: path -> its time), and nothing is put over a text still to be sent (`missed`: path -> the change, for then).
   const floor = new Map(), missed = new Map(), heard = new Map(); // heard: the time of the last version taken
-  let no = 0, queue = Promise.resolve(), timer = null, first = true, tries = 0, retry = null, stuck = false, kept = false;
+  let no = 0, queue = Promise.resolve(), timer = null, due = 0, first = true, tries = 0, retry = null, stuck = false, kept = false;
   // what is wrong now, for the page to say; the error of a failed try stays until all has gone
   const tell = (error) => {
     const files = [...(error ? [...unsent.values()].map((e) => e.f).filter((f) => f.bytes && !f.dir) : []), ...big.values()];
@@ -249,7 +248,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
         for (const e of entries) if (sentNow.has(e.f.path)) left.delete(e);
         // (one only read here may still come in the version read; one written over, not)
         const wrote = new Set(done.map((d) => d.path));
-        for (const [p, t] of now) { const ms = written(t?.ts); if (ms != null) floor.set(p, Math.max(floor.get(p) ?? 0, wrote.has(p) ? ms : ms - 1)); }
+        for (const [p, t] of now) { const ms = t?.ts?.toMillis?.(); if (ms != null) floor.set(p, Math.max(floor.get(p) ?? 0, wrote.has(p) ? ms : ms - 1)); }
         for (const d of done) {
           const typed = unsent.get(d.path);
           // renamed by someone right after this write, and that came first: it stands (its text is in `missed`)
@@ -321,7 +320,8 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
     }
     if (!pending.size) return;
     onSyncing(true);
-    timer ??= setTimeout(drain, wait);
+    const pause = typeof wait === "function" ? wait(list.every((f) => f.bytes && isText(f.path) && live.has(f.path))) : wait, at = Date.now() + pause;
+    if (!timer || at < due) { clearTimeout(timer); due = at; timer = setTimeout(drain, pause); }
   }
 
   // what Firestore says changed (an onSnapshot of `files`)
@@ -335,7 +335,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
       if (c.type !== "removed" && d.ts?.toMillis && d.ts.toMillis() <= (floor.get(d.path) ?? -1)) continue;
       // one still to go joins this one; a rename is followed at once
       if (!renamed(c) && writing(d.path)) { missed.set(d.path, c); continue; }
-      missed.delete(d.path); if (d.ts?.toMillis) heard.set(d.path, written(d.ts));
+      missed.delete(d.path); if (d.ts?.toMillis) heard.set(d.path, d.ts.toMillis());
       if (sig.get(d.path) === s) continue;
       const bytes = deleted || d.dir ? null : bytesOf(data);
       if (!deleted && !d.dir && !bytes) { console.warn("waydocs: arquivo ilegível no servidor, ignorado", d.path); continue; }

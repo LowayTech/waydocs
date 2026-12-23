@@ -79,7 +79,7 @@ zsh "$repo/web/build.sh" "$out"
 # ---- 3. frontend do Waydocs ----------------------------------------------------------------------
 log "3/5 Frontend do Waydocs"
 frontend="$repo/loway/web"
-for f in loway.js loway-config.js loway-sync.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html app.html; do
+for f in loway.js loway-config.js loway-sync.js loway-notes.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html app.html; do
   [ -f "$frontend/$f" ] || die "$frontend/$f nao existe"
   cp "$frontend/$f" "$out/$f"
 done
@@ -100,7 +100,7 @@ echo '{"version":1,"include":["/api/*"],"exclude":[]}' > "$out/_routes.json"
 stamp=$( (git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S) | head -n1)
 sed -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"waydocs-$stamp\";/" "$frontend/loway-sw.js" > "$out/loway-sw.js"
 grep -q "waydocs-$stamp" "$out/loway-sw.js" || die "nao consegui carimbar a versao do service worker"
-for f in app.html loway.js; do
+for f in app.html loway.js loway-notes.js; do
   sed "s/__BUILD__/$stamp/g" "$frontend/$f" > "$out/$f"
 done
 echo "service worker: waydocs-$stamp"
@@ -141,7 +141,7 @@ cat > "$out/_headers" <<EOF
 EOF
 
 fail=0
-for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-sync.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
+for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-sync.js loway-notes.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
   [ -e "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }
 done
 [ -s "$out/404.html" ] || { echo "FALTA: 404.html" >&2; fail=1; }
