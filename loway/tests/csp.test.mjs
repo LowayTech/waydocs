@@ -24,3 +24,5 @@ test("the site's pages fit in the policy", () => {
     for (const [, from] of s.matchAll(/(?:CDN|ESM) = "(https:\/\/[^"]+)"/g)) assert.ok(hosts.some((h) => from.startsWith(h.replace(/\/$/, ""))), `${f}: ${from}`);
   }
 });
+
+test("Cloudflare's visit counter, added to the pages as they are served, is let in", (t) => assert.ok(rule(csp(site(t, {})), "script-src").includes("https://static.cloudflareinsights.com")));
