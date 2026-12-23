@@ -13,7 +13,7 @@ export const ref = (_, path) => path;
 export const child = (path, key) => path + "/" + key;
 export const goOffline = () => { s.offline = true; };
 export const onValue = (_, f) => { s.connected.add(f); queueMicrotask(() => f({ val: () => s.up })); return () => s.connected.delete(f); };
-export const set = async (path, v) => { if (s.hang) return new Promise(() => {}); if (s.deny || !v.n) throw new Error("denied"); s.data.set(path, v); };
+export const set = async (path, v) => { if (s.hang) { s.hung = true; return new Promise(() => {}); } if (s.deny || !v.n) throw new Error("denied"); s.data.set(path, v); };
 export const update = async (path, v) => { const next = { ...s.data.get(path), ...v }; if (!next.n) throw new Error("denied"); if (s.deny) throw new Error("denied"); s.data.set(path, next); };
 export const remove = async (path) => { s.data.delete(path); };
 export const onDisconnect = (path) => ({ remove: async () => { s.gone.add(path); }, cancel: async () => { s.gone.delete(path); } });
@@ -36,7 +36,7 @@ globalThis.fetch = async (url, init) => {
   return email in state.members ? Response.json({ fields: { active: { booleanValue: state.members[email] } } }) : new Response("{}", { status: 403 });
 };
 const open = (over = {}) => {
-  Object.assign(state, { env, asked: 0, noServer: false, members: { "ana@example.com": true, "bia@example.com": true }, up: true, deny: false, hang: false, offline: false, data: new Map(), gone: new Set(), connected: new Set(), rooms: new Set() }, over);
+  Object.assign(state, { env, asked: 0, noServer: false, members: { "ana@example.com": true, "bia@example.com": true }, up: true, deny: false, hang: false, offline: false, hung: false, data: new Map(), gone: new Set(), connected: new Set(), rooms: new Set() }, over);
   return live({ app: {}, cdn, uid: "me", nick: "Ana", databaseURL: "https://example.invalid", token: async () => tokenOf("me", "Ana@example.com") });
 };
 const rooms = (at = "rooms") => [...state.data.keys()].filter((path) => path.startsWith(at + "/") && path.endsWith("/me")).map((path) => path.split("/")[1]);
@@ -67,7 +67,7 @@ test("without permission or an answer, the Firestore presence is used", async (t
   assert.equal(state.offline, true);
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const waiting = open({ hang: true });
-  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  while (!state.hung) await new Promise(r => setImmediate(r)); // the clock moves only once the answer is being waited for
   t.mock.timers.tick(6001);
   assert.equal(await Promise.race([waiting, new Promise(r => setImmediate(() => r("still waiting")))]), null);
 });
