@@ -1,7 +1,7 @@
 // The notes on the Realtime Database: node --test loway/tests/notes.test.mjs. Every test of sync.test.mjs runs here too,
 // over this database in place of Firestore.
 import test from "node:test"; import assert from "node:assert/strict"; import { createHash } from "node:crypto";
-import { agree, follow, heavy, home, migrate, mirror, pack, rest, store, unpack } from "../web/loway-notes.js"; import { b64 } from "../web/loway-sync.js";
+import { agree, follow, heavy, home, migrate, mirror, missing, pack, rest, store, unpack } from "../web/loway-notes.js"; import { b64 } from "../web/loway-sync.js";
 import { database, enroll, person } from "./rtdb.mjs";
 
 const id = (p) => createHash("sha1").update(p).digest("hex"), b = (s) => b64(new TextEncoder().encode(s)), text = (d) => new TextDecoder().decode(Uint8Array.from(atob(d), (c) => c.charCodeAt(0)));
@@ -110,6 +110,23 @@ test("a file that can't be read stays where it is and does not stop the move", a
   for (const [k, x] of [["c", { data: "%%%" }], ["d", { data: 5 }], ["e", { path: 7 }]]) old.push([id(k), { ...file(`W/${k}.md`, "x"), ts: { toMillis: () => 9 }, ...x }]);
   const r = await migrate({ ask: db.ask(ana), me: { uid: "ana", mail: ana.email }, people: [], changes: async (ms) => old.filter(([, f]) => f.ts.toMillis() > ms), settle: 1 });
   assert.equal(r.files, 2); assert.deepEqual(Object.values(db.tree.files).map((f) => f.t).sort(), ["bom", "certo"]); assert.ok(db.tree.state.notes);
+});
+test("one odd member or file does not have the whole move refused", async () => {
+  const db = database(); enroll(db, ana); const at = { toMillis: () => 1 }, far = `W/${"x".repeat(1100)}.md`, mail = (n) => `${n}@exemplo.com`;
+  const people = [{ email: ana.email, ...ana.member }, { email: mail("sem"), active: true }, { email: mail("maiuscula"), active: true, role: "Editor", name: 5 }, { email: mail("a#b"), active: true, role: "editor", name: "x" }];
+  const docs = [[id("W/a.md"), { ...file("W/a.md", "certo"), ts: at }], ["W__velho", { ...file("W/velho.md", "x"), ts: at }], [id(far), { ...file(far, "x"), ts: at }]];
+  const r = await migrate({ ask: db.ask(ana), me: { uid: "ana", mail: ana.email }, people, changes: async (ms) => ms ? [] : docs, settle: 1 });
+  assert.deepEqual([r.files, r.left], [1, ["W/velho.md", far]]); assert.ok(db.tree.state.notes);
+  assert.deepEqual(db.tree.members["sem@exemplo,com"], { active: true, role: "viewer", name: "" }); assert.equal(db.tree.members["maiuscula@exemplo,com"].role, "viewer"); assert.equal(Object.keys(db.tree.members).length, 3);
+  assert.equal(await agree({ ask: db.ask(ana), me: { uid: "ana", mail: ana.email }, people }), 0);
+});
+test("what is missing in the administrator's record is said in words, and nothing moves", async () => {
+  const db = database(), me = { uid: "ana", mail: ana.email }, key = "ana,x@exemplo,com", go = () => migrate({ ask: db.ask(ana), me, people: [], changes: async () => assert.fail("nothing to read yet"), settle: 1 });
+  await assert.rejects(go(), new RegExp(`Falta o seu cadastro.*${key}`));
+  db.tree.members[key] = { ...ana.member, active: "true" }; await assert.rejects(go(), /active precisa ser true do tipo booleano. Agora é "true"/);
+  db.tree.members[key] = { ...ana.member, role: "Admin" }; await assert.rejects(go(), /role precisa ser admin. Agora é "Admin"/);
+  assert.match(await missing({ ask: db.ask({ ...ana, verified: false }), me }), /Publique as regras/);
+  db.tree.members[key] = ana.member; assert.equal(await missing({ ask: db.ask(ana), me }), "");
 });
 test("a copy that doesn't match changes nothing", async () => {
   const db = database(); enroll(db, ana); const real = db.ask(ana), docs = [[id("W/a.md"), { ...file("W/a.md", "certo"), ts: { toMillis: () => 1 } }]];

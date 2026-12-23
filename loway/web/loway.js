@@ -498,10 +498,10 @@ async function start() {
       if (!confirm("Mover as notas para o Realtime Database?\n\nLeva alguns instantes. O app do time recarrega sozinho no fim, e as notas antigas continuam guardadas no Firestore.")) return;
       moving = true; const files = collection(db, "files"), list = (s) => s.docs.map((d) => [d.id, d.data()]);
       try {
-        const { files: n } = await N.migrate({ ask, me, people: (await fs.getDocs(collection(db, "members"))).docs.map((d) => ({ ...d.data(), email: d.id })), say: (text) => say(true, text),
+        const { files: n, left } = await N.migrate({ ask, me, people: (await fs.getDocs(collection(db, "members"))).docs.map((d) => ({ ...d.data(), email: d.id })), say: (text) => say(true, text),
           changes: async (ms) => list(await fs.getDocsFromServer(ms ? query(files, fs.where("ts", ">", fs.Timestamp.fromMillis(ms))) : files)) });
-        say(true, `Pronto: ${n} arquivos movidos e conferidos. Recarregando…`); setTimeout(() => location.reload(), 2500);
-      } catch (e) { moving = false; if (e?.code === "permission-denied") throw new Error("O Realtime Database recusou. Publique loway/firebase/database.rules.json e cadastre você como administrador em members (loway/README.md)."); throw e; }
+        say(true, `Pronto: ${n} arquivos movidos e conferidos.${left.length ? ` ${left.length} não puderam ser copiados e continuam só no Firestore: ${left.slice(0, 5).join(", ")}.` : ""} Recarregando…`); setTimeout(() => location.reload(), left.length ? 12000 : 2500);
+      } catch (e) { moving = false; if (e?.code === "permission-denied") throw new Error(e.at ? `O Realtime Database recusou (${e.at}). Confira se as regras publicadas são as de loway/firebase/database.rules.json.` : "O Firestore recusou a leitura. Confira as regras dele (loway/firebase/firestore.rules)."); throw e; }
     });
     api.addMember = adm(async (name, email, role) => {
       say(true, "Criando o acesso…");
