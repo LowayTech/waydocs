@@ -83,7 +83,10 @@ See tools/harness/README.md for the full rules.
 - Consulte a issue e o [Kanban](https://github.com/orgs/LowayTech/projects/2). Adicione a tarefa a Backlog, atribua um responsável e registre critérios de aceite. Use Epics para agrupar sub-issues. Nunca implemente diretamente em um epic.
 - Crie uma branch a partir de main seguindo as convenções abaixo. Preserve alterações locais e só publique mudanças autorizadas.
 - Abra o PR para main com `Closes #123` no corpo. Mova a tarefa para In progress (PRs). Registre testes, riscos e como reverter. Só mova para Done após o merge e valide o aceite de todas as subtarefas antes de encerrar o epic.
-- Solicite revisão aos dois devs que não são o autor entre @viniciusnevescosta, @yLeonw e @theaghatangelo. Exija duas aprovações humanas distintas no último commit, CI verde e conversas resolvidas. Em dupla, use pair-programming e mantenha a exigência dos dois revisores.
+- Em todo PR, exija CI verde, conversas resolvidas e aprovações humanas no último commit, conforme o risco. Os revisores são os dois devs que não são o autor entre @viniciusnevescosta, @yLeonw e @theaghatangelo.
+  - **Uma aprovação:** mudanças claramente pequenas, como texto, documentação, cor e ajuste visual. Solicite revisão a um dos dois.
+  - **Duas aprovações distintas:** login e autenticação, banco de dados, regras do Firebase, chaves e segredos, IA, publicação (CI/CD), sincronização ou risco de perda de dados, mudanças nestas regras e tudo o que não for claramente pequeno. Solicite revisão aos dois.
+  - Em dupla, use pair-programming. Isso não reduz o número de aprovações.
 - IA pode sugerir mudanças e apontar regressões com arquivo, linha, impacto e reprodução. Nunca aprove em nome de alguém, dispense revisão, ignore checks ou faça push direto em main. Pare antes do merge sem autorização explícita. Informe falhas e testes pendentes.
 
 ## Convenções obrigatórias da LowayTech
