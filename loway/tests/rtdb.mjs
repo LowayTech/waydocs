@@ -19,7 +19,12 @@ export function database({ told = () => {}, now = () => Date.now() } = {}) {
       if (![r[".read"], key && r.$key?.[".read"]].some((q) => q && holds(q, x))) no();
       db.reads++; return structuredClone(key ? at(tree, [top, key]) : Object.keys(tree[top]).length ? tree[top] : null);
     }
-    const list = method === "PATCH" ? Object.entries(body) : [[key, body]];
+    // a PATCH may name what is inside a file (`<id>/v`): the rules look at the file as it would be
+    const whole = new Map(); for (const [k, v] of method === "PATCH" ? Object.entries(body) : [[key, body]]) {
+      const [own, ...deep] = k.split("/"); if (!deep.length) { whole.set(own, v); continue; }
+      const next = whole.get(own) ?? structuredClone(tree[top][own]) ?? {}; let o = next; for (const d of deep.slice(0, -1)) o = o[d] ??= {}; o[deep.at(-1)] = v; whole.set(own, next);
+    }
+    const list = [...whole]; db.bytes += JSON.stringify(body).length;
     for (const [k, v] of list) {
       const own = r.$id ?? r.$key ?? {}, x = { auth: token, root: node(tree), now: t, $id: db.name?.(k) ?? k, $key: k, data: node(tree[top][k]), newData: node(stamp(v)) };
       if (![r[".write"], own[".write"]].some((q) => q && holds(q, x)) || (v != null && own[".validate"] && !holds(own[".validate"], x))) no();
@@ -27,7 +32,7 @@ export function database({ told = () => {}, now = () => Date.now() } = {}) {
     for (const [k, v] of list) if (v == null) delete tree[top][k]; else tree[top][k] = stamp(v);
     db.writes++; if (top === "files") told(list.map(([k]) => k)); return null;
   };
-  const db = { tree, ask, reads: 0, writes: 0, refused: 0, down: false };
+  const db = { tree, ask, reads: 0, writes: 0, refused: 0, bytes: 0, down: false };
   return db;
 }
 export const person = (uid, role = "editor", active = true) => ({ uid, email: `${uid}.x@exemplo.com`, verified: true, member: { active, role, name: uid } });

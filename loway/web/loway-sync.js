@@ -116,7 +116,8 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
   const big = new Map(); // path -> { path, bytes } too big to be stored
   // Two things hold whatever the order the answers come in: a version older than the one last read is never taken
   // (`floor`: path -> its time), and nothing is put over a text still to be sent (`missed`: path -> the change, for then).
-  const floor = new Map(), missed = new Map(), heard = new Map(); // heard: the time of the last version taken
+  // Where files have versions (loway-notes.js), `vers`: path -> the last one read or written, and an older one is never taken.
+  const floor = new Map(), missed = new Map(), heard = new Map(), vers = new Map(); // heard: the time of the last version taken
   let no = 0, queue = Promise.resolve(), timer = null, due = 0, first = true, tries = 0, retry = null, stuck = false, kept = false;
   // what is wrong now, for the page to say; the error of a failed try stays until all has gone
   const tell = (error) => {
@@ -145,7 +146,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
   const join = (path, base, mine, theirs) => (!isText(path) || mine === theirs ? mine : write(merge3(say(base ?? theirs), say(mine), say(theirs), (t) => valid(path, t))));
 
   const record = (item) => ({ path: item.path, dir: item.dir, deleted: item.gone, data: item.data, ...(item.gone && item.to ? { to: item.to } : {}), by: nick, byUid: uid, ts: serverTimestamp() });
-  const plain = async (items) => { const batch = writeBatch(db); for (const i of items) batch.set(doc(db, "files", i.id), record(i)); await batch.commit(); return { done: items, now: new Map() }; };
+  const plain = async (items) => { const batch = writeBatch(db); for (const i of items) batch.set(doc(db, "files", i.id), i.sent = record(i)); await batch.commit(); return { done: items, now: new Map() }; };
   // reads what each text is on the server now, and writes the two joined
   const careful = (items) => runTransaction(db, async (tx) => {
     const now = new Map(), look = async (path) => { if (!now.has(path)) { const s = await tx.get(doc(db, "files", await idOf(path))); const d = s.exists() ? s.data() : null; now.set(path, d && !d.deleted && !d.dir && !bytesOf(d.data ?? "") ? null : d); } return now.get(path); };
@@ -187,7 +188,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
         }
       }
     }
-    for (const i of out.values()) tx.set(doc(db, "files", i.id), record(i));
+    for (const i of out.values()) tx.set(doc(db, "files", i.id), i.sent = record(i));
     return { done: [...out.values()], now };
   });
 
@@ -249,6 +250,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
         // (one only read here may still come in the version read; one written over, not)
         const wrote = new Set(done.map((d) => d.path));
         for (const [p, t] of now) { const ms = t?.ts?.toMillis?.(); if (ms != null) floor.set(p, Math.max(floor.get(p) ?? 0, wrote.has(p) ? ms : ms - 1)); }
+        for (const d of done) if (d.sent?.v) vers.set(d.path, Math.max(vers.get(d.path) ?? 0, d.sent.v));
         for (const d of done) {
           const typed = unsent.get(d.path);
           // renamed by someone right after this write, and that came first: it stands (its text is in `missed`)
@@ -332,7 +334,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
       const d = c.doc.data();
       if (!d?.path || typeof d.path !== "string") continue;
       const deleted = !!d.deleted || c.type === "removed", data = deleted || d.dir ? "" : d.data || "", s = `${d.dir ? "d" : deleted ? "x" : "f"}:${data}`;
-      if (c.type !== "removed" && d.ts?.toMillis && d.ts.toMillis() <= (floor.get(d.path) ?? -1)) continue;
+      if (d.v ? d.v < (vers.get(d.path) ?? 0) : c.type !== "removed" && d.ts?.toMillis && d.ts.toMillis() <= (floor.get(d.path) ?? -1)) continue;
       // one still to go joins this one; a rename is followed at once
       if (!renamed(c) && writing(d.path)) { missed.set(d.path, c); continue; }
       missed.delete(d.path); if (d.ts?.toMillis) heard.set(d.path, d.ts.toMillis());

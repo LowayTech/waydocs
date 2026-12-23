@@ -612,7 +612,7 @@ async function start() {
   }
   // what is written here and by the others, joined (loway-sync.js)
   notesMoved = inNotes || !firebaseConfig.databaseURL;
-  const versions = new Map(), notes = inNotes ? N.store({ ask, fs, db, known: versions }) : null;
+  const kept = new Map(), notes = inNotes ? N.store({ ask, fs, db, docs: kept }) : null;
   let beside = 0; // when someone else was last on this note (a rename takes them off it for a moment)
   const files = filesSync({
     // alone in a note, what is typed goes out every few seconds: each time is a write, and a read for everyone here
@@ -647,7 +647,7 @@ async function start() {
     const take = (which) => (list) => here.size === 2 ? files.snapshot(list) : first[which].push(...list);
     const ready = (which) => () => { if (here.has(which)) return; here.add(which); if (here.size === 2) { files.snapshot([...first.notes, ...first.pictures]); opened(); } };
     if (!rt) return fail(new Error("Sem conexão com o banco das notas. Recarregue a página."));
-    N.follow({ rt, base, known: versions, box: await N.cabinet("waydocs.notes." + me.uid), take: take("notes"), ready: ready("notes"), fail }).catch(fail);
+    N.follow({ rt, base, docs: kept, box: await N.cabinet("waydocs.notes." + me.uid), take: take("notes"), ready: ready("notes"), fail }).catch(fail);
     // without them (Firestore's day is over) the notes open all the same
     const without = (e) => { console.warn("waydocs: imagens", e); ready("pictures")(); };
     follow({ fs, db, fail: without, ready: ready("pictures"), take: (list) => take("pictures")(list.filter((c) => N.heavy(c.doc.data()?.path ?? ""))) }).catch(without); setTimeout(() => ready("pictures")(), 12_000);
