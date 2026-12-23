@@ -3132,6 +3132,15 @@ impl Store {
         }
     }
 
+    /// `id`'s file was renamed or moved to `to` (from the library's top) by someone sharing it: it goes
+    /// there here too, keeping its id, the links to it following (Waydocs, src/app/loway.rs).
+    pub fn follow_outside_move(&mut self, id: &str, to: &str) -> Result<Meta> {
+        let _lock = self.begin_write()?;
+        self.ensure_unlocked(id)?;
+        self.relocate(&[(id.to_string(), to.to_string())])?;
+        self.index.get(id).cloned().ok_or_else(|| anyhow::anyhow!("文档不存在"))
+    }
+
     /// A title change renames the file (and keeps the links to it); outside
     /// the library a Markdown file is renamed beside itself, kept as it is
     /// when the name is taken. `renamed`: the title was just changed (not a
@@ -4658,13 +4667,18 @@ impl Store {
         }).collect()).unwrap_or_default()
     }
 
-    /// Copy a DocxXML file into the library under a fresh id.
+    /// Copy a DocxXML file into the library under a fresh id. A Word XML document is read into one
+    /// (`word_xml`), named after the file unless it has a title, its pictures written to the assets.
     pub fn import(&mut self, path: &std::path::Path) -> Result<String> { self.import_into(path, None) }
 
     /// `import` into folder `parent`.
     pub fn import_into(&mut self, path: &std::path::Path, parent: Option<&str>) -> Result<String> {
         let xml = crate::vfs::read_to_string(path)?;
-        self.create_from_in(&docxml::parse(&xml)?, parent)
+        if !crate::word_xml::is_word(&xml) { return self.create_from_in(&docxml::parse(&xml)?, parent) }
+        let mut doc = crate::word_xml::parse(&xml)?;
+        if doc.title.is_empty() { doc.title = crate::model::RichText::plain(path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().trim()); }
+        crate::data_images::absorb(&mut doc.blocks, &self.top_dir);
+        self.create_from_in(&doc, parent)
     }
 
     pub fn set_width(&mut self, id: &str, width: PageWidth) -> Result<()> {

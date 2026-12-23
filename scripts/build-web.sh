@@ -79,10 +79,13 @@ zsh "$repo/web/build.sh" "$out"
 # ---- 3. frontend do Waydocs ----------------------------------------------------------------------
 log "3/5 Frontend do Waydocs"
 frontend="$repo/loway/web"
-for f in loway.js loway-config.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html app.html; do
+for f in loway.js loway-config.js loway-sync.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png favicon-32.png favicon.svg index.html app.html; do
   [ -f "$frontend/$f" ] || die "$frontend/$f nao existe"
   cp "$frontend/$f" "$out/$f"
 done
+# o Cloudflare a mostra, com status 404, em qualquer endereco que nao existe (sem ela, mostraria a pagina inicial)
+cp "$frontend/404.html" "$out/404.html"
+cp "$frontend/loway-files.js" "$out/loway-files.js"
 # o codificador AVIF das imagens (loway-images.js), vendorizado de @jsquash/avif: so a versao de uma thread
 mkdir -p "$out/avif"
 for f in avif_enc.js avif_enc.wasm LICENSE; do
@@ -128,12 +131,14 @@ cat > "$out/_headers" <<'EOF'
 EOF
 
 fail=0
-for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
+for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-sync.js loway-pointers.js loway-live.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
   [ -e "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }
 done
+[ -s "$out/404.html" ] || { echo "FALTA: 404.html" >&2; fail=1; }
+[ -s "$out/loway-files.js" ] || { echo "FALTA: loway-files.js" >&2; fail=1; }
 for f in loway-ai.js _worker.js _routes.json; do [ -s "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }; done
-# chaves de API so existem como segredos do Cloudflare
-if find "$out" -name '.dev.vars*' -o -name '.env*' | grep -q . || grep -rlE --include='*.js' --include='*.html' --include='*.json' '(^|[^A-Za-z0-9])sk-(proj-)?[A-Za-z0-9_-]{24,}' "$out" | grep -q .; then echo "chave de API na saida" >&2; fail=1; fi
+# os segredos do servidor (chaves de API inclusive) so existem no Cloudflare
+if find "$out" -name '.dev.vars*' -o -name '.env*' | grep -q . || grep -rlE --include='*.js' --include='*.html' --include='*.json' '(^|[^A-Za-z0-9])sk-(proj-)?[A-Za-z0-9_-]{24,}' "$out" | grep -q .; then echo "segredo ou chave de API na saida" >&2; fail=1; fi
 if grep -q "COLE" "$out/loway-config.js"; then echo "loway-config.js ainda tem valor de exemplo (COLE...)" >&2; fail=1; fi
 grep -q "apiKey" "$out/loway-config.js" || { echo "loway-config.js sem firebaseConfig" >&2; fail=1; }
 # nada sigiloso no que vai ao ar

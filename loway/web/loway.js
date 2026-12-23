@@ -3,6 +3,7 @@
 // The editor is the wasm app; it publishes the open page on window.LOWAY_NOW, opens
 // window.LOWAY_OPEN, and trades files through window.LOWAY_SYNC (src/app/loway.rs).
 import { firebaseConfig } from "./loway-config.js?v=__BUILD__";
+import { filesSync } from "./loway-sync.js?v=__BUILD__";
 
 const V = "10.14.1", CDN = `https://www.gstatic.com/firebasejs/${V}`;
 const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -122,13 +123,17 @@ let chat = [], comments = [], members = [], admMsg = null, admDraft = { name: ""
 const ROLES = { editor: "Edita tudo", viewer: "Só leitura" };
 const hour = (ts) => { const d = ts?.toDate?.(); return d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "enviando…"; };
 let tab = "tasks", tasks = [], people = [], me = null, err = "", filter = "all", linkNote = true, status = "off";
+// The lists of the tabs, by tab: read from Firestore the first time the tab is seen (start()), and none before that.
+const lists = {}, coming = new Set();
 // two heartbeats of the Firestore presence and some slack
 const online = (p) => Date.now() - (p.ts?.toMillis?.() ?? 0) < 150000;
 const here = () => window.LOWAY_NOW || {};
 // The note as the others know it: by its path. Its id is this browser's own, and another one may give the same
 // file a different id. What was saved by id before (comments, tasks) is still found by it.
 const spot = () => { const n = here(); return n.path ? { ...n, id: n.path } : n; };
-const sameNote = (x, n) => !!n.id && (x.notePath ? x.notePath === n.path : x.noteId === n.id);
+// Renamed since, it is found under the name it has now (`whereIs`: loway-sync.js).
+let whereIs = (path) => path;
+const sameNote = (x, n) => !!n.id && (x.notePath ? whereIs(x.notePath) === n.path : x.noteId === n.id);
 // other people's carets with their names, on the line they are editing (like Google Docs): the editor (src/app/loway.rs)
 // turns `window.LOWAY_PEERS` into screen positions `window.LOWAY_RECTS`; the tags are drawn here
 const caretLayer = $(`<div id="lw-carets"></div>`);
@@ -251,18 +256,19 @@ function renderNow() {
   main.scrollTop = top;
 }
 
-let syncing = false;
+let syncing = false, unsaved = false; // unsaved: a write did not get to the server (it is being tried again)
 function updatePresence() {
   const nOn = people.filter(online).length;
   if (window.LOWAY_ONLINE !== nOn) {
     window.LOWAY_ONLINE = nOn;
     window.LOWAY_ONLINE_CHANGED = true;
   }
-  panel.querySelector(".st").textContent = { on: syncing ? "Sincronizando alterações…" : "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
-  panel.querySelector(".sync .q-dot").className = "q-dot " + ({ on: "success", off: "muted", fail: "destructive" }[status] || "muted");
+  panel.querySelector(".st").textContent = unsaved ? "Há mudanças ainda não salvas" : { on: syncing ? "Sincronizando alterações…" : "Conectado · " + nOn + " online", off: "Conectando…", fail: "Sem conexão com o Firebase" }[status];
+  panel.querySelector(".sync .q-dot").className = "q-dot " + (unsaved ? "destructive" : { on: "success", off: "muted", fail: "destructive" }[status] || "muted");
 }
 
 function draw() {
+  if (Object.hasOwn(lists, tab)) { const read = lists[tab]; delete lists[tab]; read(); }
   updatePresence();
   const mine = panel.querySelector(".me"); mine.hidden = !me; mine.innerHTML = me ? `${av(me.nick, "xs")}<bdi>@${esc(me.nick)}</bdi>` : "";
   if (!configured) { main.innerHTML = notice(`<b>Falta configurar o Firebase.</b><br>Preencha <code>loway/web/loway-config.js</code>.`); return; }
@@ -298,16 +304,16 @@ function draw() {
     main.innerHTML = `${e}<form id="lw-new"><input class="q-field" type="text" placeholder="Nova tarefa…" maxlength="200" required><button class="q-btn primary">Criar</button></form>
       ${cur.id ? `<label class="link"><input class="q-check" type="checkbox" ${linkNote ? "checked" : ""}> vincular à nota aberta: <b>${esc(cur.title || "Sem título")}</b></label>` : ""}
       <div class="q-seg" role="tablist">${[["all", "Todas"], ["free", "Livres"], ["mine", "Minhas"], ["done", "Feitas"]].map(([k, l]) => `<button role="tab" aria-selected="${filter === k}" data-f="${k}">${l}<span class="q-muted">${tasks.filter(f[k]).length}</span></button>`).join("")}</div>
-      <div class="list">${list.map(card).join("") || (filter === "all" ? empty("Nenhuma tarefa ainda.", "Crie a primeira acima.") : empty("Nenhuma tarefa nesse filtro."))}</div>`;
+      <div class="list">${list.map(card).join("") || (coming.has("tasks") ? empty("Carregando…") : filter === "all" ? empty("Nenhuma tarefa ainda.", "Crie a primeira acima.") : empty("Nenhuma tarefa nesse filtro."))}</div>`;
     main.querySelector("#lw-new").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"); const v = i.value.trim(); if (v) { api.create(v, linkNote && cur.id ? { noteId: cur.id, notePath: cur.path || "", noteTitle: cur.title || "" } : {}); i.value = ""; } };
     main.querySelector(".link input")?.addEventListener("change", (ev) => { linkNote = ev.target.checked; });
     main.querySelectorAll("[data-f]").forEach((x) => x.onclick = () => { filter = x.dataset.f; render(); });
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
-    main.querySelectorAll("[data-open]").forEach((x) => x.onclick = () => openNote(x.dataset.open));
+    main.querySelectorAll("[data-open]").forEach((x) => x.onclick = () => openNote(whereIs(x.dataset.open)));
   } else if (tab === "chat") {
     main.className = "chat";
     main.innerHTML = `<div class="msgs q-scroll">${e}${[...chat].reverse().map((m) => { const mine = m.byUid === me?.uid;
-      return `<div class="msg">${av(m.by, "md")}<div class="b"><div class="h"><span class="n">${mine ? "você" : "@" + esc(m.by)}</span><span class="q-caption">${hour(m.ts)}</span>${mine ? `<button class="q-btn ghost xs" data-a="rmChat" data-id="${m.id}" title="Apagar">apagar</button>` : ""}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join("") || empty("Nenhuma mensagem ainda.", "Diga oi para o time.")}</div>
+      return `<div class="msg">${av(m.by, "md")}<div class="b"><div class="h"><span class="n">${mine ? "você" : "@" + esc(m.by)}</span><span class="q-caption">${hour(m.ts)}</span>${mine ? `<button class="q-btn ghost xs" data-a="rmChat" data-id="${m.id}" title="Apagar">apagar</button>` : ""}</div><div class="tx">${esc(m.text)}</div></div></div>`; }).join("") || (coming.has("chat") ? empty("Carregando…") : empty("Nenhuma mensagem ainda.", "Diga oi para o time."))}</div>
       <form id="lw-msg"><input class="q-field" type="text" placeholder="Mensagem para o time…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Enviar</button></form>`;
     main.querySelector("#lw-msg").onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.say(v); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
@@ -315,7 +321,7 @@ function draw() {
     const cur = here(), list = comments.filter((c) => sameNote(c, cur));
     main.innerHTML = `${e}${cur.id ? `<div class="link">${icon("file")}Comentários na nota: <b>${esc(cur.title || "Sem título")}</b></div>
       <form id="lw-msg"><input class="q-field" type="text" placeholder="Comentar esta nota…" maxlength="2000" required autocomplete="off"><button class="q-btn primary">Comentar</button></form>
-      <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || empty("Sem comentários nesta nota.")}</div>`
+      <div class="list">${list.map((c) => `<div class="q-card small"><div class="msg">${av(c.by, "md")}<div class="b"><div class="h"><span class="n">@${esc(c.by)}</span><span class="q-caption">${hour(c.ts)}</span></div><div class="tx">${esc(c.text)}</div></div></div>${c.byUid === me?.uid ? `<div class="row"><button class="q-btn destructive tool" data-a="rmComment" data-id="${c.id}">Excluir</button></div>` : ""}</div>`).join("") || (coming.has("comments") ? empty("Carregando…") : empty("Sem comentários nesta nota."))}</div>`
       : empty("Abra uma nota para ver e escrever comentários.")}`;
     const f = main.querySelector("#lw-msg"); if (f) f.onsubmit = (ev) => { ev.preventDefault(); const i = ev.target.querySelector("input"), v = i.value.trim(); if (v) { api.comment(v, cur); i.value = ""; } };
     main.querySelectorAll("[data-a]").forEach((x) => x.onclick = () => api[x.dataset.a](x.dataset.id));
@@ -324,7 +330,7 @@ function draw() {
     main.innerHTML = `${e}<div class="list">${sorted.map((p) => `<div class="q-card small"><div class="who">${av(p.nick, "lg")}<div class="grow"><div class="n"><span class="q-dot ${online(p) ? "success" : "muted"}"></span>@${esc(p.nick)}${p.uid === me?.uid ? " (você)" : ""}</div>
       <div class="w">${!online(p) ? "offline" : p.noteTitle ? `em “${esc(p.noteTitle)}”${p.noteId === spot().id && p.uid !== me?.uid ? " · <b>na mesma nota que você</b>" : ""}` : "online, sem nota aberta"}</div>${online(p) && p.snippet ? `<div class="w sn">${esc(p.snippet)}</div>` : ""}</div>
       ${online(p) && p.noteId && p.uid !== me?.uid ? `<button class="q-btn outline tool" data-open="${esc(p.noteId)}">Abrir</button>` : ""}</div></div>`).join("") || empty("Ninguém por aqui ainda.")}</div>`;
-    main.querySelectorAll("[data-open]").forEach((x) => x.onclick = () => openNote(x.dataset.open));
+    main.querySelectorAll("[data-open]").forEach((x) => x.onclick = () => openNote(whereIs(x.dataset.open)));
   }
 }
 
@@ -361,7 +367,7 @@ async function start() {
     import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-firestore.js`)]);
   const { collection, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, writeBatch, onSnapshot, query, orderBy, serverTimestamp } = fs;
   const app = initializeApp(firebaseConfig), auth = getAuth(app);
-  const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+  const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager(), cacheSizeBytes: fs.CACHE_SIZE_UNLIMITED }) });
   auth.languageCode = "pt-BR"; // the e-mail with the link comes in Portuguese
   // the session is kept by Firebase; signing in again (or out) is seen here
   let user = await new Promise((res) => { const off = onAuthStateChanged(auth, (u) => { off(); res(u); }); });
@@ -398,17 +404,17 @@ async function start() {
     }, 400);
   });
   // signed out in another tab
-  onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (loway/firebase/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
-  const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { fail(e); } };
+  onAuthStateChanged(auth, (u) => { if (!u) location.reload(); });  const fail = (e) => { status = "fail"; coming.clear(); err = e?.code === "permission-denied" ? "Sem permissão: publique as regras do Firestore (loway/firebase/firestore.rules)." : e?.code === "auth/operation-not-allowed" ? "Ative o login por e-mail/senha no Firebase (Authentication)." : e?.message || String(e); render(); };
+  const guard = (f) => async (...a) => { err = ""; try { if (!me.canWrite) throw new Error("Seu perfil é somente leitura."); await f(...a); } catch (e) { const was = status; fail(e); status = was; updatePresence(); } }; // (an action refused is not the connection gone)
 
-  onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { status = "on"; tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail);
+  lists.tasks = () => { coming.add("tasks"); onSnapshot(query(collection(db, "tasks"), orderBy("createdAt", "desc")), (s) => { coming.delete("tasks"); tasks = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail); };
   // An abruptly closed tab stops sending heartbeats without a final snapshot.
   setInterval(updatePresence, 5000);
 
   // chat and comments fail on their own (e.g. rules not published yet) without taking the rest of the panel down
-  const soft = (what) => (e) => { console.warn("waydocs:", what, e); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
-  onSnapshot(query(collection(db, "chat"), orderBy("ts", "desc"), fs.limit(150)), (s) => { chat = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("chat"));
-  onSnapshot(query(collection(db, "comments"), orderBy("ts", "desc")), (s) => { comments = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("comentários"));
+  const soft = (what) => (e) => { console.warn("waydocs:", what, e); coming.clear(); if (e?.code === "permission-denied") { err = `Sem permissão em ${what}: publique a versão mais recente de loway/firebase/firestore.rules no Firebase.`; render(); } };
+  lists.chat = () => { coming.add("chat"); onSnapshot(query(collection(db, "chat"), orderBy("ts", "desc"), fs.limit(150)), (s) => { coming.delete("chat"); chat = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("chat")); };
+  lists.comments = () => { coming.add("comments"); onSnapshot(query(collection(db, "comments"), orderBy("ts", "desc")), (s) => { coming.delete("comments"); comments = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); render(); }, soft("comentários")); };
 
   const t = (id) => doc(db, "tasks", id), stamp = () => ({ updatedAt: serverTimestamp() });
   api = {
@@ -449,7 +455,7 @@ async function start() {
 
   // administration (admins only; the rules refuse anyone else): the people allowed in are documents of `members`
   if (admin) {
-    onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ ...d.data(), email: d.id })); render(); }, fail);
+    lists.admin = () => onSnapshot(collection(db, "members"), (s) => { members = s.docs.map((d) => ({ ...d.data(), email: d.id })); render(); }, fail);
     const say = (ok, text) => { admMsg = { ok, text }; render(); };
     const adm = (f) => async (...a) => { try { await f(...a); } catch (e) { say(false, e?.code === "permission-denied" ? "Sem permissão: publique as regras mais recentes (loway/firebase/firestore.rules)." : e?.code === "auth/network-request-failed" ? "Sem conexão com a internet." : e?.code === "auth/invalid-email" ? "E-mail inválido." : e?.code === "auth/too-many-requests" ? "Muitos envios seguidos. Espere alguns minutos." : e?.message || String(e)); } };
     const pass = () => { const u = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...u)); }; // never shown nor kept: the person sets their own
@@ -480,8 +486,6 @@ async function start() {
   const S = window.LOWAY_SYNC;
   S.canWrite = !!me.canWrite; // the editor offers renaming and deleting project folders only then (src/app/loway.rs)
   const MAX = 700_000; // Firestore's 1 MiB per document, base64 included
-  const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const idOf = async (p) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p)))].map((x) => x.toString(16).padStart(2, "0")).join("");
   // pictures go to Firestore as AVIF (loway-images.js, a worker: longest side 1600 px, then 1100, 800, until it
   // fits) under their own path; this page keeps what it had. Where the worker can't run, WebP as before (JPEG
@@ -545,112 +549,47 @@ async function start() {
     opening.set(f.path, p);
     p.finally(() => { if (opening.get(f.path) === p) opening.delete(f.path); });
   };
-  // every path in `files` not deleted: a folder deleted (or renamed) here takes what is inside it along,
-  // or those files would make the folder again on the next load
-  const live = new Set();
-  const seenSig = new Map();
   const setSyncing = (v) => {
     if (syncing === v) return;
     syncing = v;
     updatePresence();
   };
-  // Batches coalesce rapid edits per path (~120 ms) and go out strictly one after another via Firestore writeBatch,
-  // skipping any file superseded by a newer queued edit so an old write never overwrites a newer one.
-  const newest = new Map(); // path -> number of the last batch that carries it
-  const pending = new Map(); // path -> { f, no }
-  let batchNo = 0, queue = Promise.resolve(), flushTimer = null;
-  const sendBatch = async (entries) => {
-    setSyncing(true);
-    try {
-      const sent = new Set(entries.map(({ f }) => f.path));
-      const toWrite = [];
-      for (const { f, no } of entries) {
-        if (newest.get(f.path) !== no) continue; // a newer version of this file is on its way
-        let bytes = f.bytes;
-        if (bytes && !f.dir && isPic(f.path) && !isAvif(bytes)) bytes = await shrink(bytes);
-        if (newest.get(f.path) !== no) continue;
-        if (bytes && bytes.length > MAX) {
-          // A move must not delete the live copy if its replacement cannot be saved.
-          if (entries.some(({ f }) => f.path.includes("/.quiet/trash/"))) {
-            throw new Error(`Arquivo grande demais para sincronizar a lixeira (> 700 KB): ${f.path}`);
-          }
-          err = `Arquivo grande demais para sincronizar (> 700 KB): ${f.path}`;
-          render();
-          continue;
-        }
-        const gone = !f.dir && !bytes;
-        const data = bytes && !f.dir ? b64(bytes) : "";
-        const sig = `${f.dir ? "d" : gone ? "x" : "f"}:${data}`;
-        if (seenSig.get(f.path) === sig) continue;
-        toWrite.push({ path: f.path, dir: !!f.dir, gone, data, sig, id: await idOf(f.path) });
-        if (gone) {
-          for (const p of [...live]) {
-            if (p.startsWith(f.path + "/") && !sent.has(p)) {
-              toWrite.push({ path: p, dir: false, gone: true, data: "", sig: "x:", id: await idOf(p) });
-            }
-          }
-        }
-      }
-      for (let i = 0; i < toWrite.length; i += 400) {
-        const batch = writeBatch(db);
-        const slice = toWrite.slice(i, i + 400);
-        for (const item of slice) {
-          batch.set(doc(db, "files", item.id), { path: item.path, dir: item.dir, deleted: item.gone, data: item.data, by: nick, byUid: me.uid, ts: serverTimestamp() });
-        }
-        await batch.commit();
-        for (const item of slice) {
-          seenSig.set(item.path, item.sig);
-          if (item.gone) live.delete(item.path); else live.add(item.path);
-        }
-      }
-    } finally {
-      for (const { f, no } of entries) if (newest.get(f.path) === no) newest.delete(f.path);
-      if (pending.size === 0 && newest.size === 0) setSyncing(false);
-    }
-  };
-  const drainPending = () => {
-    flushTimer = null;
-    if (!pending.size) return;
-    const entries = [...pending.values()];
-    pending.clear();
-    const run = queue.then(() => sendBatch(entries));
-    queue = run.catch((e) => { fail(e); });
-  };
-  S.push = guard((list) => {
-    const no = ++batchNo;
-    // A device shard can contain older records for unrelated notes. Only
-    // publish a restore record alongside the corresponding move or purge.
-    const moved = new Set();
-    for (const f of list) {
-      const match = /^([^/]+)\/\.quiet\/trash\/([a-f0-9-]{36})(?:\.[^/]+)?$/i.exec(f.path);
-      if (match && !f.path.endsWith(".assets")) moved.add(match[1] + "/" + match[2]);
-    }
-    for (const f of list) {
-      const record = /^([^/]+)\/\.quiet\/meta\/waydocs-([^/]+)\//.exec(f.path);
-      if (record && !moved.has(record[1] + "/" + record[2])) continue;
-      newest.set(f.path, no);
-      pending.set(f.path, { f, no });
-    }
-    if (!pending.size) return;
-    setSyncing(true);
-    if (!flushTimer) flushTimer = setTimeout(drainPending, 120);
+  // what could not be sent yet, said on the page until it has gone: the text is only in this browser meanwhile
+  const bar = document.body.appendChild(Object.assign(document.createElement("div"), { className: "q-ui lw-stuck", hidden: true }));
+  bar.setAttribute("role", "alert");
+  function stuck({ files: list, error }) {
+    bar.hidden = !list.length && !error; unsaved = !bar.hidden; updatePresence();
+    if (bar.hidden) return;
+    const big = list.filter((f) => f.bytes?.length > MAX).map((f) => f.path.split("/").pop());
+    const why = big.length ? `Grande demais para salvar (limite de 700 KB): ${big.join(", ")}` : error?.code === "permission-denied" ? "O servidor recusou a gravação (sem permissão)." : error?.code === "resource-exhausted" ? "O limite diário do banco acabou." : navigator.onLine === false ? "Sem conexão com a internet." : "Não foi possível salvar no servidor.";
+    bar.innerHTML = `<div class="q-toast" style="display:flex;align-items:center;gap:8px;width:max-content"><span class="q-dot destructive" style="flex:none"></span><span>${esc(why)} O texto está só neste navegador${big.length ? "." : "; tentando de novo."}</span><button class="q-btn outline tool try" style="flex:none"${big.length ? " hidden" : ""}>Tentar agora</button><button class="q-btn outline tool copy" style="flex:none"${list.length ? "" : " hidden"}>Baixar cópia</button></div>`;
+    bar.querySelector(".try").onclick = () => files.idle();
+    bar.querySelector(".copy").onclick = () => list.forEach((f) => { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([f.bytes])), download: f.path.split("/").pop() }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); });
+  }
+  // what is written here and by the others, joined (loway-sync.js)
+  const files = filesSync({
+    db, fs, uid: me.uid, nick, idOf, max: MAX, onSyncing: setSyncing, onStuck: stuck, store: localStorage, online: () => navigator.onLine !== false,
+    inbox: () => S.inbox, give: arrive,
+    prepare: (path, bytes) => (isPic(path) && !isAvif(bytes) ? shrink(bytes) : bytes),
+    valid: (path, text) => { if (/\.excalidraw$/i.test(path)) { try { JSON.parse(text); return true; } catch { return false; } } return !/\.xml$/i.test(path) || !new DOMParser().parseFromString(`<r>${text.replace(/^\s*<\?xml[^>]*\?>/, "")}</r>`, "text/xml").querySelector("parsererror"); },
   });
-  onSnapshot(collection(db, "files"), (s) => {
-    for (const c of s.docChanges()) {
-      if (c.doc.metadata.hasPendingWrites) continue; // my own write, already here
-      const d = c.doc.data();
-      if (!d?.path) continue;
-      if (newest.has(d.path)) continue; // I have a newer version of it still to send: what came is older
-      const deleted = !!d.deleted || c.type === "removed";
-      const data = deleted || d.dir ? "" : (d.data || "");
-      const sig = `${d.dir ? "d" : deleted ? "x" : "f"}:${data}`;
-      if (seenSig.get(d.path) === sig) continue;
-      seenSig.set(d.path, sig);
-      if (deleted) live.delete(d.path); else live.add(d.path);
-      arrive({ path: d.path, dir: !!d.dir, bytes: deleted || d.dir ? null : unb64(data), deleted });
-    }
-    S.ready = true;
-  }, fail);
+  whereIs = files.where;
+  addEventListener("online", () => files.idle());
+  // a read-only profile can still type in the editor: said on the page, since none of it is kept
+  let hush; const readOnly = () => { bar.hidden = false; bar.innerHTML = `<div class="q-toast" style="display:flex;align-items:center;gap:8px;width:max-content"><span class="q-dot destructive" style="flex:none"></span><span>Seu perfil é somente leitura: o que você escreve aqui não é salvo.</span></div>`; clearTimeout(hush); hush = setTimeout(() => { bar.hidden = true; }, 8000); };
+  S.push = me.canWrite ? guard((list) => files.push(list)) : readOnly;
+  const { follow } = await import("./loway-files.js?v=__BUILD__");
+  follow({ fs, db, fail, ready: () => { S.ready = true; if (status === "off") { status = "on"; updatePresence(); } }, take: (changes) => files.snapshot(changes) }).catch(fail);
+  // the page going away (F5, the tab closed, the phone locked): what is typed is saved and sent, and what
+  // Firestore had no time to take waits in this browser for the next visit
+  const flush = () => { if (S.ready) try { window.LOWAY_FLUSH?.(); } catch (e) { console.warn("waydocs: salvar ao sair", e); } };
+  addEventListener("pagehide", () => { flush(); if (S.ready && me.canWrite) files.leave(); });
+  addEventListener("pageshow", (e) => e.persisted && files.stay());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); files.idle(); } });
+  // and the note that was open in this tab opens again (src/app/loway.rs clears the wish once it did)
+  const HERE = "waydocs.here", was = sessionStorage.getItem(HERE);
+  if (was) { window.LOWAY_REOPEN = was; setTimeout(() => { window.LOWAY_REOPEN = null; }, 20_000); }
+  setInterval(() => { if (window.LOWAY_REOPEN) window.LOWAY_REOPEN = files.where(window.LOWAY_REOPEN); const n = window.LOWAY_NOW; if (n && S.ready && !window.LOWAY_REOPEN && (n.path || "") !== (sessionStorage.getItem(HERE) || "")) sessionStorage.setItem(HERE, n.path || ""); }, 500);
 
   // presence: what I have open, by nickname; a heartbeat keeps "online" true
   // the caret's place (block and offset) goes too, so the others can show my name on my line

@@ -7,6 +7,7 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Parte | Local |
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
+| Leitura dos arquivos do Firestore | `loway/web/loway-files.js` |
 | Painel da IA | `loway/web/loway-ai.js` |
 | Funções na Cloudflare: chave dos cursores ao vivo e IA | `loway/api/worker.js` |
 | Regras do Firestore e do Realtime Database, administração de membros | `loway/firebase/` |
@@ -67,6 +68,20 @@ Para testar no computador, copie `loway/api/.dev.vars.example` para `.dev.vars` 
 
 As pastas de topo criadas no Waydocs (`/<projeto>`, ao lado da biblioteca `/Waydocs`) podem ser renomeadas e excluídas por quem tem perfil de edição. A biblioteca `/Waydocs` mantém o nome. Excluir pede confirmação e remove a pasta para todo o time. A pasta e tudo o que está dentro dela ficam marcados com `deleted: true` em `files`. Renomear grava o caminho novo e marca o antigo como excluído. Quem estiver com a pasta aberta a vê sair da barra lateral, sem salvar o que estava aberto nela.
 
+## Várias pessoas na mesma nota
+
+`loway/web/loway-sync.js` troca os arquivos com a coleção `files`. As regras são estas:
+
+- Cada gravação de texto lê antes o documento no servidor, em uma transação, e junta as duas versões a partir do texto em comum. Isso custa uma leitura por gravação e não depende da presença, que pode estar atrasada.
+- Quem renomeia um arquivo deixa o nome novo no campo `to` do documento antigo. O editor das outras pessoas renomeia a nota aberta e o que elas estavam digitando vai para o nome novo.
+- Dois arquivos criados com o mesmo nome ao mesmo tempo ficam separados: o segundo recebe o próximo número livre.
+- Ao recarregar ou fechar a página, o editor salva o que foi digitado. O que o Firestore não teve tempo de receber fica no `localStorage` (`waydocs.unsent.*`) por até uma semana e é enviado na visita seguinte. A nota que estava aberta naquela aba volta a abrir.
+- Uma gravação recusada ou sem conexão continua na fila e é tentada de novo, com espera crescente. Enquanto isso, a página mostra um aviso com "Tentar agora" e "Baixar cópia".
+
+Planilhas (`loway/web/loway-sheets.js`) juntam a gravação de cada pessoa célula por célula; se as duas mudaram a mesma célula, fica a de quem gravou por último.
+
+Quando duas pessoas mudam as mesmas letras, fica o texto de quem gravou por último. Rode os testes com `node --test loway/tests/sync.test.mjs`.
+
 ## Idioma
 
 O idioma escolhido em Configurações fica na conta, em `prefs/{uid}` no Firestore, e acompanha a pessoa em qualquer navegador. Uma cópia no `localStorage` abre o editor já nesse idioma. A coleção depende das regras atuais de `loway/firebase/firestore.rules`.
@@ -106,3 +121,7 @@ Sem o segredo, sem resposta do banco em 6 segundos ou com a leitura ou a gravaç
 O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 50 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
 
 Execute `node --test loway/tests/pointers.test.mjs loway/tests/live.test.mjs` para validar as coordenadas, o envio e a reconexão. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.
+
+## Leituras do Firestore
+
+O plano gratuito dá 50 mil leituras por dia para o time todo. Na primeira vez em um navegador, o app lê todos os documentos de `files` e os guarda no cache do Firestore. Depois disso, pede só o que mudou desde a última resposta confirmada do servidor (`waydocs.files.point` no `localStorage`) e confere a quantidade com uma contagem, que custa uma leitura a cada mil documentos. Se a contagem não bater, lê tudo de novo. Tarefas, chat, comentários e membros são lidos só quando a aba é aberta. Execute `node --test loway/tests/files.test.mjs` para validar.
