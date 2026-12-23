@@ -7,18 +7,20 @@
 // changes that never came. A count (one read per thousand) tells whether the two still agree; if not, or without a
 // point, everything is read again.
 const POINT = "waydocs.files.point", SLACK = 10 * 60 * 1000;
+// a date days ahead is not one the server gave: as the point, it would hide every change until then
+const real = (ms) => (ms > Date.now() + 2 * 86_400_000 ? 0 : ms);
 
 /// `take(changes, fromCache)`: the documents that came, as Firestore's docChanges(). `ready`: the library can open.
 export async function follow({ fs, db, take, ready, fail, store = localStorage, wait = 3000 }) {
   const all = fs.collection(db, "files");
   const mark = (ms) => { try { ms ? store.setItem(POINT, String(ms)) : store.removeItem(POINT); } catch {} };
   let kept = null, off = null, point = 0, seen = 0;
-  try { point = Number(store.getItem(POINT)) || 0; if (point) kept = await fs.getDocsFromCache(all); } catch (e) { console.warn("waydocs: arquivos guardados", e); }
+  try { point = real(Number(store.getItem(POINT)) || 0); if (point) kept = await fs.getDocsFromCache(all); } catch (e) { console.warn("waydocs: arquivos guardados", e); }
   // an answer of the server holds every change up to the newest one in it: the next opening asks from there.
   // The ones still on their way out have no time yet.
   const came = (s) => {
     const list = s.docChanges();
-    for (const { doc } of list) if (!doc.metadata.hasPendingWrites) seen = Math.max(seen, doc.data().ts?.toMillis?.() ?? 0);
+    for (const { doc } of list) if (!doc.metadata.hasPendingWrites) seen = Math.max(seen, real(doc.data().ts?.toMillis?.() ?? 0));
     take(list);
     if (!s.metadata.fromCache && seen > point) mark(point = seen);
   };

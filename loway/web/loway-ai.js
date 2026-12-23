@@ -63,11 +63,15 @@ export async function shrink(file, max = 900000) {
 }
 
 /// The answer as it goes into a note: without a fence around the whole of it, and without pictures, which would
-/// make everyone who opens the note fetch an address the model wrote.
+/// make everyone who opens the note fetch an address the model wrote. Taking one out can leave another (one inside
+/// it), so it goes on until there are none; what the editor would still read as one, brackets and all, becomes a link.
 export function clean(text) {
   const t = text.trim(), fence = /^```(?:markdown|md)?[ \t]*\n([\s\S]*?)\n```$/.exec(t);
-  return (fence && !/^```/m.test(fence[1]) ? fence[1] : t)
-    .replace(/!\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<img\b[^>]*>/gi, "").trim();
+  let s = fence && !/^```/m.test(fence[1]) ? fence[1] : t;
+  for (let was; was !== s;) { was = s; s = s.replace(/!\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, "$1").replace(/<img\b[^>]*>/gi, ""); }
+  // a picture ends in its paragraph, at `](address)`, or anywhere when the text defines addresses (`[name]: address`)
+  const named = /^[ \t>*+-]*\[[^\n]+\]:/m.test(s);
+  return s.split(/(\n[ \t]*\n)/).map((part) => { const end = named ? part.length : part.lastIndexOf("]("); return part.replace(/!(?=\[)/g, (mark, i) => (i < end ? "" : mark)); }).join("").trim();
 }
 
 /// Reads the worker's lines, giving each piece to `on`; {cut, model}: whether it was cut at the model's limit, and who answered.
@@ -166,14 +170,16 @@ export function mount({ token, who = "", canWrite, icon, opened, where, storage 
   });
 
   const chosen = () => { for (const p of providers) for (const m of p.models) if (m.id === picker.value) return { ...m, provider: p, left: left(p, m) }; };
-  /// What is left of a model for this person today: of the team's, and of their share where there is one.
-  const left = (p, m) => Math.max(0, Math.min(m.limit - m.used, p.person ? p.person.limit - p.person.used : Infinity));
+  /// The person's share, where there is one: of all the provider's models, or of this one.
+  const mine = (p, m) => p.person ?? m.person;
+  /// What is left of a model for this person today: of the team's, and of their share.
+  const left = (p, m) => { const own = mine(p, m); return Math.max(0, Math.min(m.limit - m.used, own ? own.limit - own.used : Infinity)); };
   // what is said next is about the same picture as the last answer
   const picture = () => image || turns.at(-1)?.image || "";
   const fits = (p, m) => left(p, m) > 0 && (m.image || !picture());
   const back = (p) => `${new Date(p.resets).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", hour: "2-digit", minute: "2-digit" })}, horário de Brasília`;
   function drawModels() {
-    picker.innerHTML = providers.map((p) => `<optgroup label="${esc(p.name)}">${p.models.map((m) => `<option value="${esc(m.id)}" ${fits(p, m) ? "" : "disabled"}>${esc(m.name)} · ${m.used.toLocaleString("pt-BR")}/${m.limit.toLocaleString("pt-BR")}${!m.image && picture() ? " · só texto" : p.person && m.used < m.limit && !left(p, m) ? " · seu limite" : ""}</option>`).join("")}</optgroup>`).join("");
+    picker.innerHTML = providers.map((p) => `<optgroup label="${esc(p.name)}">${p.models.map((m) => `<option value="${esc(m.id)}" ${fits(p, m) ? "" : "disabled"}>${esc(m.name)} · ${m.used.toLocaleString("pt-BR")}/${m.limit.toLocaleString("pt-BR")}${!m.image && picture() ? " · só texto" : mine(p, m) && m.used < m.limit && !left(p, m) ? " · seu limite" : ""}</option>`).join("")}</optgroup>`).join("");
     // the model the person picked while it can take the request, else the first that can
     const all = providers.flatMap((p) => p.models), free = providers.flatMap((p) => p.models.filter((m) => fits(p, m)));
     picker.value = (free.find((m) => m.id === want) ?? free[0] ?? all[0])?.id ?? "";
@@ -184,8 +190,8 @@ export function mount({ token, who = "", canWrite, icon, opened, where, storage 
     const busy = !!running, model = chosen(), ready = !!model && fits(model.provider, model);
     q(".quota").hidden = !model;
     if (model) {
-      const p = model.provider, n = (x) => x.toLocaleString("pt-BR"), team = `o time usou ${n(model.used)} de ${n(model.limit)}${p.shared ? ` no ${p.name}` : ""}`;
-      q(".quota").textContent = `${model.left === 1 ? "Resta 1 pedido" : `Restam ${n(model.left)} pedidos`} hoje: ${p.person ? `você usou ${p.person.used} de ${p.person.limit} e ` : ""}${team}. Renova ${back(p)}.`;
+      const p = model.provider, own = mine(p, model), n = (x) => x.toLocaleString("pt-BR"), team = `o time usou ${n(model.used)} de ${n(model.limit)}${p.shared ? ` no ${p.name}` : ""}`;
+      q(".quota").textContent = `${model.left === 1 ? "Resta 1 pedido" : `Restam ${n(model.left)} pedidos`} hoje: ${own ? `você usou ${own.used} de ${own.limit} e ` : ""}${team}. Renova ${back(p)}.`;
     }
     q(".pic").hidden = !image; q(".addpic").hidden = !!image; q(".addpic").disabled = busy; q(".unpic").disabled = busy;
     if (image && q(".pic img").src !== image) q(".pic img").src = image;
@@ -261,7 +267,7 @@ export function mount({ token, who = "", canWrite, icon, opened, where, storage 
         const r = await api({ method: "POST", body: JSON.stringify(body), signal: abort.signal });
         const now = Number(r.headers.get("X-AI-Used")) || model.used + 1, out = log.querySelector(".turn:last-child .out");
         for (const m of model.provider.models) if (model.provider.shared || m.id === model.id) m.used = now;
-        if (model.provider.person) model.provider.person.used = Number(r.headers.get("X-AI-Mine")) || model.provider.person.used + 1;
+        const own = mine(model.provider, model); if (own) own.used = Number(r.headers.get("X-AI-Mine")) || own.used + 1;
         const { cut, model: by } = await read(r.body, (t) => {
           const end = q("main").scrollHeight - q("main").scrollTop - q("main").clientHeight < 40;
           text += t; out.textContent = text; if (end) bottom();

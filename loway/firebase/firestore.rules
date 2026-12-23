@@ -9,8 +9,10 @@ service cloud.firestore {
     function mail() {
       return request.auth.token.email.lower();
     }
+    // O e-mail precisa estar confirmado: qualquer um cria uma conta com o e-mail de outra pessoa.
+    // Definir a senha pelo link que chega por e-mail confirma o endereco.
     function signedIn() {
-      return request.auth != null && request.auth.token.email != null;
+      return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true;
     }
     function mdoc() {
       return get(/databases/$(database)/documents/members/$(mail())).data;
@@ -29,6 +31,30 @@ service cloud.firestore {
       return member() && mdoc().role in ['admin', 'editor'];
     }
 
+    function sent() {
+      return request.resource.data;
+    }
+    // hora do servidor: uma data inventada esconderia as edicoes seguintes de quem le so o que mudou
+    function now(field) {
+      return sent()[field] == request.time;
+    }
+    // texto (ou ausente) de ate `max` letras
+    function short(field, max) {
+      return sent().get(field, '') is string && sent().get(field, '').size() <= max;
+    }
+    // o apelido e o do cadastro da propria pessoa (loway.js o monta do mesmo jeito)
+    function ownName(field) {
+      return sent()[field] is string && sent()[field].size() <= 200
+        && (mdoc().get('name', '') == '' || mdoc().name.trim() == '' || sent()[field] == mdoc().name.trim());
+    }
+    function changes(fields) {
+      return sent().diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    // ids gerados pelo Firestore (addDoc): nada que vire HTML
+    function plainId(id) {
+      return id.matches('[A-Za-z0-9_-]{1,64}');
+    }
+
     // Lista de acessos: so o admin le tudo e escreve; cada pessoa le o proprio documento.
     // O admin nao altera nem apaga o proprio documento (nao se tranca para fora).
     match /members/{id} {
@@ -37,72 +63,103 @@ service cloud.firestore {
       allow update, delete: if isAdmin() && mail() != id;
     }
 
-    // Tarefas: quem edita cria; so assume tarefa livre ou solta a propria.
+    // Tarefas: quem edita cria; so assume tarefa livre ou solta a propria. A autoria e o titulo nao mudam.
     match /tasks/{id} {
       allow read: if member();
-      allow create: if editor() && request.resource.data.createdBy == request.auth.uid;
+      allow create: if editor() && plainId(id)
+        && sent().keys().hasOnly(['title', 'status', 'assigneeUid', 'assigneeNick', 'createdBy', 'createdByNick', 'createdAt', 'updatedAt', 'noteId', 'notePath', 'noteTitle'])
+        && sent().createdBy == request.auth.uid && ownName('createdByNick')
+        && sent().title is string && sent().title.size() > 0 && short('title', 200)
+        && sent().status == 'open' && sent().assigneeUid == null && sent().assigneeNick == null
+        && short('noteId', 2000) && short('notePath', 2000) && short('noteTitle', 2000)
+        && now('createdAt') && now('updatedAt');
       allow update: if editor() && (
         resource.data.assigneeUid == null ||
         resource.data.assigneeUid == request.auth.uid ||
-        resource.data.createdBy == request.auth.uid);
+        resource.data.createdBy == request.auth.uid)
+        && changes(['status', 'assigneeUid', 'assigneeNick', 'updatedAt'])
+        && sent().status in ['open', 'doing', 'done']
+        && (sent().assigneeUid == resource.data.assigneeUid && sent().assigneeNick == resource.data.assigneeNick
+          || sent().assigneeUid == null && sent().assigneeNick == null
+          || sent().assigneeUid == request.auth.uid && ownName('assigneeNick'))
+        && now('updatedAt');
       allow delete: if editor() && resource.data.createdBy == request.auth.uid;
     }
 
     // Presenca: cada pessoa escreve so o proprio documento (inclusive quem so le).
     match /presence/{uid} {
       allow read: if member();
-      allow write: if member() && request.auth.uid == uid;
+      allow create, update: if member() && request.auth.uid == uid
+        && (resource == null ? sent().keys().hasOnly(['nick', 'noteId', 'noteTitle', 'block', 'off', 'snippet', 'pointer', 'ts'])
+          : changes(['nick', 'noteId', 'noteTitle', 'block', 'off', 'snippet', 'pointer', 'ts']))
+        && ownName('nick') && now('ts')
+        && short('noteId', 2000) && short('noteTitle', 2000) && short('snippet', 1000)
+        && (sent().get('block', null) == null || sent().block is number) && sent().get('off', 0) is number
+        // o ponteiro do mouse ja nao passa por aqui: so o que uma versao antiga deixou
+        && (sent().get('pointer', null) == null || resource != null && sent().pointer == resource.data.get('pointer', null));
+      allow delete: if member() && request.auth.uid == uid;
     }
 
     // Preferencias de cada pessoa (idioma da interface): so ela le e escreve o proprio documento.
     match /prefs/{uid} {
-      allow read, write: if member() && request.auth.uid == uid;
+      allow read, delete: if member() && request.auth.uid == uid;
+      allow create, update: if member() && request.auth.uid == uid
+        && sent().keys().hasOnly(['lang', 'v', 'ts']) && short('lang', 20) && sent().get('v', 0) is number && now('ts');
     }
 
     // Arquivos da biblioteca (notas, pastas, imagens): o conteudo e quem editou por ultimo.
     // Excluir ou renomear uma pasta marca ela e tudo o que esta dentro com deleted: true (o app grava
-    // o caminho antigo como excluido), entao quem edita tambem pode atualizar e apagar documentos dos outros.
+    // o caminho antigo como excluido), entao quem edita tambem atualiza documentos dos outros. Apagar o
+    // documento de vez, sem deixar essa marca, e so do admin. O id e o SHA-1 do caminho (loway.js).
     match /files/{id} {
       allow read: if member();
-      allow create, update: if editor()
-        && request.resource.data.byUid == request.auth.uid
-        && request.resource.data.path is string
-        && request.resource.data.path.size() > 0
-        && request.resource.data.deleted is bool;
-      allow delete: if editor();
+      allow create, update: if editor() && id.matches('[0-9a-f]{40}')
+        && sent().keys().hasOnly(['path', 'dir', 'deleted', 'data', 'to', 'by', 'byUid', 'ts'])
+        && sent().byUid == request.auth.uid && ownName('by') && now('ts')
+        && sent().path is string && sent().path.size() > 0 && short('path', 2000)
+        && !sent().path.matches('(?s)(.*/)?[.]{0,2}(/.*)?')
+        && sent().deleted is bool && sent().dir is bool
+        && sent().data is string && sent().data.size() <= 960000 && sent().data.matches('[A-Za-z0-9+/]*={0,2}')
+        && short('to', 2000);
+      allow delete: if isAdmin();
     }
 
-    // Planilhas: todos leem; editor cria e salva; so quem criou (ou o admin) exclui.
+    // Planilhas: todos leem; editor cria e salva; so quem criou (ou o admin) exclui. A autoria nao muda.
     match /sheets/{id} {
       allow read: if member();
-      allow create: if editor()
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.byUid == request.auth.uid;
-      allow update: if editor() && request.resource.data.byUid == request.auth.uid;
+      allow create: if editor() && plainId(id)
+        && sent().keys().hasOnly(['name', 'data', 'createdBy', 'by', 'byUid', 'ts'])
+        && sent().createdBy == request.auth.uid
+        && sheet();
+      allow update: if editor() && changes(['name', 'data', 'by', 'byUid', 'ts']) && sheet();
       allow delete: if isAdmin() || (editor() && resource.data.createdBy == request.auth.uid);
+      function sheet() {
+        return sent().byUid == request.auth.uid && ownName('by') && now('ts') && short('name', 200)
+          && sent().data is string && sent().data.size() <= 960000;
+      }
     }
 
     // Chat do time: todos leem; editor envia; so o autor apaga a propria mensagem (o admin apaga qualquer uma).
     match /chat/{id} {
       allow read: if member();
-      allow create: if editor()
-        && request.resource.data.byUid == request.auth.uid
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 2000;
+      allow create: if editor() && plainId(id)
+        && sent().keys().hasOnly(['text', 'by', 'byUid', 'ts'])
+        && message();
       allow update: if false;
       allow delete: if isAdmin() || (editor() && resource.data.byUid == request.auth.uid);
+    }
+    function message() {
+      return sent().byUid == request.auth.uid && ownName('by') && now('ts')
+        && sent().text is string && sent().text.size() > 0 && sent().text.size() <= 2000;
     }
 
     // Comentarios nas notas: mesma ideia do chat, ligados a uma nota (noteId).
     match /comments/{id} {
       allow read: if member();
-      allow create: if editor()
-        && request.resource.data.byUid == request.auth.uid
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 2000
-        && request.resource.data.noteId is string;
+      allow create: if editor() && plainId(id)
+        && sent().keys().hasOnly(['text', 'by', 'byUid', 'ts', 'noteId', 'notePath', 'noteTitle'])
+        && message() && sent().noteId is string
+        && short('noteId', 2000) && short('notePath', 2000) && short('noteTitle', 2000);
       allow update: if false;
       allow delete: if isAdmin() || (editor() && resource.data.byUid == request.auth.uid);
     }

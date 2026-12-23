@@ -8,21 +8,32 @@
 // connection stays in the queue and is tried again: nothing leaves it before the server has it. Tests: loway/tests/sync.test.mjs.
 
 // ---- joining two texts ---------------------------------------------------------------------------
-// what turns `a` into `b`: [{ s, e, t }], a[s..e) becomes t
-function hunks(a, b) {
+// what turns `a` into `b`: [{ s, e, t }], a[s..e) becomes t. The longest common subsequence, 32 of its table's cells at a
+// time (Hyyrö's bit-parallel one, both read from the end): bit k of row i is 0 where b's letter m - 1 - k adds one to
+// what a[i..] and b have in common.
+export function hunks(a, b) {
   let p = 0, x = a.length, y = b.length;
   while (p < x && p < y && a[p] === b[p]) p++;
   while (x > p && y > p && a[x - 1] === b[y - 1]) { x--; y--; }
-  const n = x - p, m = y - p, w = m + 1;
+  const n = x - p, m = y - p, w = (m + 31) >>> 5;
   if (!n && !m) return [];
   if (!n || !m || n * m > 4e6) return [{ s: p, e: x, t: b.slice(p, y) }];
-  const lcs = new Uint32Array((n + 1) * w);
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i * w + j] = a[p + i] === b[p + j] ? lcs[(i + 1) * w + j + 1] + 1 : Math.max(lcs[(i + 1) * w + j], lcs[i * w + j + 1]);
+  const at = new Map(), rows = new Uint32Array((n + 1) * w).fill(0xffffffff, n * w);
+  for (let i = 0; i < n; i++) if (!at.has(a[p + i])) at.set(a[p + i], new Uint32Array(w));
+  for (let k = 0; k < m; k++) { const bits = at.get(b[y - 1 - k]); if (bits) bits[k >>> 5] |= 1 << (k & 31); }
+  for (let i = n - 1; i >= 0; i--) {
+    const bits = at.get(a[p + i]);
+    for (let k = 0, carry = 0; k < w; k++) {
+      const v = rows[(i + 1) * w + k], sum = v + ((v & bits[k]) >>> 0) + carry;
+      carry = sum > 0xffffffff ? 1 : 0; rows[i * w + k] = sum | (v & ~bits[k]);
+    }
+  }
+  const adds = (i, j) => { const k = m - 1 - j; return !(rows[i * w + (k >>> 5)] >>> (k & 31) & 1); };
   const out = [];
   for (let i = 0, j = 0, h = null; i < n || j < m;) {
     if (i < n && j < m && a[p + i] === b[p + j]) { i++; j++; h = null; continue; }
     if (!h) out.push(h = { s: p + i, e: p + i, t: [] });
-    if (j < m && (i === n || lcs[i * w + j + 1] >= lcs[(i + 1) * w + j])) h.t.push(b[p + j++]); else { i++; h.e++; }
+    if (j < m && (i === n || !adds(i, j))) h.t.push(b[p + j++]); else { i++; h.e++; }
   }
   return out;
 }

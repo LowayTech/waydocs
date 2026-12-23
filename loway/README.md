@@ -20,6 +20,18 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 
 Use `bash scripts/build-web.sh dist-web` para montar o Waydocs. O script copia uma lista explícita de arquivos públicos. A pasta de administração e as regras do Firestore ficam fora de `dist-web`. Para administrar membros, execute os comandos descritos em `loway/firebase/members.mjs` a partir de `loway/firebase/`.
 
+### Cabeçalhos de segurança
+
+O build grava em `_headers` uma Content-Security-Policy, montada por `scripts/csp.mjs`: só rodam os scripts do próprio site e os endereços listados ali (Firebase e Univer), e nenhum outro site pode abrir o Waydocs dentro de uma moldura. Os scripts escritos nas páginas HTML entram por hash, calculado no build. Quem passar a carregar código de outro endereço precisa incluí-lo em `script-src`. Atributos como `onclick="…"` não funcionam.
+
+### Acesso e regras do Firestore
+
+As regras (`loway/firebase/firestore.rules`) só aceitam contas com e-mail confirmado, porque qualquer pessoa consegue criar uma conta com o e-mail de outra. Definir a senha pelo link recebido confirma o e-mail. Quem entra sem ter confirmado vê uma tela para pedir esse link. As regras também conferem o formato, o tamanho, a data (sempre a do servidor), o apelido e a autoria de cada gravação.
+
+O deploy do site não publica as regras. Antes de publicá-las, coloque a versão nova do site no ar e rode `node members.mjs unverified` em `loway/firebase/` para ver quem ainda não confirmou o e-mail: essas pessoas ficam sem acesso até confirmar.
+
+Para testar as regras em um emulador local, rode `npm install` e `npm test` em `loway/firebase/`. É preciso ter Java 21 ou mais novo. O CI não roda esses testes.
+
 O botão Equipe usa o componente Button do Quiet nas barras de documentos e pastas. Ele chama `LOWAY_TOGGLE_TEAM` para abrir o painel. O login usa campos HTML com a tipografia e as dimensões do Quiet para funcionar antes do carregamento do editor.
 
 ## Interface em HTML
@@ -44,7 +56,7 @@ O navegador chama `/api/ai` com o token do Firebase. A função confere no Fires
 
 | Segredo | Modelos e pedidos por dia, do time todo | Renova |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Gemma 4 31B e 26B: 14.400 cada. Gemini 3.5 e 3.1 Flash-Lite: 500 cada. Gemini 4 Hydrogen, Helium, 3.8 Flash e 3.6 Flash: 20 cada | Meia-noite no horário do Pacífico (04:00 ou 05:00 em Brasília) |
+| `GEMINI_API_KEY` | Gemma 4 31B e 26B: 14.400 cada. Gemini 3.5 e 3.1 Flash-Lite: 500 cada. Gemini 4 Hydrogen, Helium, 3.8 Flash e 3.6 Flash: 20 cada, até metade por pessoa | Meia-noite no horário do Pacífico (04:00 ou 05:00 em Brasília) |
 | `OPENROUTER_API_KEY` | Automático, GLM 5.3, Nemotron 3 Ultra, Gemma 4 31B e sorteado (`openrouter/free`): 50 somando todos, até 10 por pessoa | 00:00 UTC (21:00 em Brasília) |
 
 A pessoa escolhe o modelo no painel, que mostra quantos pedidos já foram usados e quantos restam. Um modelo esgotado fica bloqueado até a renovação, e a função também recusa o pedido. O Automático tenta GLM 5.3, Nemotron e `openrouter/free`, nessa ordem, ou Gemma 4 e `openrouter/free` quando há imagem. Ele só passa ao próximo se o modelo estiver lotado ou fora do ar, e para se o limite for da conta. Cada tentativa conta no total do time, e o pedido conta uma vez para a pessoa.
@@ -56,7 +68,7 @@ Tudo pode vir das variáveis do projeto no Cloudflare. O que não estiver lá us
 Variáveis opcionais, que também só valem no próximo deploy:
 
 - `AI_LIMITS`, por exemplo `{"gemini-3.8-flash": 8, "openrouter": 1000, "person": 100}`. O OpenRouter sobe para 1.000 por dia depois da compra de 10 créditos.
-- `GEMINI_MODELS`, com ids separados por vírgula, substitui a lista do Gemini. Um modelo que o projeto não conhece começa com 20 pedidos por dia.
+- `GEMINI_MODELS`, com ids separados por vírgula, substitui a lista do Gemini. Um modelo que o projeto não conhece começa com 20 pedidos por dia, também com até metade por pessoa. Se `AI_LIMITS` mudar o limite de um modelo desses, a metade acompanha.
 - `OPENROUTER_MODELS` faz o mesmo no OpenRouter, e o Automático segue essa ordem, com até três tentativas. Só valem ids que terminam em `:free` e `openrouter/free`. Um modelo desconhecido entra como só texto.
 
 Os pedidos são contados em `aiUsage` no Firestore antes de chamar o provedor, mesmo que a resposta falhe ou seja interrompida: `<dia>_<modelo>` é do time e `<dia>_<modelo>_<uid>` é da pessoa. As regras só deixam o contador subir de um em um. Publique `loway/firebase/firestore.rules` antes de usar a IA: sem o contador, ela não responde. Um membro ainda conseguiria aumentar o contador do time à mão, mas não diminuir.
