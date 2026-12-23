@@ -117,7 +117,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
   // Two things hold whatever the order the answers come in: a version older than the one last read is never taken
   // (`floor`: path -> its time), and nothing is put over a text still to be sent (`missed`: path -> the change, for then).
   const floor = new Map(), missed = new Map(), heard = new Map(); // heard: the time of the last version taken
-  let no = 0, queue = Promise.resolve(), timer = null, due = 0, first = true, tries = 0, retry = null, stuck = false, kept = false;
+  let no = 0, queue = Promise.resolve(), timer = null, due = 0, first = true, tries = 0, lost = 0, retry = null, stuck = false, kept = false;
   // what is wrong now, for the page to say; the error of a failed try stays until all has gone
   const tell = (error) => {
     const files = [...(error ? [...unsent.values()].map((e) => e.f).filter((f) => f.bytes && !f.dir) : []), ...big.values()];
@@ -277,14 +277,17 @@ export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = asyn
     // what came for them meanwhile, if it is newer
     const then = [...missed].filter(([p]) => !writing(p)).map(([p, c]) => (missed.delete(p), c));
     if (then.length) snapshot(then);
-    if (error) {
+    // the others got there first, over and over: again in a moment, and only said if it goes on
+    const busy = error?.code === "aborted" && ++lost <= 5;
+    if (busy) { clearTimeout(retry); retry = setTimeout(drain, again * (0.1 + Math.random() / 2)); keep(); }
+    else if (error) {
       console.warn("waydocs: não deu para enviar, tentando de novo", error);
       // a refusal (rules, the day's quota) is asked again at a slower pace
       const slow = ["permission-denied", "resource-exhausted", "invalid-argument", "unauthenticated"].includes(error.code);
       clearTimeout(retry); retry = setTimeout(drain, slow ? again * 30 : Math.min(again * 2 ** tries++, again * 30));
       keep();
-    } else { tries = 0; if (kept && !unsent.size) stay(); }
-    tell(error ?? (stuck && unsent.size ? new Error("Enviando…") : null));
+    } else { tries = 0; lost = 0; if (kept && !unsent.size) stay(); }
+    if (!busy) tell(error ?? (stuck && unsent.size ? new Error("Enviando…") : null));
     if (error || (!pending.size && !newest.size)) onSyncing(false);
   };
   const drain = () => {
