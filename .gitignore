@@ -31,3 +31,7 @@ service-account*.json
 
 # Waydocs web build output (scripts/build-web.sh)
 /dist-web/
+
+# Waydocs: the server's secrets for local tests (loway/api/.dev.vars.example)
+.dev.vars
+.env

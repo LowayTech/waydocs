@@ -1,0 +1,42 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && $room.matches(/^[0-9a-f]{64}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/)",
+          ".validate": "newData.hasChild('n')",
+          "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
+          "b": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "o": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "p": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-5]$/) && newData.hasChildren(['block', 'x', 'y'])",
+              "block": { ".validate": "newData.isNumber()" },
+              "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+              "y": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "team": {
+      "$room": {
+        ".read": "auth != null && $room.matches(/^[0-9a-f]{64}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/)",
+          ".validate": "newData.hasChild('n')",
+          "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
+          "i": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+          "t": { ".validate": "newData.isString() && newData.val().length <= 300" },
+          "s": { ".validate": "newData.isString() && newData.val().length <= 300" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

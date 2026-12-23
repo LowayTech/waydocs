@@ -348,8 +348,13 @@ fn run(fonts: Vec<Cow<'static, [u8]>>, lang: Option<crate::l10n::Lang>) {
         init_app(cx);
         if let Some(l) = lang { crate::app::loway::use_lang(l, cx) }
         start(true, false, false, || (fdl_core::top_folders::TopFolders::load(), None), local_files::Incoming::default(), cx);
-        cx.spawn(async |cx| loop {
-            cx.background_executor().timer(std::time::Duration::from_millis(150)).await;
+        // Waydocs: every 40 ms the others' carets and pointers (`loway::fast_tick`, a no-op when nobody
+        // else is on the note); the rest every fourth turn (160 ms), as before
+        let mut turn = 0u32;
+        cx.spawn(async move |cx| loop {
+            cx.background_executor().timer(std::time::Duration::from_millis(40)).await;
+            turn = turn.wrapping_add(1);
+            if !turn.is_multiple_of(4) { cx.update(crate::app::loway::fast_tick); continue }
             if crate::web_boot::DRAWN.load(std::sync::atomic::Ordering::Relaxed) { crate::web_boot::skeleton_off() }
             if ARRIVED.swap(false, std::sync::atomic::Ordering::Relaxed) | crate::web_panel::CHANGED.swap(false, std::sync::atomic::Ordering::Relaxed) { cx.update(|cx| cx.refresh_windows()) }
             save_tick();

@@ -7,7 +7,9 @@ O repositório de trabalho é `origin` (LowayTech/waydocs). A referência do Qui
 | Parte | Local |
 | --- | --- |
 | Entrada do Waydocs, login, equipe e planilhas | `loway/web/` |
-| Regras do Firestore e administração de membros | `loway/firebase/` |
+| Leitura dos arquivos do Firestore | `loway/web/loway-files.js` |
+| Função na Cloudflare: chave dos cursores ao vivo | `loway/api/worker.js` |
+| Regras do Firestore e do Realtime Database, administração de membros | `loway/firebase/` |
 | Sincronização do editor, presença e pastas | `src/app/loway.rs` |
 | Ações do Waydocs no menu de criação | `src/folders/loway.rs` |
 | Componentes, ícones e tema do Quiet | `src/design/`, `src/ui.rs`, `src/theme.rs` |
@@ -26,11 +28,25 @@ O código Rust é a referência. Quando um valor do design system mudar, atualiz
 
 O menu de criação usa o mesmo componente GPUI do Quiet para todas as opções. A ação Planilha está disponível quando o painel registra `LOWAY_CREATE_SHEET` para quem tem permissão de edição. Ela abre o formulário de nome. O Firestore continua validando cada gravação. As planilhas pertencem à equipe e ficam na coleção `sheets`. A pasta do documento atual não determina o destino.
 
-A ação Database conserva o comportamento anterior do fork. No Waydocs web sem SQLite, ela abre a lista de planilhas. O aplicativo nativo conserva a criação de bancos de dados do Quiet.
+O Waydocs não oferece bancos de dados, que dependem do SQLite: a opção não aparece no menu de criação, no menu "/" nem na importação de CSV. Quem só lê vê Planilhas no lugar de Planilha, para abrir a lista. A página Sincronização das configurações também não aparece, porque é da nuvem do Quiet. O aplicativo nativo conserva os dois.
 
 ## Pastas de projeto
 
 As pastas de topo criadas no Waydocs (`/<projeto>`, ao lado da biblioteca `/Waydocs`) podem ser renomeadas e excluídas por quem tem perfil de edição. A biblioteca `/Waydocs` mantém o nome. Excluir pede confirmação e remove a pasta para todo o time. A pasta e tudo o que está dentro dela ficam marcados com `deleted: true` em `files`. Renomear grava o caminho novo e marca o antigo como excluído. Quem estiver com a pasta aberta a vê sair da barra lateral, sem salvar o que estava aberto nela.
+
+## Várias pessoas na mesma nota
+
+`loway/web/loway-sync.js` troca os arquivos com a coleção `files`. As regras são estas:
+
+- Cada gravação de texto lê antes o documento no servidor, em uma transação, e junta as duas versões a partir do texto em comum. Isso custa uma leitura por gravação e não depende da presença, que pode estar atrasada.
+- Quem renomeia um arquivo deixa o nome novo no campo `to` do documento antigo. O editor das outras pessoas renomeia a nota aberta e o que elas estavam digitando vai para o nome novo.
+- Dois arquivos criados com o mesmo nome ao mesmo tempo ficam separados: o segundo recebe o próximo número livre.
+- Ao recarregar ou fechar a página, o editor salva o que foi digitado. O que o Firestore não teve tempo de receber fica no `localStorage` (`waydocs.unsent.*`) por até uma semana e é enviado na visita seguinte. A nota que estava aberta naquela aba volta a abrir.
+- Uma gravação recusada ou sem conexão continua na fila e é tentada de novo, com espera crescente. Enquanto isso, a página mostra um aviso com "Tentar agora" e "Baixar cópia".
+
+Planilhas (`loway/web/loway-sheets.js`) juntam a gravação de cada pessoa célula por célula; se as duas mudaram a mesma célula, fica a de quem gravou por último.
+
+Quando duas pessoas mudam as mesmas letras, fica o texto de quem gravou por último. Rode os testes com `node --test loway/tests/sync.test.mjs`.
 
 ## Idioma
 
@@ -56,8 +72,22 @@ Faça a integração em uma branch criada a partir de `origin/main`. Revise o me
 
 ## Cursores compartilhados
 
-O Waydocs usa a presença do Firestore em `presence/{uid}`. Cada conta grava no próprio registro. Pelas regras atuais, todos os membros ativos podem ler a presença. O navegador mostra apenas os ponteiros das outras pessoas no mesmo documento. Não há um serviço separado de cursores.
+Os cursores, os ponteiros e a lista de quem está online passam pelo Realtime Database do Firebase (`loway/web/loway-live.js`), que não cobra por leitura. Há uma sala por nota, em `rooms/<sala>/{uid}`, e uma do time, em `team/<sala>/{uid}`, com o apelido, a nota aberta e a linha em que a pessoa está. Cada conta grava no próprio registro, que o servidor remove quando a conexão cai e o navegador grava de novo ao reconectar.
 
-O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 400 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
+Quem entra é decidido no servidor. O navegador pede uma chave em `/api/live` (`loway/api/worker.js`) com o token do Firebase, e a função só responde se a conta estiver ativa em `members`. O nome das salas é um hash dessa chave, que muda a cada 10 minutos. Quem for removido ou desativado não recebe a chave seguinte e fica de fora em até 10 minutos, sem depender do navegador de um administrador. As regras não deixam listar salas. Uma conta autenticada que não seja membro consegue gravar em uma sala inventada por ela, mas não descobre as do time.
 
-Execute `node --test loway/tests/pointers.test.mjs` para validar as coordenadas e o envio. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.
+Para ligar:
+
+1. Crie o Realtime Database no projeto do Firebase e confira `databaseURL` em `loway/web/loway-config.js`.
+2. Em Realtime Database › Regras, publique `loway/firebase/database.rules.json`. O deploy do site não publica as regras.
+3. Cadastre `LIVE_SECRET` no projeto `waydocs` do Cloudflare Pages, com 32 caracteres ou mais: `openssl rand -hex 32 | npx wrangler pages secret put LIVE_SECRET --project-name waydocs`. Vale no deploy seguinte. Trocar o segredo troca todas as salas.
+
+Sem o segredo, sem resposta do banco em 6 segundos ou com a leitura ou a gravação recusada a qualquer momento, o navegador usa a presença do Firestore em `presence/{uid}`. Nela, cada gravação conta como uma leitura para cada pessoa com o app aberto, da cota de 50 mil por dia. Por isso a nota aberta é enviada na hora, o cursor a cada 5 segundos, o sinal de online a cada minuto, e os ponteiros do mouse não aparecem. Quem está em um modo não vê quem está no outro. O navegador mostra apenas os cursores das outras pessoas no mesmo documento.
+
+O editor expõe os limites dos blocos visíveis em `LOWAY_NOW.rows`. O módulo `loway/web/loway-pointers.js` transmite a posição relativa dentro do bloco, em lotes de até seis amostras, com intervalo mínimo de 50 ms entre lotes. Um ponteiro desaparece após 4,5 segundos sem movimento. A posição é aproximada quando as linhas quebram em pontos diferentes. Quadros, tabelas independentes e planilhas ficam fora desse recurso.
+
+Execute `node --test loway/tests/pointers.test.mjs loway/tests/live.test.mjs` para validar as coordenadas, o envio e a reconexão. Para conferir a interface, abra o mesmo documento em duas contas diferentes, mova o mouse sobre um parágrafo e role a outra janela. Ao trocar de documento, o ponteiro deve desaparecer.
+
+## Leituras do Firestore
+
+O plano gratuito dá 50 mil leituras por dia para o time todo. Na primeira vez em um navegador, o app lê todos os documentos de `files` e os guarda no cache do Firestore. Depois disso, pede só o que mudou desde a última resposta confirmada do servidor (`waydocs.files.point` no `localStorage`) e confere a quantidade com uma contagem, que custa uma leitura a cada mil documentos. Se a contagem não bater, lê tudo de novo. Tarefas, chat, comentários e membros são lidos só quando a aba é aberta. Execute `node --test loway/tests/files.test.mjs` para validar.
