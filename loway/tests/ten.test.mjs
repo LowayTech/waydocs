@@ -9,13 +9,14 @@ const bytes = (s) => new TextEncoder().encode(s), text = (b) => new TextDecoder(
 async function write({ people, words, sameLine }) {
   let clock = 0, seed = 7; const chance = () => (seed = (seed * 48271) % 2147483647) / 2147483647, lag = () => sleep(5 + 10 * chance());
   const pages = new Map(), docs = new Map(), refused = new Set();
-  const db = database({ now: () => ++clock, told: (ids) => { for (const k of ids) docs.set(k, { ...unpack(db.tree.files[k]), v: db.tree.files[k].v }); for (const p of pages.values()) p.queue = p.queue.then(lag).then(() => p.see(ids.map((k) => ({ type: "modified", id: k, doc: { data: () => docs.get(k) } })))); } });
+  const db = database({ now: () => ++clock, told: (ids) => { for (const k of ids) docs.set(k, structuredClone(db.tree.files[k])); const news = ids.map((k) => [k, docs.get(k)]); for (const p of pages.values()) p.queue = p.queue.then(lag).then(() => p.see(news)); } });
   const person = (uid) => {
     const inbox = [], files = new Map(), known = new Map(), p = who(uid); enroll(db, p);
-    const fs = store({ known, pause: 15, ask: async (...a) => { await lag(); try { return await db.ask(p)(...a); } finally { await lag(); } }, fs: {}, db: 0 });
+    const fs = store({ docs: known, pause: 15, ask: async (...a) => { await lag(); try { return await db.ask(p)(...a); } finally { await lag(); } }, fs: {}, db: 0 });
     const y = filesSync({ db: 0, fs, uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), idOf, wait: 0, again: 100, online: () => true, onStuck: ({ error }) => { if (error?.code === "permission-denied") refused.add(error.code); } });
-    const see = (c) => { for (const x of c) known.set(x.id, Math.max(known.get(x.id) ?? 0, x.doc.data().v)); y.snapshot(c); };
-    pages.set(uid, { see, queue: Promise.resolve() }); see([...docs].map(([id, d]) => ({ type: "added", id, doc: { data: () => d } })));
+    // as `follow` does: the file as it is kept, and never one older than what this page has
+    const see = (list, type = "modified") => y.snapshot(list.filter(([id, d]) => d.v >= (known.get(id)?.v ?? 0)).map(([id, d]) => { known.set(id, d); return { type, id, doc: { data: () => unpack(d) } }; }));
+    pages.set(uid, { see, queue: Promise.resolve() }); see([...docs], "added");
     const me = { y, files, take() { for (const f of inbox.splice(0)) if (f.bytes && !f.dir) files.set(f.path, text(f.bytes)); }, write(t) { files.set(PATH, t); y.push([{ path: PATH, dir: false, bytes: bytes(t) }]); } };
     me.take(); return me;
   };
@@ -30,7 +31,7 @@ async function write({ people, words, sameLine }) {
       lines[sameLine ? 0 : lines.findIndex((l) => l.startsWith(`paragrafo ${i}`))] += ` ${tag}`; typed.push(tag); p.write(lines.join("\n"));
     }
   }));
-  const saved = () => text(Uint8Array.from(atob([...docs.values()].find((d) => d.path === PATH).data), (c) => c.charCodeAt(0)));
+  const saved = () => text(Uint8Array.from(atob(unpack([...docs.values()].find((d) => d.path === PATH)).data), (c) => c.charCodeAt(0)));
   // until every page has what the database has
   for (let i = 0; i < 200; i++) { await Promise.all(all.map((p) => p.y.idle())); await sleep(60); all.forEach((p) => p.take()); if (all.every((p) => p.files.get(PATH) === saved()) && typed.every((t) => saved().includes(t))) break; }
   return { final: saved(), typed, screens: all.map((p) => p.files.get(PATH)), refused: [...refused] };

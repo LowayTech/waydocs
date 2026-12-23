@@ -1,8 +1,9 @@
 // The notes on the Realtime Database: node --test loway/tests/notes.test.mjs. Every test of sync.test.mjs runs here too,
 // over this database in place of Firestore.
 import test from "node:test"; import assert from "node:assert/strict"; import { createHash } from "node:crypto";
-import { agree, follow, heavy, home, migrate, mirror, missing, pack, rest, store, unpack } from "../web/loway-notes.js"; import { b64, filesSync } from "../web/loway-sync.js";
+import { agree, follow, heavy, home, migrate, mirror, missing, pack, piece, rest, store, text as words, unpack } from "../web/loway-notes.js"; import { b64, filesSync } from "../web/loway-sync.js";
 import { database, enroll, person } from "./rtdb.mjs";
+const pieces = Number(process.env.WAYDOCS_PIECES ?? 60); // 0: whole notes, as they are written for now
 
 const id = (p) => createHash("sha1").update(p).digest("hex"), b = (s) => b64(new TextEncoder().encode(s)), text = (d) => new TextDecoder().decode(Uint8Array.from(atob(d), (c) => c.charCodeAt(0)));
 const file = (path, s, x = {}) => ({ path, dir: false, deleted: false, data: b(s), by: "ana", byUid: "ana", ...x }), ana = person("ana", "admin"), bia = person("bia"), leo = person("leo", "viewer"), ex = person("ex", "editor", false);
@@ -16,9 +17,9 @@ globalThis.NOTES = (wait) => {
   db.tree.files = new Proxy({}, { get: (o, k) => { const d = docs.get(k); return o[k] ?? (d && { ...pack(d, d.v ?? 1), ts: d.ts.toMillis() }); }, set: (o, k, v) => { o[k] = v; return true; } });
   const fs = { doc: (_, __, k) => k, serverTimestamp: () => { const n = ++clock; return { toMillis: () => n }; }, writeBatch: () => { const l = []; return { set: (k, d) => l.push([k, d]), commit: async () => { await 0; for (const [k, d] of l) docs.set(k, d); tell(l.map(([k]) => k)); } }; } };
   const live = () => Object.fromEntries([...docs.values()].filter((d) => !d.deleted && !d.dir).map((d) => [d.path, text(d.data)]).sort());
-  const s = { docs, pages, live, get fs() {
-    const known = new Map(), ask = async (...a) => { if (s.refuse) throw Object.assign(new Error("x"), { code: "unavailable" }); const uid = Object.values(a[1]?.body ?? {})[0]?.byUid ?? "ana", p = person(uid); enroll(db, p); const r = await db.ask(p)(...a); if (wait) await wait(); return r; };
-    return store({ ask, fs, db: 0, known, pause: 1 });
+  const s = { docs, pages, live, fsOf(uid) {
+    const p = person(uid), real = (enroll(db, p), db.ask(p));
+    return store({ ask: async (...a) => { if (s.stop) await new Promise(() => {}); if (s.refuse) throw Object.assign(new Error("x"), { code: "unavailable" }); const r = await real(...a); if (wait) await wait(); return r; }, fs, db: 0, pause: 1, pieces });
   } };
   return s;
 };
@@ -61,11 +62,17 @@ test("the copy of the members is put right by Firestore's list", async () => {
   assert.equal(await db.ask(leo)("members/leo,x@exemplo,com").then((m) => m.role), "viewer"); await assert.rejects(db.ask(leo)("members"), { code: "permission-denied" });
 });
 test("a write over an older reading is made again, and one without permission stops at once", async () => {
-  const db = database(), known = new Map(); enroll(db, ana, leo); const k = id("W/a.md"), s = store({ ask: db.ask(ana), known, pause: 1 });
+  const db = database(), docs = new Map(); enroll(db, ana, leo); const k = id("W/a.md"), s = store({ ask: db.ask(ana), docs, pause: 1, pieces }), there = () => words(db.tree.files[k]);
   const add = (w) => s.runTransaction(0, async (t) => { const d = await t.get(k); t.set(k, file("W/a.md", (d.exists() ? text(d.data().data) : "") + w)); });
-  await Promise.all(["a", "b", "c", "d"].map(add)); assert.equal([...db.tree.files[k].t].sort().join(""), "abcd"); assert.equal(db.tree.files[k].v, 4); assert.equal(known.get(k), 4);
-  known.clear(); const w = s.writeBatch(); w.set(k, file("W/a.md", "novo")); await w.commit(); assert.equal(db.tree.files[k].t, "novo");
-  db.refused = 0; const r = store({ ask: db.ask(leo), pause: 1 }).writeBatch(); r.set(id("W/b.md"), file("W/b.md", "x", { byUid: "leo" })); await assert.rejects(r.commit(), { code: "permission-denied" }); assert.equal(db.refused, 1);
+  await Promise.all(["a", "b", "c", "d"].map(add)); assert.equal([...there()].sort().join(""), "abcd"); assert.equal(db.tree.files[k].v, 4); assert.equal(docs.get(k).v, 4); assert.equal(words(docs.get(k)), there());
+  docs.clear(); const w = s.writeBatch(); w.set(k, file("W/a.md", "novo")); await w.commit(); assert.equal(there(), "novo");
+  db.refused = 0; const r = store({ ask: db.ask(leo), pause: 1, pieces }).writeBatch(); r.set(id("W/b.md"), file("W/b.md", "x", { byUid: "leo" })); await assert.rejects(r.commit(), { code: "permission-denied" }); assert.equal(db.refused, 1);
+});
+test("a write is one trip, and goes the plain way where the short one is not taken", async () => {
+  const seen = [], make = (take) => rest({ url: "https://b", token: async () => "T", fetch: async (u, o) => { seen.push(o.method); const status = take(o.method, u); return { status, ok: status < 300, json: async () => 1 }; } }), w = { method: "PATCH", body: { a: 1 } };
+  const good = make((m, u) => (m === "POST" && u.includes("&x-http-method-override=PATCH") ? 204 : 500)); await good("files", w, "&print=silent"); await good("files", w); assert.deepEqual(seen.splice(0), ["POST", "POST"]);
+  const old = make((m) => (m === "PATCH" ? 204 : 401)); await old("files", w); await old("files", w); assert.deepEqual(seen.splice(0), ["POST", "PATCH", "PATCH"]);
+  let no = true; const later = make((m) => (no ? 401 : m === "POST" ? 204 : 500)); await assert.rejects(later("files", w), { code: "permission-denied" }); no = false; await later("files", w); no = true; seen.length = 0; await assert.rejects(later("files", w), { code: "permission-denied" }); assert.deepEqual(seen, ["POST"]);
 });
 test("REST: the address, the sign-in and the codes", async () => {
   let got, status = 200; const ask = rest({ url: "https://b", token: async () => "T", fetch: async (u, o) => { got = [u, o]; if (!status) throw new Error("rede"); return { status, ok: status < 300, json: async () => 1 }; } });
@@ -76,12 +83,60 @@ test("REST: the address, the sign-in and the codes", async () => {
 test("opening takes the kept copy, then what changed, a write's files together", async () => {
   const on = {}, box = { docs: new Map([["a", { path: "a", v: 3, t: "velho", ts: 9e8 }]]), point: 9e8, async all() { return { docs: [...this.docs], point: this.point }; }, async put(l, p) { for (const [k, d] of l) this.docs.set(k, d); this.point = p; } };
   let from; const rt = { ref: () => 0, orderByChild: () => 0, startAt: (n) => (from = n), query: () => 0, onChildAdded: (_, f) => (on.add = f, () => {}), onChildChanged: (_, f) => (on.change = f, () => {}), onValue: (_, f) => (on.value = f, () => {}) };
-  const got = [], known = new Map(); let ready = 0, snap = (key, v) => ({ key, val: () => v }), tick = () => new Promise((r) => setTimeout(r, 5));
-  await follow({ rt, box, known, take: (l) => got.push(l.map((c) => text(c.doc.data().data))), ready: () => ready++, fail: assert.fail });
+  const got = [], docs = new Map(); let ready = 0, snap = (key, v) => ({ key, val: () => v }), tick = () => new Promise((r) => setTimeout(r, 5));
+  await follow({ rt, box, docs, take: (l) => got.push(l.map((c) => text(c.doc.data().data))), ready: () => ready++, fail: assert.fail });
   assert.deepEqual([got, ready, from], [[["velho"]], 1, 9e8 - 600000]);
   on.add(snap("a", { path: "a", v: 4, t: "novo", ts: 9e8 + 1 })); on.add(snap("b", { path: "b", v: 1, t: "outro", ts: 9e8 + 2 })); await tick(); assert.equal(got.length, 1);
   on.value(); assert.deepEqual(got[1], ["novo", "outro"]); on.change(snap("a", { path: "a", v: 5, t: "1", ts: 9e8 + 3 })); on.change(snap("b", { path: "b", v: 2, t: "2", ts: 9e8 + 3 })); await tick();
-  assert.deepEqual(got[2], ["1", "2"]); assert.deepEqual([known.get("a"), known.get("b"), ready, box.point, box.docs.get("a").t], [5, 2, 1, 9e8 + 3, "1"]);
+  assert.deepEqual(got[2], ["1", "2"]); assert.deepEqual([docs.get("a").v, docs.get("b").v, ready, box.point, box.docs.get("a").t], [5, 2, 1, 9e8 + 3, "1"]);
+});
+test("a letter goes as a piece, and the pieces read as the text", () => {
+  let n = 11; const r = (k) => (n = (n * 1103515245 + 12345) % 2147483648) % k, word = () => ["a", "b", "\n", "é", "😀", "😁", "👩‍💻"][r(7)];
+  for (let i = 0; i < 4000; i++) {
+    const c = Array.from({ length: r(12) }, word), a = c.join(""); for (let j = r(3); j >= 0; j--) c.splice(r(c.length + 1), r(4), ...Array.from({ length: r(3) }, word)); const b = c.join(""), p = piece(a, b);
+    assert.equal(words({ t: a, e: { x2: p } }), b); assert.ok(p[2].isWellFormed(), JSON.stringify([a, b, p]));
+  }
+  assert.deepEqual(piece("", "oi"), [0, 0, "oi"]); assert.equal(words({ t: "a", e: { x10: [2, 0, "c"], x9: [1, 0, "b"] } }), "abc"); assert.equal(words({ t: "ab", e: { x2: { 0: 0, 1: 1, 2: "" } } }), "b"); // as REST gives a list
+});
+test("typing in a long note sends little, one trip a time, and it is written whole now and then", async () => {
+  const db = database(), docs = new Map(); enroll(db, ana, bia); const k = id("W/a.md"), s = store({ ask: db.ask(ana), docs, pause: 1, pieces }), long = "linha de texto\n".repeat(700);
+  const write = (st, t, who) => st.runTransaction(0, async (tx) => { await tx.get(k); tx.set(k, file("W/a.md", t, { by: who, byUid: who })); });
+  await write(s, long, "ana"); db.bytes = db.reads = db.writes = 0; let t = long;
+  for (let i = 0; i < 50; i++) await write(s, t += "x", "ana");
+  assert.deepEqual([db.reads, db.writes], [0, 50]); assert.ok(db.bytes < 50 * 250, String(db.bytes)); assert.equal(words(db.tree.files[k]), t); assert.equal(db.tree.files[k].t, long);
+  for (let i = 0; i < 20; i++) await write(s, t += "y", "ana"); assert.ok(Object.keys(db.tree.files[k].e ?? {}).length < 60 && db.tree.files[k].t !== long); assert.equal(words(db.tree.files[k]), t);
+  // someone else, who has not read it yet, and then this one, who has an old reading
+  const s2 = store({ ask: db.ask(bia), pause: 1, pieces }); await write(s2, t += "z", "bia"); assert.equal(db.tree.files[k].byUid, "bia"); db.reads = 0; await write(s, t += "!", "ana"); assert.equal(db.reads, 1); assert.equal(words(db.tree.files[k]), t); assert.equal(db.tree.files[k].byUid, "ana");
+  await write(s, "tudo novo", "ana"); assert.deepEqual([db.tree.files[k].t, db.tree.files[k].e], ["tudo novo", undefined]);
+});
+test("for now a note is written whole, and one kept in pieces is read", async () => {
+  const db = database(); enroll(db, ana); const k = id("W/a.md"), long = "linha\n".repeat(500), s = store({ ask: db.ask(ana), pause: 1 }), docs = new Map(); let data = null;
+  db.tree.files[k] = { ...pack(file("W/a.md", long), 1), ts: 1, v: 2, e: { x2: [0, 5, "folha"] } };
+  await s.runTransaction(0, async (tx) => { data = (await tx.get(k)).data().data; tx.set(k, file("W/a.md", "x" + long.slice(1))); });
+  assert.equal(new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0))), "folha" + long.slice(5));
+  assert.equal(db.tree.files[k].e, undefined); assert.equal(db.tree.files[k].t, "x" + long.slice(1)); assert.equal(db.tree.files[k].v, 3);
+});
+test("three people at once, each hearing of the others late: every word once, and the same text for all", async () => {
+  const later = globalThis.setTimeout; let n = 5; const r = (k) => { n = (Math.imul(n, 1103515245) + 12345) & 0x7fffffff; return (n >>> 12) % k; }, nap = (ms) => new Promise((f) => later(f, ms));
+  for (let round = 0; round < 14; round++) {
+    n = 5 + round * 7919; const ears = new Set(), db = database({ told: (ids) => { for (const e of ears) e(ids); } }), people = [];
+    const start = pack(file("W/a.md", "ana:\nbia:\nleo:\n" + (round % 2 ? "linha\n".repeat(300) : "")), 1); db.tree.files[id("W/a.md")] = { ...start, ts: 1 };
+    for (const uid of ["ana", "bia", "leo"]) {
+      const p = person(uid), docs = new Map(), inbox = [], me = { uid, text: null, said: [] }; enroll(db, p); let line = Promise.resolve();
+      const go = async (...a) => { await nap(r(6)); const out = await db.ask(p)(...a); await nap(r(6)); return out; }; // there and back
+      const rt = { ref: () => 0, orderByChild: () => 0, startAt: () => 0, query: () => 0, onChildAdded(_, f) { me.hear = f; for (const [k, d] of Object.entries(db.tree.files)) f({ key: k, val: () => structuredClone(d) }); return () => {}; }, onChildChanged: () => () => {}, onValue: (_, f) => (later(f), () => {}) };
+      ears.add((ids) => { const news = ids.map((k) => [k, structuredClone(db.tree.files[k])]), ms = r(12); line = line.then(() => nap(ms)).then(() => { for (const [k, d] of news) me.hear({ key: k, val: () => d }); }); });
+      const y = me.y = filesSync({ db: 0, fs: store({ ask: go, docs, pause: 1, pieces }), uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), idOf: async (p) => id(p), wait: () => r(3), again: 5 });
+      await new Promise((ready) => follow({ rt, docs, take: y.snapshot, ready, fail: assert.fail }));
+      me.take = () => { for (const f of inbox.splice(0)) if (f.bytes) me.text = new TextDecoder().decode(f.bytes); }; me.take();
+      me.type = (w) => { y.push([{ path: "W/a.md", dir: false, bytes: new TextEncoder().encode(me.text = me.text.replace(uid + ":", uid + ":" + w)) }]); me.said.push(w); };
+      me.calm = async () => { await nap(20); await y.idle(); await line; await nap(2); me.take(); }; people.push(me);
+    }
+    // (as the editor: what it has goes first, then what came is taken)
+    for (let i = 0; i < 60; i++) { const p = people[r(3)]; p.take(); p.type(p.uid[0] + i + "."); if (r(3)) await nap(r(5)); }
+    for (let i = 0; i < 6; i++) for (const p of people) await p.calm();
+    const end = words(db.tree.files[id("W/a.md")]); for (const p of people) { assert.equal(p.text, end, `round ${round}, ${p.uid}`); for (const w of p.said) assert.equal(end.split(w).length, 2, `round ${round}: ${w} in ${end.slice(0, 900)}`); }
+  }
 });
 test("where the notes are, and where they were when there is no answer", async () => {
   const m = new Map(), storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) }, db = database(); enroll(db, ana);

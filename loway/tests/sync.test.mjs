@@ -2,7 +2,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { filesSync, hunks, merge3, renames, b64 } from "../web/loway-sync.js";
 
-const bytes = (s) => new TextEncoder().encode(s), text = (b) => new TextDecoder().decode(b), idOf = async (p) => "id:" + p;
+const bytes = (s) => new TextEncoder().encode(s), text = (b) => new TextDecoder().decode(b), idOf = async (p) => "id:" + p.replaceAll("/", "~");
 let clock = 0;
 /** `wait`: each page hears of a write, and the writer of its own, after a while of its own, as over the network */
 function server(wait = null) {
@@ -10,8 +10,8 @@ function server(wait = null) {
   const docs = new Map(), pages = new Set(), heard = new Map(); let turn = Promise.resolve();
   const tell = (ids) => { for (const p of pages) { const c = [...ids].map((id) => { const d = docs.get(id); return { type: "modified", doc: { data: () => d } }; }); if (!wait) p(c); else heard.set(p, (heard.get(p) ?? Promise.resolve()).then(wait).then(() => { if (pages.has(p)) p(c); })); } };
   const fs = { doc: (_, __, id) => id, serverTimestamp: () => { const n = ++clock; return { toMillis: () => n }; },
-    writeBatch: () => { const l = []; return { set: (id, d) => l.push([id, d]), commit: async () => { await 0; for (const [id, d] of l) docs.set(id, d); tell(new Set(l.map(([id]) => id))); } }; },
-    runTransaction: (_, f) => { const p = turn = turn.catch(() => {}).then(async () => { if (s.refuse) throw Object.assign(new Error("x"), { code: "unavailable" }); const l = []; const r = await f({ get: async (id) => ({ exists: () => docs.has(id), data: () => docs.get(id) }), set: (id, d) => l.push([id, d]) }); for (const [id, d] of l) docs.set(id, d); tell(new Set(l.map(([id]) => id))); return r; }); return wait ? p.then(async (r) => { await wait(); return r; }) : p; } };
+    writeBatch: () => { const l = []; return { set: (id, d) => l.push([id, d]), commit: async () => { await 0; if (s.stop) await new Promise(() => {}); for (const [id, d] of l) docs.set(id, d); tell(new Set(l.map(([id]) => id))); } }; },
+    runTransaction: (_, f) => { if (s.stop) return new Promise(() => {}); const p = turn = turn.catch(() => {}).then(async () => { if (s.refuse) throw Object.assign(new Error("x"), { code: "unavailable" }); const l = []; const r = await f({ get: async (id) => ({ exists: () => docs.has(id), data: () => docs.get(id) }), set: (id, d) => l.push([id, d]) }); for (const [id, d] of l) docs.set(id, d); tell(new Set(l.map(([id]) => id))); return r; }); return wait ? p.then(async (r) => { await wait(); return r; }) : p; } };
   const live = () => Object.fromEntries([...docs.values()].filter((d) => !d.deleted && !d.dir).map((d) => [d.path, text(Uint8Array.from(atob(d.data), (c) => c.charCodeAt(0)))]).sort());
   const s = { docs, pages, fs, live }; return s;
 }
@@ -19,7 +19,7 @@ function memory() { const m = new Map(); return { getItem: (k) => m.get(k) ?? nu
 /** A page: `files` is the editor's disk, taken from and written to as src/app/loway.rs does. */
 function person(s, uid, { store = memory(), wait = 0 } = {}) {
   let me = null; const inbox = [], files = new Map(), moves = [];
-  const y = filesSync({ db: 0, fs: s.fs, uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), idOf, store, wait, again: 5, online: () => s.online !== false, onStuck: (x) => me?.said.push(x) });
+  const y = filesSync({ db: 0, fs: s.fsOf?.(uid) ?? s.fs, uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), idOf, store, wait, again: 5, online: () => s.online !== false, onStuck: (x) => me?.said.push(x) });
   const see = (c) => y.snapshot(c);
   me = { files, moves, store, said: [], y, closed: false,
     take() { for (const f of inbox.splice(0)) { if (f.from) { moves.push([f.from, f.path]); if (files.has(f.from) && !files.has(f.path)) files.set(f.path, files.get(f.from)); files.delete(f.from); } if (f.deleted) files.delete(f.path); else if (!f.dir && f.bytes) files.set(f.path, text(f.bytes)); } },
@@ -118,7 +118,6 @@ test("a name used again after a rename is a new note", async () => {
 });
 test("what was typed just before F5 is there after it, once", async () => {
   const s = server(), ana = person(s, "ana"), bia = person(s, "bia"); ana.write({ "W/n.md": "um\ndois\n" }); await all(ana, bia);
-  s.fs.runTransaction = ((f) => (...a) => (s.stop ? new Promise(() => {}) : f(...a)))(s.fs.runTransaction);
   // the page goes before Firestore answers
   s.stop = true; const gone = person(s, "ana", { store: ana.store }); ana.close(); gone.write({ "W/n.md": null, "W/Kit.md": "um ana\ndois\n" }); gone.close(); s.stop = false;
   bia.write({ "W/n.md": "um\ndois bia\n" }); await bia.rest();
@@ -173,18 +172,18 @@ test("a write reads what it writes once, a picture nothing; and a deletion is a 
   const s = server(); let reads = 0; const run = s.fs.runTransaction; s.fs.runTransaction = (db, f) => run(db, (tx) => f({ ...tx, get: (id) => { reads++; return tx.get(id); } }));
   const ana = person(s, "ana"); ana.write({ "W/n.md": "1" }); await ana.rest(); ana.write({ "W/n.md": "2" }); await ana.rest(); assert.equal(reads, 2);
   ana.write({ "W/p.png": "x" }); await ana.rest(); assert.equal(reads, 2);
-  ana.write({ "W/n.md": null, "W/p.png": null }); await ana.rest(); assert.deepEqual(s.live(), {}); assert.equal(s.docs.get("id:W/n.md").to, undefined);
+  ana.write({ "W/n.md": null, "W/p.png": null }); await ana.rest(); assert.deepEqual(s.live(), {}); assert.equal(s.docs.get("id:W~n.md").to, undefined);
 });
 test("a version older than the one written over does not come back", async () => {
-  const s = server(), ana = person(s, "ana"); ana.write({ "W/a.md": "1\n" }); await ana.rest(); const old = s.docs.get("id:W/a.md");
+  const s = server(), ana = person(s, "ana"); ana.write({ "W/a.md": "1\n" }); await ana.rest(); const old = s.docs.get("id:W~a.md");
   ana.write({ "W/a.md": null, "W/b.md": "1\n" }); await ana.rest(); ana.y.snapshot([{ type: "modified", doc: { data: () => old } }]); ana.take();
   assert.deepEqual([...ana.files], [["W/b.md", "1\n"]]);
 });
 test("a note deleted right before the page goes takes its copy to the trash, and a picture is not lost", async () => {
   const s = server(), store = memory(); let ana = person(s, "ana", { store }); ana.write({ "W/n.md": "texto\n" }); await ana.rest();
   const id = "12345678-1234-1234-1234-123456789012";
-  ana.write({ "W/n.md": null, [`W/.quiet/trash/${id}.md`]: "texto\n", "W/foto.png": "png" }); s.fs.runTransaction = () => new Promise(() => {}); s.fs.writeBatch = () => ({ set() {}, commit: () => new Promise(() => {}) }); ana.close();
-  const back = server(); back.docs.set("id:W/n.md", s.docs.get("id:W/n.md")); ana = person(back, "ana", { store }); await ana.rest();
+  ana.write({ "W/n.md": null, [`W/.quiet/trash/${id}.md`]: "texto\n", "W/foto.png": "png" }); s.stop = true; ana.close();
+  const back = server(); back.docs.set("id:W~n.md", s.docs.get("id:W~n.md")); ana = person(back, "ana", { store }); await ana.rest();
   assert.deepEqual(back.live(), { [`W/.quiet/trash/${id}.md`]: "texto\n", "W/foto.png": "png" });
 });
 test("a folder renamed moves what is in it", async () => {
@@ -202,7 +201,7 @@ test("typing may wait, and a new or a deleted file doesn't: what waited goes wit
 test("a file that can't be read holds no other back, and the next edit of it repairs it", async () => {
   for (const data of [12345, "%%%", { a: 1 }]) {
     const s = server(), ana = person(s, "ana"); ana.write({ "W/a.md": "um\n", "W/b.md": "boa\n" }); await ana.rest();
-    s.docs.set("id:W/a.md", { ...s.docs.get("id:W/a.md"), data }); s.docs.set("x", { path: 7, data: "" });
+    s.docs.set("id:W~a.md", { ...s.docs.get("id:W~a.md"), data }); s.docs.set("x", { path: 7, data: "" });
     const bia = person(s, "bia"); assert.deepEqual([...bia.files], [["W/b.md", "boa\n"]]);
     ana.y.snapshot([...s.docs.values()].map((d) => ({ type: "modified", doc: { data: () => d } }))); ana.take(); assert.equal(ana.files.get("W/a.md"), "um\n");
     ana.write({ "W/a.md": "um\ndois\n" }); await all(ana, bia); assert.equal(s.live()["W/a.md"], "um\ndois\n"); assert.equal(bia.files.get("W/a.md"), "um\ndois\n");
