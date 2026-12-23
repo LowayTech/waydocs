@@ -50,6 +50,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Tests (loway)
+        run: node --test loway/tests/*.test.mjs
+
       - name: Identify WebAssembly tools
         id: tools
         run: |

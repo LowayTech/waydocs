@@ -1257,6 +1257,7 @@ impl Editor {
         let ranked: Vec<usize> =
             ranked.into_iter().filter(|i| menus::SLASH_ITEMS[*i].group != 0 || menus::basic_visible(menus::SLASH_ITEMS[*i].kind, grid, with_text))
                 .filter(|i| !self.markdown || menus::markdown_ok(menus::SLASH_ITEMS[*i].kind))
+                .filter(|i| menus::available(menus::SLASH_ITEMS[*i].kind))
                 .collect();
         let mut groups: Vec<usize> = vec![];
         for i in &ranked {
@@ -1296,6 +1297,7 @@ impl Editor {
             .map(|g| (g.title, g.kinds.iter().copied()
                 .filter(|k| *k != SlashKind::Text || with_text)
                 .filter(|k| !self.markdown || menus::markdown_ok(*k))
+                .filter(|k| menus::available(*k))
                 .map(menus::item_of).collect::<Vec<_>>()))
             .filter(|(_, g)| !g.is_empty())
             .collect()

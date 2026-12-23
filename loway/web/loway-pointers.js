@@ -29,7 +29,10 @@ function marker(layer) {
   return el;
 }
 
-export function pointers(layer, uid, here, others, publish, tint) {
+// `opts.every`: the least time between two packets sent (the live channel, loway-live.js: 50 ms);
+// `opts.frame`: how often the others are redrawn. The glide between two packets lasts as long as they were apart.
+export function pointers(layer, uid, here, others, publish, tint, opts = {}) {
+  const frame = opts.frame ?? 80;
   const visible = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let path = [], note, sent = false, lastSample = 0, lastSend = 0;
@@ -69,7 +72,7 @@ export function pointers(layer, uid, here, others, publish, tint) {
       others().filter(p => p.uid !== uid && p.noteId === note && typeof p.ts?.toMillis === "function" && now - p.ts.toMillis() < 60000) : [];
     window.LOWAY_POINTERS = peers.length > 0;
     if (!peers.length) hide();
-    if (path.length && now - lastSend >= 400 && publish(path)) {
+    if (path.length && now - lastSend >= (opts.every ?? 400) && publish(path)) {
       clear();
       sent = true;
       lastSend = now;
@@ -106,7 +109,7 @@ export function pointers(layer, uid, here, others, publish, tint) {
         item.animation?.cancel();
         if (item.stamp && item.stamp !== stamp && !reduced.matches) {
           const frames = points.filter(Boolean).map(q => ({ transform: q.transform }));
-          item.animation = el.animate([{ transform: from }, ...frames], 360);
+          item.animation = el.animate([{ transform: from }, ...frames], Math.max(40, Math.min(360, stamp - item.stamp)));
         }
         el.style.transform = end.transform;
         el.classList.toggle("left", end.x > innerWidth - 165);
@@ -116,5 +119,5 @@ export function pointers(layer, uid, here, others, publish, tint) {
       }
     }
     for (const [id, item] of visible) if (!seen.has(id)) { item.el.remove(); visible.delete(id); }
-  }, 80);
+  }, frame);
 }

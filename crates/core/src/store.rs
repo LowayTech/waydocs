@@ -3132,6 +3132,15 @@ impl Store {
         }
     }
 
+    /// `id`'s file was renamed or moved to `to` (from the library's top) by someone sharing it: it goes
+    /// there here too, keeping its id, the links to it following (Waydocs, src/app/loway.rs).
+    pub fn follow_outside_move(&mut self, id: &str, to: &str) -> Result<Meta> {
+        let _lock = self.begin_write()?;
+        self.ensure_unlocked(id)?;
+        self.relocate(&[(id.to_string(), to.to_string())])?;
+        self.index.get(id).cloned().ok_or_else(|| anyhow::anyhow!("文档不存在"))
+    }
+
     /// A title change renames the file (and keeps the links to it); outside
     /// the library a Markdown file is renamed beside itself, kept as it is
     /// when the name is taken. `renamed`: the title was just changed (not a

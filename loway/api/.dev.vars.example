@@ -1,0 +1,4 @@
+# Copie para .dev.vars na raiz do repositório (o Git ignora) e preencha.
+# Em produção, cadastre o mesmo nome como segredo no projeto waydocs do Cloudflare Pages.
+# Cursores ao vivo: qualquer texto aleatório de 32 caracteres ou mais (openssl rand -hex 32)
+LIVE_SECRET=

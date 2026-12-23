@@ -101,11 +101,14 @@ fn create_list() -> Vec<(&'static str, &'static str, &'static str, Make)> {
         ("create-board", "board", crate::l10n::text("画板"), Make::Board),
         ("create-folder", "folder", tr("文件夹", "Folder"), Make::Folder),
     ];
+    // Waydocs has no databases: the team's spreadsheets take that place, to make one or, for
+    // who only reads, to see the list (`create_table` opens it).
     #[cfg(target_family = "wasm")]
-    if loway::can_create_sheet() {
+    if crate::platform::waydocs() {
         let mut items = items;
-        let label = if crate::l10n::lang() == crate::l10n::Lang::Pt { "Planilha" } else { "Spreadsheet" };
-        items.insert(3, ("create-spreadsheet", "spreadsheet", label, Make::Spreadsheet));
+        let pt = crate::l10n::lang() == crate::l10n::Lang::Pt;
+        items[2] = if loway::can_create_sheet() { ("create-spreadsheet", "spreadsheet", if pt { "Planilha" } else { "Spreadsheet" }, Make::Spreadsheet) }
+            else { ("create-spreadsheet", "spreadsheet", if pt { "Planilhas" } else { "Spreadsheets" }, Make::Table) };
         return items;
     }
     items
