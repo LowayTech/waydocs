@@ -26,6 +26,6 @@ Large UI/UX changes are rarely merged as they are: open an issue and agree on th
 ## Riscos e reversão
 
 - [ ] Conferi os critérios da issue e anexei evidências sem dados sensíveis.
-- [ ] Solicitei revisão dos dois outros devs. Antes do merge, confirmar duas aprovações humanas no último commit, CI verde e conversas resolvidas.
+- [ ] Solicitei a revisão pedida em AGENTS.md: 1 aprovação para mudança claramente pequena, 2 para o restante. Antes do merge, confirmar as aprovações no último commit, CI verde e conversas resolvidas.
 
 <!-- Revisores: usem Conventional Comments em cada comentário, por exemplo "issue (blocking): resumo", "suggestion (non-blocking): resumo" ou "question: dúvida". Ver AGENTS.md. -->
