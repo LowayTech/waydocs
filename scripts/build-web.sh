@@ -92,8 +92,10 @@ for f in avif_enc.js avif_enc.wasm LICENSE; do
   [ -f "$frontend/avif/$f" ] || die "$frontend/avif/$f nao existe"
   cp "$frontend/avif/$f" "$out/avif/$f"
 done
-# a funcao do Cloudflare (_worker.js), chamada so em /api/*; o resto continua estatico
-cp "$repo/loway/api/worker.js" "$out/_worker.js"
+# a IA: o painel e a funcao do Cloudflare (_worker.js), chamada so em /api/*; o resto continua estatico
+cp "$frontend/loway-ai.js" "$out/loway-ai.js"
+# um arquivo so: a configuracao (modelos e limites) e a funcao, sem as exportacoes que so os testes usam
+{ cat "$repo/loway/api/ai-config.js"; grep -v '^import .*"\./ai-config\.js";' "$repo/loway/api/worker.js"; } | sed -E 's/^export (const|function|async function) /\1 /' > "$out/_worker.js"
 echo '{"version":1,"include":["/api/*"],"exclude":[]}' > "$out/_routes.json"
 stamp=$( (git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S) | head -n1)
 sed -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"waydocs-$stamp\";/" "$frontend/loway-sw.js" > "$out/loway-sw.js"
@@ -134,9 +136,9 @@ for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js
 done
 [ -s "$out/404.html" ] || { echo "FALTA: 404.html" >&2; fail=1; }
 [ -s "$out/loway-files.js" ] || { echo "FALTA: loway-files.js" >&2; fail=1; }
-for f in _worker.js _routes.json; do [ -s "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }; done
-# o segredo do servidor so existe no Cloudflare
-if find "$out" -name '.dev.vars*' -o -name '.env*' | grep -q .; then echo "segredo na saida" >&2; fail=1; fi
+for f in loway-ai.js _worker.js _routes.json; do [ -s "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }; done
+# os segredos do servidor (chaves de API inclusive) so existem no Cloudflare
+if find "$out" -name '.dev.vars*' -o -name '.env*' | grep -q . || grep -rlE --include='*.js' --include='*.html' --include='*.json' '(^|[^A-Za-z0-9])sk-(proj-)?[A-Za-z0-9_-]{24,}' "$out" | grep -q .; then echo "segredo ou chave de API na saida" >&2; fail=1; fi
 if grep -q "COLE" "$out/loway-config.js"; then echo "loway-config.js ainda tem valor de exemplo (COLE...)" >&2; fail=1; fi
 grep -q "apiKey" "$out/loway-config.js" || { echo "loway-config.js sem firebaseConfig" >&2; fail=1; }
 # nada sigiloso no que vai ao ar

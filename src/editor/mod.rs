@@ -12,6 +12,8 @@ pub mod comments;
 mod comment_peek;
 pub use comments::when as comment_when;
 mod ctxmenu;
+#[cfg(target_family = "wasm")]
+mod loway;
 pub use fdl_core::editor::core;
 mod drag;
 pub mod emoji;

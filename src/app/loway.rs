@@ -89,11 +89,11 @@ pub fn use_lang(l: Lang, cx: &mut App) {
     if let Err(e) = crate::prefs::set(|p| p.set_lang(l), cx) { log::warn!("waydocs: language: {e}") }
 }
 
-/// The HTML team panel outlives the canvas view that opened it.
+/// The HTML panels (team, AI) outlive the canvas view that opened them.
 pub(super) fn close_team_panel() {
     let Some(window) = web_sys::window() else { return };
-    if let Some(close) = get(&window, "LOWAY_CLOSE_TEAM").dyn_ref::<Function>() {
-        let _ = close.call0(&JsValue::UNDEFINED);
+    for name in ["LOWAY_CLOSE_TEAM", "LOWAY_CLOSE_AI"] {
+        if let Some(close) = get(&window, name).dyn_ref::<Function>() { let _ = close.call0(&JsValue::UNDEFINED); }
     }
 }
 
@@ -290,12 +290,47 @@ pub fn tick(cx: &mut App) {
             if !busy && let Some(id) = id { w.open_in(&id, crate::shell::OpenIn::Here, win, cx); }
         }
         publish_here(&window, w, cx);
+        ai_bridge(&window, w, win, cx);
         if arrived {
             if PICS.with(|p| p.replace(false)) && let Some(ed) = w.editor.as_ref() { ed.update(cx, |e, cx| e.images_arrived(cx)); }
             crate::disk_poll::poke();
             cx.notify();
         }
     });
+}
+
+/// The AI panel (loway/web/loway-ai.js) and the open page. `LOWAY_AI_ASK = n` is answered on
+/// `LOWAY_AI_TEXT` ({n, id, path, title, selection, text, editable}; no id without a page that holds text);
+/// `LOWAY_AI_PUT = {n, id, text, was?}` writes in the page, answered on `LOWAY_AI_DONE` ({n, error}).
+fn ai_bridge(window: &web_sys::Window, w: &mut Workspace, win: &mut gpui::Window, cx: &mut gpui::Context<Workspace>) {
+    let page = match (w.view, w.current.as_ref()) { (View::Doc, Some(id)) => w.editor.clone().map(|e| (id.clone(), e)), _ => None };
+    let ask = get(window, "LOWAY_AI_ASK");
+    if ask.is_truthy() {
+        set(window, "LOWAY_AI_ASK", &JsValue::NULL);
+        let o = Object::new();
+        set(&o, "n", &ask);
+        if let Some((id, ed)) = &page && let Some((selection, text)) = ed.read(cx).ai_context() {
+            let title = w.entries.iter().find(|e| &e.id == id).map(|e| crate::l10n::display_title(&e.title)).unwrap_or_default();
+            set(&o, "id", &id.into()); set(&o, "title", &title.into());
+            if let Some(p) = path_of(w, id) { set(&o, "path", &p.into()); }
+            set(&o, "selection", &selection.into()); set(&o, "text", &text.into());
+            set(&o, "editable", &(!ed.read(cx).read_only).into());
+        }
+        set(window, "LOWAY_AI_TEXT", &o);
+    }
+    let put = get(window, "LOWAY_AI_PUT");
+    if put.is_truthy() {
+        set(window, "LOWAY_AI_PUT", &JsValue::NULL);
+        let (id, text, was) = (get(&put, "id").as_string(), get(&put, "text").as_string().unwrap_or_default(), get(&put, "was").as_string());
+        let done = match page {
+            Some((open, ed)) if id.as_deref() == Some(open.as_str()) => ed.update(cx, |e, cx| e.ai_insert(&text, was.as_deref(), win, cx)),
+            _ => Err("closed"),
+        };
+        let o = Object::new();
+        set(&o, "n", &get(&put, "n"));
+        set(&o, "error", &done.err().map_or(JsValue::NULL, JsValue::from));
+        set(window, "LOWAY_AI_DONE", &o);
+    }
 }
 
 /// Page `id` as the whole team knows it: its path from `/`, None outside the shared folders.

@@ -1,0 +1,5 @@
+<!-- Project artwork (Waydocs): a spark, for the AI panel. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 4l1.7 4.8a2.5 2.5 0 0 0 1.5 1.5L18 12l-4.8 1.7a2.5 2.5 0 0 0-1.5 1.5L10 20l-1.7-4.8a2.5 2.5 0 0 0-1.5-1.5L2 12l4.8-1.7a2.5 2.5 0 0 0 1.5-1.5Z"/>
+  <path d="M19 2.5v5M16.5 5h5"/>
+</svg>
