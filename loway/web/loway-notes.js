@@ -55,11 +55,13 @@ export function store({ ask, fs, db, known = new Map(), pause = 60 }) {
     await ask("files", { method: "PATCH", body: Object.fromEntries(near.map(([id, f]) => [id, pack(f, from(id) + 1)])) }, "&print=silent");
     for (const [id] of near) known.set(id, from(id) + 1);
   };
-  // the rules refuse an older version and a person without permission alike: refused with the versions still the same, it is the person
+  // the rules refuse an older version and a person without permission alike: refused with the versions still the same, it is the person.
+  // Still changing after every try, it is the others writing: "aborted", which is tried again and is nobody's lack of permission.
   const again = async (e, k, ids, seen) => {
     if (e?.code !== "permission-denied" || !ids.length) throw e;
     const were = ids.map((id) => seen.get(id) ?? known.get(id) ?? 0), now = await Promise.all(ids.map(read));
-    if (now.every((d, i) => (d?.v ?? 0) === were[i]) || k >= 7) throw e;
+    if (now.every((d, i) => (d?.v ?? 0) === were[i])) throw e;
+    if (k >= 7) throw Object.assign(new Error("Outras pessoas estão gravando esta nota agora."), { code: "aborted", at: e.at });
     await new Promise((r) => setTimeout(r, pause * (k + 1) * Math.random()));
   };
   const near = (list) => list.filter(([, f]) => !heavy(f.path)).map(([id]) => id);

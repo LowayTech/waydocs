@@ -1,7 +1,7 @@
 // The notes on the Realtime Database: node --test loway/tests/notes.test.mjs. Every test of sync.test.mjs runs here too,
 // over this database in place of Firestore.
 import test from "node:test"; import assert from "node:assert/strict"; import { createHash } from "node:crypto";
-import { agree, follow, heavy, home, migrate, mirror, missing, pack, rest, store, unpack } from "../web/loway-notes.js"; import { b64 } from "../web/loway-sync.js";
+import { agree, follow, heavy, home, migrate, mirror, missing, pack, rest, store, unpack } from "../web/loway-notes.js"; import { b64, filesSync } from "../web/loway-sync.js";
 import { database, enroll, person } from "./rtdb.mjs";
 
 const id = (p) => createHash("sha1").update(p).digest("hex"), b = (s) => b64(new TextEncoder().encode(s)), text = (d) => new TextDecoder().decode(Uint8Array.from(atob(d), (c) => c.charCodeAt(0)));
@@ -132,4 +132,22 @@ test("a copy that doesn't match changes nothing", async () => {
   const db = database(); enroll(db, ana); const real = db.ask(ana), docs = [[id("W/a.md"), { ...file("W/a.md", "certo"), ts: { toMillis: () => 1 } }]];
   const ask = async (p, o) => { const r = await real(p, o); if (p === "files" && !o && r) Object.values(r)[0].t = "errado"; return r; };
   await assert.rejects(migrate({ ask, me: { uid: "ana", mail: ana.email }, people: [], changes: async (ms) => ms ? [] : docs, settle: 1 }), /não conferem/); assert.equal(db.tree.state.notes, undefined);
+});
+
+test("others writing the same note over and over is not a lack of permission", async () => {
+  const db = database(); enroll(db, ana, bia); const k = id("W/a.md"), ask = db.ask(ana), other = db.ask(bia); let v = 0;
+  const theirs = () => other("files", { method: "PATCH", body: { [k]: pack(file("W/a.md", "b", { by: "bia", byUid: "bia" }), ++v) } });
+  await theirs();
+  // bia gets in first, every time
+  const s = store({ ask: async (...a) => { if (a[1]?.method === "PATCH") await theirs(); return ask(...a); }, pause: 0 });
+  await assert.rejects(s.runTransaction(0, async (tx) => { await tx.get(k); tx.set(k, file("W/a.md", "a")); }), { code: "aborted" });
+});
+
+test("a write that lost the race is sent again without a warning, one that never gets through is said", async () => {
+  let lost = 3; const said = [], sent = [];
+  const fs = { doc: (_, __, k) => k, serverTimestamp: () => 0, writeBatch: () => ({ set() {}, commit: async () => {} }), runTransaction: async (_, f) => { if (lost-- > 0) throw Object.assign(new Error("x"), { code: "aborted" }); return f({ get: async () => ({ exists: () => false }), set: (k, d) => sent.push(d.path) }); } };
+  const y = filesSync({ db: 0, fs, uid: "ana", nick: "ana", inbox: () => [], give() {}, idOf: async (p) => id(p), wait: 0, again: 5, onStuck: (x) => said.push(x.error?.code ?? null) });
+  const type = async (t) => { y.push([{ path: "W/a.md", dir: false, bytes: new TextEncoder().encode(t) }]); await y.idle(); await new Promise((r) => setTimeout(r, 1500)); };
+  await type("um"); assert.deepEqual([sent, said], [["W/a.md"], []]);
+  lost = 12; await type("dois"); assert.ok(said.includes("aborted")); assert.equal(said.at(-1), null); assert.equal(sent.length, 2);
 });
