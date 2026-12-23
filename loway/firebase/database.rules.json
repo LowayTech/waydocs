@@ -3,22 +3,22 @@
     ".read": false,
     ".write": false,
     "members": {
-      ".read": "auth != null && auth.token.email != null && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
       "$key": {
-        ".read": "auth != null && auth.token.email != null && $key === auth.token.email.toLowerCase().replace('.', ',')",
-        ".write": "auth != null && auth.token.email != null && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin' && $key !== auth.token.email.toLowerCase().replace('.', ',')",
+        ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && $key === auth.token.email.toLowerCase().replace('.', ',')",
+        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin' && $key !== auth.token.email.toLowerCase().replace('.', ',')",
         ".validate": "newData.child('active').isBoolean() && newData.child('role').val().matches(/^(admin|editor|viewer)$/) && newData.child('name').isString()"
       }
     },
     "state": {
       ".read": "auth != null",
-      ".write": "auth != null && auth.token.email != null && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'"
+      ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'"
     },
     "files": {
-      ".read": "auth != null && auth.token.email != null && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true",
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true",
       ".indexOn": ["ts"],
       "$id": {
-        ".write": "auth != null && auth.token.email != null && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val().matches(/^(admin|editor)$/) && newData.exists()",
+        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val().matches(/^(admin|editor)$/) && newData.exists()",
         ".validate": "$id.matches(/^[0-9a-f]{40}$/) && newData.child('path').isString() && newData.child('path').val().length > 0 && newData.child('path').val().length <= 1000 && newData.child('dir').isBoolean() && newData.child('deleted').isBoolean() && newData.child('byUid').val() === auth.uid && newData.child('ts').val() === now && newData.child('v').val() === (data.exists() ? data.child('v').val() + 1 : 1) && (!newData.child('t').exists() || newData.child('t').isString()) && (!newData.child('d').exists() || newData.child('d').isString())"
       }
     },

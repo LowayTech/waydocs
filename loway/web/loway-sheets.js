@@ -104,8 +104,8 @@ export function init(ctx) {
     const when = (ts) => ts?.toDate ? ts.toDate().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "agora";
     list.innerHTML = `${err ? `<div class="q-notice"><span class="q-dot destructive"></span><div>${esc(err)}</div></div>` : ""}
       <form class="new"><input class="q-field" type="text" placeholder="Nome da nova planilha" maxlength="80" ${me.canWrite ? "" : "disabled"} required><button class="q-btn primary" ${me.canWrite ? "" : "disabled"}>Nova planilha</button></form>
-      ${docs.length ? `<div class="grid">${docs.map((d) => `<div class="q-card small" data-open="${d.id}"><div class="ico t1" style="background:var(--q-tint);color:var(--q-tint-fg)">${icon("", SHEET)}</div><b>${esc(d.name || "Sem título")}</b><span class="q-caption">por @${esc(d.by || "?")} · ${when(d.ts)}</span>
-        <div class="card-row"><button class="q-btn outline tool" data-open="${d.id}">Abrir</button>${me.canWrite && (d.createdBy === me.uid || me.admin) ? `<button class="q-btn destructive tool" data-del="${d.id}">Excluir</button>` : ""}</div></div>`).join("")}</div>` : `<div class="q-empty"><b>Nenhuma planilha ainda.</b><span>Crie a primeira acima.</span></div>`}`;
+      ${docs.length ? `<div class="grid">${docs.map((d) => `<div class="q-card small" data-open="${esc(d.id)}"><div class="ico t1" style="background:var(--q-tint);color:var(--q-tint-fg)">${icon("", SHEET)}</div><b>${esc(d.name || "Sem título")}</b><span class="q-caption">por @${esc(d.by || "?")} · ${when(d.ts)}</span>
+        <div class="card-row"><button class="q-btn outline tool" data-open="${esc(d.id)}">Abrir</button>${me.canWrite && (d.createdBy === me.uid || me.admin) ? `<button class="q-btn destructive tool" data-del="${esc(d.id)}">Excluir</button>` : ""}</div></div>`).join("")}</div>` : `<div class="q-empty"><b>Nenhuma planilha ainda.</b><span>Crie a primeira acima.</span></div>`}`;
     const input = list.querySelector(".new input");
     if (previous) input.value = previous.value;
     if (focused) input.focus();

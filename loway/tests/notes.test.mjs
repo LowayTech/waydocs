@@ -42,6 +42,16 @@ test("who may read and write, by the rules", async () => {
   await mirror(db.ask(ana), "Leo.X@exemplo.com", null); await assert.rejects(db.ask(leo)("files"), no);
   await assert.rejects(db.ask(bia)("state/notes", { method: "PUT", body: { by: "bia" } }), no);
 });
+test("an account made with a member's e-mail, never confirmed, gets nothing", async () => {
+  const db = database(), no = { code: "permission-denied" }; enroll(db, ana, bia); await db.ask(ana)("files", { method: "PATCH", body: { [id("W/a.md")]: pack(file("W/a.md", "1"), 1) } });
+  for (const verified of [false, undefined, "true"]) {
+    const thief = db.ask({ ...ana, uid: "ladrao", verified });
+    for (const p of ["files", `files/${id("W/a.md")}`, "members", "members/ana,x@exemplo,com"]) await assert.rejects(thief(p), no, p);
+    await assert.rejects(thief("files", { method: "PATCH", body: { [id("W/b.md")]: pack(file("W/b.md", "x", { byUid: "ladrao" }), 1) } }), no);
+    await assert.rejects(mirror(thief, bia.email, null), no); await assert.rejects(thief("state/notes", { method: "PUT", body: { by: "ladrao" } }), no);
+  }
+  assert.equal((await db.ask(ana)(`files/${id("W/a.md")}`)).t, "1");
+});
 test("the copy of the members is put right by Firestore's list", async () => {
   const db = database(); enroll(db, ana, bia, leo, ex); const me = { uid: "ana", mail: ana.email }, list = (...p) => p.map((x) => ({ email: x.email, ...x.member }));
   const off = { ...bia, member: { ...bia.member, active: false } }, nova = person("nova", "viewer");
@@ -94,6 +104,12 @@ test("the move copies, checks, and brings what was written meanwhile", async () 
   assert.ok(f("W").dir && f("W/morta.md").deleted && f("W/morta.md").to === "W/a.md" && !f("W/f.png") && db.tree.state.notes); assert.equal(f("W/n449.md").t, "n449");
   assert.deepEqual(Object.keys(db.tree.members).length, 3); assert.equal(old.size, 456);
   await assert.rejects(migrate({ ask, me, people, changes, settle: 1 }), /já foram movidas/);
+});
+test("a file that can't be read stays where it is and does not stop the move", async () => {
+  const db = database(); enroll(db, ana); const old = [["W/a.md", "certo"], ["W/b.md", "bom"]].map(([p, s], i) => [id(p), { ...file(p, s), ts: { toMillis: () => i + 1 } }]);
+  for (const [k, x] of [["c", { data: "%%%" }], ["d", { data: 5 }], ["e", { path: 7 }]]) old.push([id(k), { ...file(`W/${k}.md`, "x"), ts: { toMillis: () => 9 }, ...x }]);
+  const r = await migrate({ ask: db.ask(ana), me: { uid: "ana", mail: ana.email }, people: [], changes: async (ms) => old.filter(([, f]) => f.ts.toMillis() > ms), settle: 1 });
+  assert.equal(r.files, 2); assert.deepEqual(Object.values(db.tree.files).map((f) => f.t).sort(), ["bom", "certo"]); assert.ok(db.tree.state.notes);
 });
 test("a copy that doesn't match changes nothing", async () => {
   const db = database(); enroll(db, ana); const real = db.ask(ana), docs = [[id("W/a.md"), { ...file("W/a.md", "certo"), ts: { toMillis: () => 1 } }]];

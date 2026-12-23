@@ -13,7 +13,7 @@ export function database({ told = () => {}, now = () => Date.now() } = {}) {
   const ask = (auth) => async (path, { method = "GET", body } = {}) => {
     await 0; if (db.down) throw Object.assign(new Error("fora do ar"), { code: "unavailable" });
     const [top, ...rest] = path.split("/"), key = rest.join("/"), r = rules[top], t = now(), no = () => { db.refused++; throw Object.assign(new Error("403"), { code: "permission-denied" }); };
-    const token = auth && { uid: auth.uid, token: { email: auth.email } }, stamp = (v) => v && typeof v === "object" ? (v[".sv"] ? t : Object.fromEntries(Object.entries(v).filter(([, x]) => x != null).map(([k, x]) => [k, stamp(x)]))) : v;
+    const token = auth && { uid: auth.uid, token: { email: auth.email, email_verified: auth.verified } }, stamp = (v) => v && typeof v === "object" ? (v[".sv"] ? t : Object.fromEntries(Object.entries(v).filter(([, x]) => x != null).map(([k, x]) => [k, stamp(x)]))) : v;
     if (method === "GET") {
       const x = { auth: token, root: node(tree), now: t, $key: key };
       if (![r[".read"], key && r.$key?.[".read"]].some((q) => q && holds(q, x))) no();
@@ -30,5 +30,5 @@ export function database({ told = () => {}, now = () => Date.now() } = {}) {
   const db = { tree, ask, reads: 0, writes: 0, refused: 0, down: false };
   return db;
 }
-export const person = (uid, role = "editor", active = true) => ({ uid, email: `${uid}.x@exemplo.com`, member: { active, role, name: uid } });
+export const person = (uid, role = "editor", active = true) => ({ uid, email: `${uid}.x@exemplo.com`, verified: true, member: { active, role, name: uid } });
 export const enroll = (db, ...people) => { for (const p of people) db.tree.members[p.email.replaceAll(".", ",")] = p.member; };

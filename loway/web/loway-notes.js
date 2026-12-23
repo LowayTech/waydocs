@@ -10,7 +10,7 @@
 // - A write goes by REST, all its files at once or none. The rules take a file only as version v + 1 of what is there, so
 //   one written over an older reading is refused, and the reading is made again: that is the transaction.
 // - What the others wrote comes by the SDK's socket (`follow`): the files changed since the last time, over a copy in IndexedDB.
-import { b64, merge3, unb64 } from "./loway-sync.js?v=__BUILD__";
+import { b64, bytesOf, merge3, unb64 } from "./loway-sync.js?v=__BUILD__";
 
 export const heavy = (path) => /\.(png|jpe?g|gif|webp|bmp|avif|svg|ico|pdf|zip|mp[34]|m4a|mov|webm|wav|ogg|sqlite3?|db|qmdb|ttf|otf|woff2?|docx?|xlsx?|pptx?)$/i.test(path);
 const NOW = { ".sv": "timestamp" }, SLACK = 10 * 60 * 1000, MARK = "waydocs.notes.home";
@@ -148,7 +148,8 @@ export async function migrate({ ask, me, people, changes, say = () => {}, settle
   await agree({ ask, me, people });
   const same = (d, f) => !!d && d.path === f.path && !!d.deleted === !!f.deleted && !!d.dir === !!f.dir && (d.to ?? null) === (f.to ?? null) && unpack(d).data === (f.dir || f.deleted ? "" : f.data || "");
   const shape = ({ path, dir, deleted, data, to, by }) => ({ path, dir: !!dir, deleted: !!deleted, data: data || "", ...(deleted && to && { to }), by: by || "", byUid: me.uid });
-  const near = (list) => list.filter(([, f]) => f?.path && !heavy(f.path)), time = (f) => f.ts?.toMillis?.() ?? 0;
+  // one that can't be read stays there, and does not stop the others
+  const near = (list) => list.filter(([, f]) => typeof f?.path === "string" && f.path && !heavy(f.path) && (f.dir || f.deleted || bytesOf(f.data || "") || void console.warn("waydocs: arquivo ilegível no Firestore, não copiado", f.path))), time = (f) => f.ts?.toMillis?.() ?? 0;
   let last = 0; const moved = new Map();
   const copy = async (list) => {
     const there = (await ask("files")) ?? {}, todo = list.filter(([id, f]) => !same(there[id], f));
