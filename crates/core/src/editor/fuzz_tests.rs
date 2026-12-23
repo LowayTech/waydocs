@@ -47,7 +47,7 @@ b</code></pre></td></tr></tbody></table>
 
 /// The documents a run starts from: the one above, the DocxXML fixture with every
 /// block type, and a Markdown page (Obsidian's syntax) as a `.md` file reads.
-fn seed_doc(seed: u64) -> Document {
+pub(crate) fn seed_doc(seed: u64) -> Document {
     match seed % 3 {
         0 => parse(SEED_DOC).unwrap(),
         1 => parse(include_str!("../../tests/fixtures/all-blocks.xml")).unwrap(),
@@ -137,7 +137,7 @@ fn tables(doc: &Document) -> Vec<BlockId> {
 
 /// One editing command; returns its name for the failure report. `vim` lasts the run
 /// (its register and `.`), as the view's does.
-fn step(c: &mut Core, rng: &mut Rng, vim: &mut super::vim::VimState, base: &mut Core) -> String {
+pub(crate) fn step(c: &mut Core, rng: &mut Rng, vim: &mut super::vim::VimState, base: &mut Core) -> String {
     c.extra.clear();
     if rng.chance(70) {
         random_selection(c, rng);

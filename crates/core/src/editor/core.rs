@@ -6,6 +6,7 @@
 
 use crate::model::*;
 use super::json::{self, JsonFormat, JsonFormatError};
+use super::others;
 use std::cell::{Cell, RefCell};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::ops::Range;
@@ -485,6 +486,8 @@ struct Snapshot {
     bytes: usize,
     /// The `generation` the document was `doc` at, when known: `copy` starts from it.
     generation: Option<u64>,
+    /// What followed was written by others (`take_others`): undo and redo go past it, keeping it. Never two in a row.
+    others: bool,
 }
 
 /// A step of the history to change in place: no longer the document as it was at its generation.
@@ -1298,6 +1301,57 @@ impl Core {
         self.fix_selection();
     }
 
+    /// `next`, the page with what other people wrote in it, while it is open here: unlike `take_revision` it is no
+    /// step of the history (undo takes back one's own and leaves theirs), and the caret, the selections and the
+    /// typing under way go on where they were.
+    pub fn take_others(&mut self, mut next: Document) {
+        others::keep_ids(&self.doc.blocks, &mut next.blocks, self.markdown);
+        normalize_list(&mut next.blocks, false);
+        if next.blocks.is_empty() { next.blocks.push(Block::text("")) }
+        if next == self.doc { return }
+        let typing = (self.last_edit.is_some() || self.group.0 == Some(true)) && self.undo.back().is_some_and(|s| !s.others);
+        let of = |doc: &Document, like: Option<&Kept>, sel: Selection, generation: Option<u64>, others: bool| {
+            let (doc, bytes) = Kept::of(doc, like, None);
+            std::sync::Arc::new(Snapshot { doc, sel, bytes, generation, others })
+        };
+        let before = of(&self.doc, self.undo.back().map(|s| &s.doc), self.sel, Some(self.generation), true);
+        if typing && let Some(mut step) = self.undo.pop_back() {
+            // the step being typed goes on, from the page as it would be had they written before it
+            let was = step.doc.to_doc();
+            let now = others::join(&self.doc, &was, &next, false);
+            let sel = Selection { anchor: others::follow(step.sel.anchor, &was, &now), head: others::follow(step.sel.head, &was, &now) };
+            let now = of(&now, Some(&step.doc), sel, None, false);
+            if self.undo.back().is_some_and(|b| !b.others) { unshared(&mut step).others = true; self.undo.push_back(step); }
+            self.undo.push_back(now);
+        } else {
+            if self.undo.back().is_some_and(|s| !s.others) { self.undo.push_back(before.clone()); }
+            self.last_edit = None;
+            if self.group.0.is_some() { self.group.0 = Some(false); }
+        }
+        if self.redo.last().is_some_and(|s| !s.others) { self.redo.push(before); }
+        let was = std::mem::replace(&mut self.doc, next);
+        let to = |p: Pos| others::follow(p, &was, &self.doc);
+        let sel = |s: Selection| Selection { anchor: to(s.anchor), head: to(s.head) };
+        (self.sel, self.extra, self.typed_in_equation) = (sel(self.sel), self.extra.iter().map(|s| sel(*s)).collect(), self.typed_in_equation.map(to));
+        self.generation += 1;
+        let shown = |id: BlockId| self.block(id).is_some();
+        if self.block_sel.as_ref().is_some_and(|b| !shown(b.anchor) || !shown(b.head)) { self.block_sel = None; }
+        let table = |d: &Document, id: BlockId| { let mut n = None; d.for_each_block(|b| if b.id == id && let BlockKind::Table(t) = &b.kind { n = Some((t.rows.len(), t.col_widths.len())) }); n };
+        if self.cell_sel.as_ref().is_some_and(|c| table(&was, c.table) != table(&self.doc, c.table)) { self.cell_sel = None; }
+        self.unhide_selection();
+        self.fix_selection();
+    }
+
+    /// One's own step `own` with what the others wrote after what came of it (from `theirs` to the page now).
+    fn past(&self, theirs: &Snapshot, own: &Snapshot) -> std::sync::Arc<Snapshot> {
+        let was = own.doc.to_doc();
+        let now = others::join(&theirs.doc.to_doc(), &was, &self.doc, false);
+        let sel = Selection { anchor: others::follow(own.sel.anchor, &was, &now), head: others::follow(own.sel.head, &was, &now) };
+        let (mut doc, bytes) = Kept::of(&now, Some(&own.doc), None);
+        doc.extra.clone_from(&own.doc.extra);
+        std::sync::Arc::new(Snapshot { doc, sel, bytes, generation: None, others: false })
+    }
+
     /// Record a snapshot before mutating. Consecutive typing in the same block
     /// coalesces into one undo step while each keystroke follows the previous
     /// one within 700 ms (the window slides).
@@ -1338,7 +1392,7 @@ impl Core {
             let (mut doc, bytes) = Kept::of(&self.doc, self.undo.back().map(|s| &s.doc), known.as_ref().map(|d| &d.0).or(typed.as_ref()));
             doc.extra.clone_from(&self.extra);
             let bytes = bytes + std::mem::size_of_val(doc.extra.as_slice());
-            self.push_undo(Snapshot { doc, sel: self.sel, bytes, generation: Some(self.generation - 1) });
+            self.push_undo(Snapshot { doc, sel: self.sel, bytes, generation: Some(self.generation - 1), others: false });
         }
         if self.group.0.is_some() { self.group.0 = Some(true); }
         self.last_edit = Some((kind, now, block));
@@ -1468,7 +1522,13 @@ impl Core {
 
     pub fn undo(&mut self) -> bool {
         self.typed_in_equation = None;
-        let Some(s) = self.undo.pop_back() else { return false };
+        let Some(mut s) = self.undo.pop_back() else { return false };
+        if s.others {
+            let Some(own) = self.undo.pop_back() else { self.undo.push_back(s); return false };
+            let now = self.past(&s, &own);
+            if self.undo.back().is_some_and(|b| !b.others) { let mut o = own; unshared(&mut o).others = true; self.undo.push_back(o); }
+            s = now;
+        }
         // An open group's step is gone (or redone): what it edits next records its own.
         if self.group.0.is_some() { self.group.0 = Some(false); }
         self.generation += 1;
@@ -1476,7 +1536,7 @@ impl Core {
         kept.extra = std::mem::replace(&mut self.extra, s.doc.extra.clone());
         let bytes = bytes + std::mem::size_of_val(kept.extra.as_slice());
         self.doc = doc;
-        self.redo.push(std::sync::Arc::new(Snapshot { doc: kept, sel: self.sel, bytes, generation: None }));
+        self.redo.push(std::sync::Arc::new(Snapshot { doc: kept, sel: self.sel, bytes, generation: None, others: false }));
         self.sel = s.sel;
         self.block_sel = None;
         self.cell_sel = None;
@@ -1489,14 +1549,20 @@ impl Core {
 
     pub fn redo(&mut self) -> bool {
         self.typed_in_equation = None;
-        let Some(s) = self.redo.pop() else { return false };
+        let Some(mut s) = self.redo.pop() else { return false };
+        if s.others {
+            let Some(own) = self.redo.pop() else { return false };
+            let now = self.past(&s, &own);
+            if self.redo.last().is_some_and(|b| !b.others) { let mut o = own; unshared(&mut o).others = true; self.redo.push(o); }
+            s = now;
+        }
         if self.group.0.is_some() { self.group.0 = Some(false); }
         self.generation += 1;
         let (doc, mut kept, bytes) = s.doc.trade(std::mem::take(&mut self.doc));
         kept.extra = std::mem::replace(&mut self.extra, s.doc.extra.clone());
         let bytes = bytes + std::mem::size_of_val(kept.extra.as_slice());
         self.doc = doc;
-        self.push_undo(Snapshot { doc: kept, sel: self.sel, bytes, generation: None });
+        self.push_undo(Snapshot { doc: kept, sel: self.sel, bytes, generation: None, others: false });
         self.sel = s.sel;
         self.block_sel = None;
         self.cell_sel = None;
@@ -1640,7 +1706,7 @@ impl Core {
     }
 }
 
-fn normalize_list(list: &mut Vec<Block>, in_cell: bool) {
+pub(super) fn normalize_list(list: &mut Vec<Block>, in_cell: bool) {
     {
         fn walk(list: &mut Vec<Block>, in_cell: bool) {
             for b in list.iter_mut() {
@@ -6364,7 +6430,7 @@ mod tests {
         assert_eq!(c.undo.len(), UNDO_STEPS);
         // Huge steps: memory wins, down to the minimum.
         for _ in 0..UNDO_MIN_STEPS + 5 {
-            c.push_undo(Snapshot { doc: Kept::default(), sel: c.sel, bytes: UNDO_BYTES / 4, generation: None });
+            c.push_undo(Snapshot { doc: Kept::default(), sel: c.sel, bytes: UNDO_BYTES / 4, generation: None, others: false });
         }
         assert_eq!(c.undo.len(), UNDO_MIN_STEPS);
         assert!(c.undo());
