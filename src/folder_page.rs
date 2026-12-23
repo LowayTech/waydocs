@@ -1373,10 +1373,10 @@ mod thumb_color_tests {
     }
 }
 
-/// `indent`: room before the title for 批量管理's checkbox; `h`: the card's height (a table file's grid is drawn to it).
 /// The most tags a card shows.
 const CARD_TAGS: usize = 3;
 
+/// `indent`: room before the title for 批量管理's checkbox; `h`: the card's height (a table file's grid is drawn to it).
 pub(crate) fn thumb_page_with(e: &Entry, thumb: &Thumb, pad: f32, indent: f32, h: f32) -> Div {
     if thumb.blocks.is_empty() && e.title.trim().is_empty() {
             div()
