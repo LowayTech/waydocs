@@ -36,7 +36,7 @@ As pastas de topo criadas no Waydocs (`/<projeto>`, ao lado da biblioteca `/Wayd
 
 `loway/web/loway-sync.js` troca os arquivos com a coleção `files`. As regras são estas:
 
-- Com mais alguém no app, cada gravação de texto lê antes o documento no servidor, em uma transação, e junta as duas versões a partir do texto em comum. Isso custa uma leitura por gravação. Quem está sozinho grava sem ler.
+- Cada gravação de texto lê antes o documento no servidor, em uma transação, e junta as duas versões a partir do texto em comum. Isso custa uma leitura por gravação e não depende da presença, que pode estar atrasada.
 - Quem renomeia um arquivo deixa o nome novo no campo `to` do documento antigo. O editor das outras pessoas renomeia a nota aberta e o que elas estavam digitando vai para o nome novo.
 - Dois arquivos criados com o mesmo nome ao mesmo tempo ficam separados: o segundo recebe o próximo número livre.
 - Ao recarregar ou fechar a página, o editor salva o que foi digitado. O que o Firestore não teve tempo de receber fica no `localStorage` (`waydocs.unsent.*`) por até uma semana e é enviado na visita seguinte. A nota que estava aberta naquela aba volta a abrir.

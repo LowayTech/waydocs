@@ -14,9 +14,9 @@ function server() {
 }
 function memory() { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), key: (i) => [...m.keys()][i], get length() { return m.size; } }; }
 /** A page: `files` is the editor's disk, taken from and written to as src/app/loway.rs does. */
-function person(s, uid, { store = memory(), others = true } = {}) {
+function person(s, uid, { store = memory() } = {}) {
   let me = null; const inbox = [], files = new Map(), moves = [];
-  const y = filesSync({ db: 0, fs: s.fs, uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), around: () => others, idOf, store, wait: 0, again: 5, online: () => s.online !== false, onStuck: (x) => me?.said.push(x) });
+  const y = filesSync({ db: 0, fs: s.fs, uid, nick: uid, inbox: () => inbox, give: (f) => inbox.push(f), idOf, store, wait: 0, again: 5, online: () => s.online !== false, onStuck: (x) => me?.said.push(x) });
   const see = (c) => y.snapshot(c);
   me = { files, moves, store, said: [], y, closed: false,
     take() { for (const f of inbox.splice(0)) { if (f.from) { moves.push([f.from, f.path]); if (files.has(f.from) && !files.has(f.path)) files.set(f.path, files.get(f.from)); files.delete(f.from); } if (f.deleted) files.delete(f.path); else if (!f.dir && f.bytes) files.set(f.path, text(f.bytes)); } },
@@ -108,7 +108,7 @@ test("a write refused stays in the queue, is said, and goes without another key 
   assert.deepEqual(ana.said.at(-1), { files: [], error: null }); assert.equal(ana.store.length, 0);
 });
 test("without a connection nothing is written over when it comes back", async () => {
-  const s = server(), ana = person(s, "ana", { others: false }), bia = person(s, "bia", { others: false });
+  const s = server(), ana = person(s, "ana"), bia = person(s, "bia");
   ana.write({ "W/n.md": "um\ndois\n" }); await all(ana, bia); s.online = false; s.pages.clear(); ana.write({ "W/n.md": "um ana\ndois\n" }); await ana.rest(); s.online = true;
   bia.write({ "W/n.md": "um\ndois bia\n" }); await bia.rest(); await new Promise((r) => setTimeout(r, 60)); await ana.rest();
   assert.deepEqual(s.live(), { "W/n.md": "um ana\ndois bia\n" });
@@ -134,10 +134,16 @@ test("typing and renaming at any moment: one note, every word", async () => {
     assert.deepEqual(Object.fromEntries(ana.files), l); assert.deepEqual(Object.fromEntries(bia.files), l);
   }
 });
-test("alone, a write reads nothing; and a deletion is a deletion", async () => {
-  const s = server(); s.fs.runTransaction = () => { throw new Error("leu"); };
-  const ana = person(s, "ana", { others: false }); ana.write({ "W/n.md": "1" }); await ana.rest(); ana.write({ "W/n.md": "2" }); await ana.rest(); ana.write({ "W/n.md": null }); await ana.rest();
-  assert.deepEqual(s.live(), {}); assert.equal(s.docs.get("id:W/n.md").to, undefined);
+test("two cells of one table written at once, before either knows of the other", async () => {
+  const s = server(), ana = person(s, "ana"); ana.write({ "W/Test.md": "| A | B |\n" }); await ana.rest(); const bia = person(s, "bia");
+  ana.write({ "W/Test.md": "| NEW | B |\n" }); bia.write({ "W/Test.md": "| A | XYZ |\n" }); await all(ana, bia);
+  assert.deepEqual(s.live(), { "W/Test.md": "| NEW | XYZ |\n" }); assert.deepEqual([...ana.files], [...bia.files]); assert.equal(ana.files.get("W/Test.md"), "| NEW | XYZ |\n");
+});
+test("a write reads what it writes once, a picture nothing; and a deletion is a deletion", async () => {
+  const s = server(); let reads = 0; const run = s.fs.runTransaction; s.fs.runTransaction = (db, f) => run(db, (tx) => f({ ...tx, get: (id) => { reads++; return tx.get(id); } }));
+  const ana = person(s, "ana"); ana.write({ "W/n.md": "1" }); await ana.rest(); ana.write({ "W/n.md": "2" }); await ana.rest(); assert.equal(reads, 2);
+  ana.write({ "W/p.png": "x" }); await ana.rest(); assert.equal(reads, 2);
+  ana.write({ "W/n.md": null, "W/p.png": null }); await ana.rest(); assert.deepEqual(s.live(), {}); assert.equal(s.docs.get("id:W/n.md").to, undefined);
 });
 test("a folder renamed moves what is in it", async () => {
   const s = server(), ana = person(s, "ana"); ana.write({ "W/P/a.md": "1", "W/P/b.md": "2" }); await ana.rest(); const bia = person(s, "bia");

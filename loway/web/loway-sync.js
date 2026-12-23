@@ -1,6 +1,7 @@
 // The team's files between this page and Firestore (collection `files`, a document per path): what the editor
-// wrote goes out, what the others wrote comes in. Two people at one note never write over each other: while
-// someone else is around a write first reads the document as it is on the server and joins the two texts
+// wrote goes out, what the others wrote comes in. Two people at one note never write over each other: a
+// write first reads the document as it is on the server, always (that someone else is here may not be known yet),
+// and joins the two texts
 // (`merge3`, from the text both started at). A renamed file's old document says where it went (`to`), so the
 // others' editors follow it instead of writing the old name again. What a page still had to send when it was
 // closed or reloaded waits in localStorage and goes out on the next visit. A write refused or without a
@@ -87,10 +88,10 @@ const say = (data) => new TextDecoder().decode(unb64(data)), write = (text) => b
 // ---- the files --------------------------------------------------------------------------------------
 // inbox: what the editor takes at its next look (it calls `push` with what it wrote, then empties it); give(f): one
 // more into it, { path, dir, deleted, bytes, from }: `from` renamed to `path`; bytes null: the text it has stays.
-// around(): someone else has the app open. idOf(path): the document's id. prepare(path, bytes): what is stored
+// idOf(path): the document's id. prepare(path, bytes): what is stored
 // of a picture. tooBig(f): it can't be stored. onSyncing(bool): for the panel. onStuck({ files, error }): what
 // could not be sent yet ([{ path, bytes }], none: all is well) and why. store: localStorage.
-export function filesSync({ db, fs, uid, nick, inbox, give, around, idOf, prepare = async (_, b) => b, max = 700_000, tooBig = () => {}, onSyncing = () => {}, onStuck = () => {}, store = null, valid = () => true, online = () => true, wait = 120, again = 2000 }) {
+export function filesSync({ db, fs, uid, nick, inbox, give, idOf, prepare = async (_, b) => b, max = 700_000, tooBig = () => {}, onSyncing = () => {}, onStuck = () => {}, store = null, valid = () => true, online = () => true, wait = 120, again = 2000 }) {
   const { doc, writeBatch, runTransaction, serverTimestamp } = fs;
   // every path not deleted: a folder deleted (or renamed) here takes what is inside it along, or those files
   // would make the folder again on the next load
@@ -99,7 +100,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, around, idOf, prepar
   const pending = new Map(), unsent = new Map(); // path -> the edit: waiting for the next batch; not on the server yet
   const disk = new Map(), given = new Map(); // text the editor has, by path; what it was given and has not said it took: { data, from }
   const big = new Map(); // path -> { path, bytes } too big to be stored
-  let no = 0, queue = Promise.resolve(), timer = null, changedAt = 0, first = true, tries = 0, retry = null, stuck = false, kept = false;
+  let no = 0, queue = Promise.resolve(), timer = null, first = true, tries = 0, retry = null, stuck = false, kept = false;
   // what is wrong now, for the page to say; the error of a failed try stays until all has gone
   const tell = (error) => {
     const files = [...(error ? [...unsent.values()].map((e) => e.f).filter((f) => f.bytes && !f.dir) : []), ...big.values()];
@@ -121,6 +122,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, around, idOf, prepar
   const careful = (items) => runTransaction(db, async (tx) => {
     const now = new Map(), look = async (path) => { if (!now.has(path)) { const s = await tx.get(doc(db, "files", await idOf(path))); now.set(path, s.exists() ? s.data() : null); } return now.get(path); };
     const out = new Map(items.map((i) => [i.path, { ...i }]));
+    await Promise.all(items.filter((i) => !i.dir && isText(i.path)).map((i) => look(i.path))); // together: a folder renamed is many
     for (const i of items) {
       if (i.dir || !isText(i.path)) continue;
       const there = await look(i.path), alive = there && !there.deleted;
@@ -209,7 +211,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, around, idOf, prepar
       }
       for (const part of parts) {
         if (!part.length) continue;
-        const both = (part.some((x) => x.late || (!x.gone && went.has(x.path))) || around() || Date.now() - changedAt < 120_000) && part.some((x) => isText(x.path));
+        const both = part.some((x) => !x.dir && isText(x.path));
         let done;
         try { done = await (both ? careful(part) : plain(part)); }
         catch (e) { error = e ?? new Error("?"); if (parts.length > 1 && error.code === "invalid-argument") continue; break; } // one that can't be stored holds no other back
@@ -237,8 +239,7 @@ export function filesSync({ db, fs, uid, nick, inbox, give, around, idOf, prepar
     }
     if (error) {
       console.warn("waydocs: não deu para enviar, tentando de novo", error);
-      // others may have written meanwhile. A refusal (rules, the day's quota) is asked again at a slower pace.
-      changedAt = Date.now();
+      // a refusal (rules, the day's quota) is asked again at a slower pace
       const slow = ["permission-denied", "resource-exhausted", "invalid-argument", "unauthenticated"].includes(error.code);
       clearTimeout(retry); retry = setTimeout(drain, slow ? again * 30 : Math.min(again * 2 ** tries++, again * 30));
       keep();
@@ -295,7 +296,6 @@ export function filesSync({ db, fs, uid, nick, inbox, give, around, idOf, prepar
       if (deleted) { live.delete(d.path); if (d.to) went.set(d.path, d.to); } else { live.add(d.path); went.delete(d.path); }
       come.push({ path: d.path, dir: !!d.dir, bytes: deleted || d.dir ? null : unb64(data), deleted });
     }
-    if (!first && come.length) changedAt = Date.now();
     // a file that went elsewhere: one move, before the folder it was in goes
     const moves = [], done = new Set();
     for (const f of come) {

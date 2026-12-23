@@ -548,17 +548,10 @@ async function start() {
     bar.querySelector(".try").onclick = () => files.idle();
     bar.querySelector(".copy").onclick = () => list.forEach((f) => { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([f.bytes])), download: f.path.split("/").pop() }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); });
   }
-  // the same person in two tabs is one name in the presence: the tabs tell each other
-  let otherTab = 0;
-  try {
-    const tabs = new BroadcastChannel("waydocs.tabs");
-    tabs.onmessage = (e) => { otherTab = Date.now(); if (e.data === "oi") tabs.postMessage("aqui"); };
-    tabs.postMessage("oi"); setInterval(() => tabs.postMessage("aqui"), 20_000);
-  } catch { /* an old browser */ }
   // what is written here and by the others, joined (loway-sync.js)
   const files = filesSync({
     db, fs, uid: me.uid, nick, idOf, max: MAX, onSyncing: setSyncing, onStuck: stuck, store: localStorage, online: () => navigator.onLine !== false,
-    inbox: () => S.inbox, give: arrive, around: () => people.some((p) => p.uid !== me.uid && online(p)) || Date.now() - otherTab < 50_000,
+    inbox: () => S.inbox, give: arrive,
     prepare: (path, bytes) => (isPic(path) && !isAvif(bytes) ? shrink(bytes) : bytes),
     valid: (path, text) => { if (/\.excalidraw$/i.test(path)) { try { JSON.parse(text); return true; } catch { return false; } } return !/\.xml$/i.test(path) || !new DOMParser().parseFromString(`<r>${text.replace(/^\s*<\?xml[^>]*\?>/, "")}</r>`, "text/xml").querySelector("parsererror"); },
   });
