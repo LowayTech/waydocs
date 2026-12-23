@@ -83,6 +83,8 @@ for f in loway.js loway-config.js loway-pointers.js loway-sheets.js loway-images
   [ -f "$frontend/$f" ] || die "$frontend/$f nao existe"
   cp "$frontend/$f" "$out/$f"
 done
+# o Cloudflare a mostra, com status 404, em qualquer endereco que nao existe (sem ela, mostraria a pagina inicial)
+cp "$frontend/404.html" "$out/404.html"
 # o codificador AVIF das imagens (loway-images.js), vendorizado de @jsquash/avif: so a versao de uma thread
 mkdir -p "$out/avif"
 for f in avif_enc.js avif_enc.wasm LICENSE; do
@@ -126,6 +128,7 @@ fail=0
 for f in index.html app.html quiet_katex.js quiet_katex_bg.wasm quiet_mermaid.js quiet_mermaid_bg.wasm quiet_md.js quiet_md_bg.wasm loway.js loway-config.js loway-pointers.js loway-sheets.js loway-images.js avif/avif_enc.js avif/avif_enc.wasm quiet-ui.css doc-stack.js loway-theme.js loway-sw.js manifest.webmanifest libraries/loway.qmdb assets-late.bin guides.bin l10n-pt.bin; do
   [ -e "$out/$f" ] || { echo "FALTA: $f" >&2; fail=1; }
 done
+[ -s "$out/404.html" ] || { echo "FALTA: 404.html" >&2; fail=1; }
 if grep -q "COLE" "$out/loway-config.js"; then echo "loway-config.js ainda tem valor de exemplo (COLE...)" >&2; fail=1; fi
 grep -q "apiKey" "$out/loway-config.js" || { echo "loway-config.js sem firebaseConfig" >&2; fail=1; }
 # nada sigiloso no que vai ao ar

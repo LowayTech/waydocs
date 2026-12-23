@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Página não encontrada · Waydocs</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<!-- O Cloudflare Pages mostra este arquivo em qualquer endereço que não existe, inclusive com barras no meio:
+     por isso todos os caminhos começam na raiz. -->
+<script src="/loway-theme.js"></script>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="stylesheet" href="/quiet-ui.css">
+<style>
+  /* as cores são as do editor (quiet-ui.css), como na página inicial */
+  :root { color-scheme: light dark; --paper: light-dark(#ffffff, #f5f5f5); --fold: light-dark(#e5e5e5, #cfcfcf); --line: light-dark(#d4d4d4, #c4c4c4); --ink: #171717; --limb: var(--q-fg) }
+  :root[data-quiet=light] { color-scheme: light } :root[data-quiet=dark] { color-scheme: dark }
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; background: var(--q-bg); color: var(--q-fg); font: 16px/1.55 var(--q-font); -webkit-font-smoothing: antialiased; padding-inline: max(5vw, 16px); overflow-x: clip }
+  nav { display: flex; align-items: center; height: 72px }
+  .brand { font-weight: 600; font-size: 17px; text-decoration: none; color: inherit; margin-right: auto }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-block: 8px 72px }
+  h1 { margin: 20px 0 0; font-size: clamp(30px, 4.6vw, 48px); line-height: 1.08; font-weight: 600; letter-spacing: -.02em; text-wrap: balance }
+  p { margin: 14px 0 28px; color: var(--q-muted-fg); font-size: clamp(16px, 1.4vw, 18px); max-width: 40ch; text-wrap: balance }
+  .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
+  .btn { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 12px; font: 500 15px/1 var(--q-font); text-decoration: none; background: var(--q-primary); color: var(--q-primary-fg); transition: background .15s }
+  .btn:hover { background: var(--q-primary-hover) }
+  .btn.quiet { background: var(--q-secondary); color: var(--q-secondary-fg) } .btn.quiet:hover { background: var(--q-secondary-hover) }
+  a:focus-visible { outline: 3px solid #2e78ff; outline-offset: 2px }
+
+  .lost { width: min(340px, 78vw); height: auto; overflow: visible }
+  .limb { fill: none; stroke: var(--limb); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round }
+  .face { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round }
+  .mark { fill: none; stroke: var(--q-muted-fg); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round } .mark + circle, .dot { fill: var(--q-muted-fg) }
+  .shade { fill: var(--q-fg); opacity: .08; transform-box: fill-box; transform-origin: center; animation: shade 4s ease-in-out infinite }
+  .body { transform-origin: 170px 300px; animation: sway 4s ease-in-out infinite }
+  .arm { transform-origin: 236px 196px; animation: scratch 1.1s ease-in-out infinite }
+  .q1, .q2, .q3 { transform-box: fill-box; transform-origin: center; animation: float 3.6s ease-in-out infinite } .q2 { animation-delay: -1.2s } .q3 { animation-delay: -2.4s }
+  .lids { transform-box: fill-box; transform-origin: center; animation: blink 4.8s infinite }
+  .brow { animation: brow 4s ease-in-out infinite }
+  @keyframes sway { 0%, 100% { transform: rotate(-2.5deg) } 50% { transform: rotate(2.5deg) } }
+  @keyframes shade { 0%, 100% { transform: scaleX(1) } 50% { transform: scaleX(.94) } }
+  @keyframes scratch { 0%, 60%, 100% { transform: rotate(0) } 15%, 45% { transform: rotate(-5deg) } 30% { transform: rotate(4deg) } }
+  @keyframes float { 0%, 100% { transform: translateY(0) rotate(-6deg); opacity: .55 } 50% { transform: translateY(-10px) rotate(6deg); opacity: 1 } }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1) } 97% { transform: scaleY(.08) } }
+  @keyframes brow { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<nav aria-label="Principal"><a class="brand" href="/">Waydocs</a></nav>
+<main>
+  <!-- desenhado para o projeto: uma folha perdida, coçando a cabeça -->
+  <svg class="lost" viewBox="0 0 340 360" role="img" aria-label="Uma folha de papel com pernas e braços, confusa, coçando a cabeça entre pontos de interrogação">
+    <ellipse class="shade" cx="170" cy="345" rx="84" ry="9"/>
+    <g class="q1"><path class="mark" d="M35 92c0-22 32-22 32-2 0 13-16 13-16 27"/><circle cx="51" cy="133" r="4.5"/></g>
+    <g class="q2"><path class="mark" d="M286 62c0-19 28-19 28-2 0 11-14 11-14 23"/><circle cx="300" cy="98" r="4.2"/></g>
+    <g class="q3" ><path class="mark" d="M20 206c0-13 19-13 19-1 0 8-9 8-9 16" style="stroke-width:5"/><circle cx="30" cy="232" r="3.4"/></g>
+    <path class="limb" d="M142 286v46h-17M198 286v46h17"/>
+    <g class="body">
+      <path class="limb" d="M96 206c-26 8-38 26-30 44 5 11 17 11 22 3"/>
+      <path d="M108 74h92l44 44v158a16 16 0 0 1-16 16H108a16 16 0 0 1-16-16V90a16 16 0 0 1 16-16z" fill="var(--paper)" stroke="var(--limb)" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M200 74v32a12 12 0 0 0 12 12h32z" fill="var(--fold)" stroke="var(--limb)" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M116 236h84M116 254h104M116 272h58" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>
+      <g class="lids">
+        <circle cx="138" cy="158" r="17" fill="#fff" stroke="var(--ink)" stroke-width="5"/>
+        <circle cx="194" cy="158" r="13" fill="#fff" stroke="var(--ink)" stroke-width="5"/>
+        <g id="eyes"><circle cx="138" cy="158" r="6.5" fill="var(--ink)"/><circle cx="194" cy="158" r="5.5" fill="var(--ink)"/></g>
+      </g>
+      <path class="face brow" d="M118 128c9-10 24-12 35-5"/>
+      <path class="face" d="M182 139l25-3"/>
+      <path class="face" d="M140 204c7-10 13-10 19 0s13 10 19 0 9-8 13-4"/>
+      <g class="arm"><path class="limb" d="M243 206c34 2 50-24 41-54-7-24-27-46-50-62"/><path class="limb" d="M234 90l-13-1M236 88l-8-10" style="stroke-width:6"/></g>
+    </g>
+  </svg>
+  <h1>Essa página não existe</h1>
+  <p>Procuramos em todas as gavetas. O link pode estar errado, ou a página mudou de lugar.</p>
+  <div class="acts"><a class="btn" href="/">Voltar ao início</a><a class="btn quiet" href="/app">Abrir o Waydocs</a></div>
+</main>
+<script>
+{
+  if (window.wdTheme) { document.querySelector("nav").append(window.wdTheme.toggle()); window.wdTheme.mark(); }
+  // os olhos seguem o ponteiro; sem ele, procuram a página sozinhos
+  const eyes = document.getElementById("eyes"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  eyes.style.transition = "transform .25s ease-out";
+  const look = (x, y) => { eyes.style.transform = `translate(${x}px, ${y}px)`; };
+  let seen = 0;
+  look(4, -4);
+  addEventListener("pointermove", (e) => {
+    if (still.matches) return;
+    const b = eyes.closest("svg").getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height * .44, d = Math.hypot(x, y) || 1, r = Math.min(7, d / 12);
+    seen = Date.now(); look(x / d * r, y / d * r);
+  });
+  setInterval(() => { if (!still.matches && !document.hidden && Date.now() - seen > 3000) look((Math.random() - .5) * 14, (Math.random() - .6) * 9); }, 1400);
+}
+</script>
+</body>
+</html>
