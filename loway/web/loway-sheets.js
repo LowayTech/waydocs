@@ -59,6 +59,22 @@ export function oneTab(book, theirs) {
   return m.length !== 1 || t.length !== 1 || m[0] === t[0] ? book : { ...book, id: theirs.id, sheetOrder: theirs.sheetOrder, sheets: { [t[0]]: { ...book.sheets[m[0]], id: t[0] } } };
 }
 
+// Univer reads numbers the English way, so "1,5" would stay text. Only what has a decimal comma is converted here:
+// "1.5" and "1.500" are left to Univer. (Marking the workbook pt-BR instead makes it read "1.5" as 15.)
+const COMMA = /^-?(\d+|\d{1,3}(\.\d{3})+),\d+$/;
+export function brNumber(text) {
+  const t = typeof text === "string" ? text.trim() : "";
+  return COMMA.test(t) && t.replace(/\D/g, "").length <= 15 ? Number(t.replace(/\./g, "").replace(",", ".")) : null;
+}
+// `cells` is what a set-values mutation is about to write ({row: {column: cell}}), changed in place
+export function commaNumbers(cells, isText) {
+  for (const [r, row] of Object.entries(cells || {})) for (const [c, cell] of Object.entries(row || {})) {
+    if (!cell || cell.f || cell.t > 1) continue; // formulas, and text forced with a leading apostrophe
+    const n = brNumber(cell.v);
+    if (n !== null && !isText(+r, +c)) { cell.v = n; cell.t = 2; }
+  }
+}
+
 let libs = null;
 function loadLibs() {
   libs ??= (async () => {
@@ -129,6 +145,12 @@ export function init(ctx) {
     look(); addEventListener("quiet-look", look);
     const onCmd = (p) => { if (loading || !me.canWrite || !cur) return; if (/mutation/.test(p?.id || "") && !/selection/.test(p.id)) { if (!dirty()) since = Date.now(); edits++; status("Editando…"); clearTimeout(timer); timer = setTimeout(save, Math.max(0, Math.min(1400, 6000 - (Date.now() - since)))); } };
     try { univerAPI.addEvent(univerAPI.Event.CommandExecuted, onCmd); } catch { univerAPI.onCommandExecuted?.(onCmd); }
+    // typing and pasting both end in this mutation: the one place to read "1,5" as a number
+    univerAPI.addEvent(univerAPI.Event.BeforeCommandExecute, (p) => {
+      if (loading || p?.id !== "sheet.mutation.set-range-values") return;
+      const sheet = univerAPI.getActiveWorkbook()?.getSheetBySheetId(p.params.subUnitId);
+      commaNumbers(p.params.cellValue, (r, c) => sheet?.getRange(r, c).getNumberFormat?.() === "@");
+    });
     return (uni = univerAPI);
   }
 

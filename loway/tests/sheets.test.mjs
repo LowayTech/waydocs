@@ -1,6 +1,6 @@
 // Two people at one spreadsheet: node --test loway/tests/sheets.test.mjs
 import test from "node:test"; import assert from "node:assert/strict";
-import { joinSheets, oneTab } from "../web/loway-sheets.js";
+import { joinSheets, oneTab, brNumber, commaNumbers } from "../web/loway-sheets.js";
 const book = (cells, more = {}) => ({ id: "w", sheets: { s: { id: "s", cellData: cells, mergeData: [] } }, ...more });
 test("cells of two people both stay", () => {
   const base = book({ 0: { 0: { v: "A" }, 1: { v: "B" } } }), mine = book({ 0: { 0: { v: "A1" }, 1: { v: "B" } }, 3: { 0: { v: 3 } } }), theirs = book({ 0: { 0: { v: "A" }, 1: { v: "B2" } }, 2: { 0: { v: 9 } } });
@@ -14,4 +14,15 @@ test("one cell both changed is mine; one I emptied stays empty", () => {
   const base = book({ 0: { 0: { v: "A" }, 1: { v: "B" } } });
   assert.deepEqual(joinSheets(base, book({ 0: { 0: { v: "eu" } } }), book({ 0: { 0: { v: "ela" }, 1: { v: "B" }, 2: { v: "C" } } })).sheets.s.cellData, { 0: { 0: { v: "eu" }, 2: { v: "C" } } });
   assert.deepEqual(joinSheets(base, base, book({})), book({}));
+});
+test("a number written with a decimal comma is a number", () => {
+  for (const [text, n] of [["1,5", 1.5], ["-2,5", -2.5], [" 0,75 ", 0.75], ["1.234,56", 1234.56], ["12.345.678,9", 12345678.9], ["1234,5", 1234.5]]) assert.equal(brNumber(text), n, text);
+});
+test("anything else is left to the spreadsheet", () => {
+  for (const text of ["1.5", "1.500", "10", "1,234.56", "1,2,3", "12.34,5", "1,", ",5", "a1,5", "=A1*1,5", "1,5 kg", "0,1234567890123456", "", 1.5, null, undefined]) assert.equal(brNumber(text), null, String(text));
+});
+test("cells being written get their numbers; forced text and text cells stay text", () => {
+  const cells = { 0: { 0: { v: "1,5", t: 1 }, 1: { v: "1,5", t: 4 }, 2: { v: "2,5" } }, 1: { 0: { v: "3,5", t: 1 }, 1: { f: "=A1", v: "1,5" }, 2: null } };
+  commaNumbers(cells, (r, c) => r === 1 && c === 0);
+  assert.deepEqual(cells, { 0: { 0: { v: 1.5, t: 2 }, 1: { v: "1,5", t: 4 }, 2: { v: 2.5, t: 2 } }, 1: { 0: { v: "3,5", t: 1 }, 1: { f: "=A1", v: "1,5" }, 2: null } });
 });
