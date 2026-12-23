@@ -5,8 +5,8 @@
 //                  It comes from LIVE_SECRET, a secret of the Pages project (32 characters or more), and the time.
 // The AI: the providers' keys live here, as the Pages project's secrets, and never
 // reach the browser: GEMINI_API_KEY and OPENROUTER_API_KEY. One without a key is not offered.
-//   GET  /api/ai   the providers with a key and their models: {providers: [{id, name, resets, shared, person, models: [{id, name, limit, used, image}]}]}
-//                  (`person`, where a person has a share: {limit, used}, the caller's)
+//   GET  /api/ai   the providers with a key and their models: {providers: [{id, name, resets, shared, person, models: [{id, name, limit, used, image, person}]}]}
+//                  (`person`, where a person has a share, of the provider or of the model: {limit, used}, the caller's)
 //   POST /api/ai   {model, action, option, instruction, note, title, text, history, image} -> NDJSON, a line a piece:
 //                  (`note`: what `text` is, "text" the whole note or "selection" a part of it; `history`: the conversation
 //                  about the note so far, [{ask, answer, applied}])
@@ -74,7 +74,7 @@ export function messages(body, room = HISTORY_CHARS) {
   const note = body.note || (field.text ? "text" : ""), past = body.history ?? [];
   if (!["", "text", "selection"].includes(note) || !Array.isArray(past) || past.length > 100 || past.some((t) => typeof t?.ask !== "string" || typeof t?.answer !== "string")) throw new Refusal(400, "Pedido inválido.");
   // the closing tag can't be written from inside the text
-  const safe = (s) => s.replace(/<(?=\/?nota\b)/gi, "&lt;");
+  const safe = (s) => s.replace(/<(?=\s*\/?\s*nota\b)/gi, "&lt;");
   let words = [
     `Tarefa: ${action.say(body.option)}`,
     image && (field.text ? "A imagem anexada também faz parte do material." : "O material é a imagem anexada."),
@@ -101,7 +101,7 @@ export function day(zone, now = Date.now()) {
 /// The provider's models of today: the ones its variable lists, else ai-config.js's.
 function modelsOf(env, provider) {
   const own = listed(env, provider), list = !own.length ? Object.entries(provider.models)
-    : [...(provider.models.auto && own.length > 1 ? ["auto"] : []), ...own].map((id) => [id, (Object.hasOwn(provider.models, id) && provider.models[id]) || { name: id.split("/").pop().replace(":free", ""), limit: UNKNOWN_LIMIT, image: !provider.shared }]);
+    : [...(provider.models.auto && own.length > 1 ? ["auto"] : []), ...own].map((id) => [id, (Object.hasOwn(provider.models, id) && provider.models[id]) || { name: id.split("/").pop().replace(":free", ""), limit: UNKNOWN_LIMIT, half: true, image: !provider.shared }]);
   return Object.fromEntries(list.filter(([, m]) => !m.until || day("UTC").key < m.until));
 }
 const listed = (env, provider) => [...new Set(String(env[provider.list] || "").split(",").map((s) => s.trim()).filter((s) => provider.ids.test(s)))];
@@ -120,7 +120,8 @@ function limitOf(env, id, standard) {
   return Number.isInteger(own) && own >= 0 ? own : standard;
 }
 const teamLimit = (env, provider, id) => limitOf(env, countOf(provider, id), provider.shared ?? modelsOf(env, provider)[id].limit);
-const personLimit = (env, provider) => limitOf(env, "person", provider.person);
+/// How many of those one person can use; null where there is no such part.
+const personLimit = (env, provider, id) => (provider.person !== undefined ? limitOf(env, "person", provider.person) : modelsOf(env, provider)[id].half ? Math.ceil(teamLimit(env, provider, id) / 2) : null);
 
 /// Firestore as the member: its rules decide, and no other credential is kept here.
 const store = (env, { token }, method, body) => fetch(`https://firestore.googleapis.com/v1/${root(env)}:${method}`,
@@ -145,8 +146,8 @@ const back = (provider) => new Date(day(provider.zone).resets).toLocaleString("p
 /// counts just read, so two people at once never take the same last one. `again`: another try of the same request,
 /// which the provider counts and the person's share doesn't.
 async function take(env, who, provider, id, again) {
-  const limit = teamLimit(env, provider, id), share = provider.person !== undefined && personLimit(env, provider), name = provider.shared ? provider.name : modelsOf(env, provider)[id].name;
-  const team = counter(env, provider, id), mine = share === false ? null : counter(env, provider, id, who), when = back(provider);
+  const limit = teamLimit(env, provider, id), share = personLimit(env, provider, id), name = provider.shared ? provider.name : modelsOf(env, provider)[id].name;
+  const team = counter(env, provider, id), mine = share === null ? null : counter(env, provider, id, who), when = back(provider);
   for (let i = 0; i < 6; i++) {
     const now = await counts(env, who, mine ? [team, mine] : [team]), used = now.get(team).used, own = mine ? now.get(mine).used : null;
     if (used >= limit) throw new Refusal(429, `O ${name} chegou ao limite de hoje do time (${used}/${limit}). Volta ${when}, horário de Brasília. Escolha outro modelo.`);
@@ -287,11 +288,12 @@ export default {
       const who = await member(request, env);
       if (request.method === "POST") return await answer(request, env, who);
       const ready = Object.entries(PROVIDERS).filter(([, p]) => env[p.key]?.trim());
-      const names = ready.flatMap(([, p]) => [...Object.keys(modelsOf(env, p)).map((m) => counter(env, p, m)), ...(p.person === undefined ? [] : [counter(env, p, "", who)])]);
+      const names = ready.flatMap(([, p]) => Object.keys(modelsOf(env, p)).flatMap((m) => [counter(env, p, m), ...(personLimit(env, p, m) === null ? [] : [counter(env, p, m, who)])]));
       const now = ready.length ? await counts(env, who, [...new Set(names)]) : null, usedOf = (...of) => now.get(counter(env, ...of))?.used ?? 0;
       return json({ providers: ready.map(([id, p]) => ({ id, name: p.name, resets: day(p.zone).resets, shared: !!p.shared,
-        ...(p.person !== undefined && { person: { limit: personLimit(env, p), used: usedOf(p, "", who) } }),
-        models: Object.entries(modelsOf(env, p)).map(([m, model]) => ({ id: m, name: model.name, image: !!model.image, limit: teamLimit(env, p, m), used: usedOf(p, m) })) })) });
+        ...(p.shared && { person: { limit: personLimit(env, p), used: usedOf(p, "", who) } }),
+        models: Object.entries(modelsOf(env, p)).map(([m, model]) => ({ id: m, name: model.name, image: !!model.image, limit: teamLimit(env, p, m), used: usedOf(p, m),
+          ...(!p.shared && model.half && { person: { limit: personLimit(env, p, m), used: usedOf(p, m, who) } }) })) })) });
     } catch (e) {
       if (e instanceof Refusal) return json({ error: e.message }, e.status);
       console.error("waydocs api:", e?.name);

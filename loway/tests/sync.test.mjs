@@ -1,6 +1,6 @@
 // Two or three people on the same files, over a small Firestore: node --test loway/tests/sync.test.mjs
 import test from "node:test"; import assert from "node:assert/strict";
-import { filesSync, merge3, renames, b64 } from "../web/loway-sync.js";
+import { filesSync, hunks, merge3, renames, b64 } from "../web/loway-sync.js";
 
 const bytes = (s) => new TextEncoder().encode(s), text = (b) => new TextDecoder().decode(b), idOf = async (p) => "id:" + p;
 let clock = 0;
@@ -45,6 +45,33 @@ test("joining never fails, and one side alone is taken as it is", () => {
   const edit = (s) => { const c = [...s]; for (let i = r(4); i >= 0; i--) c.splice(r(c.length + 1), r(3), ...Array.from({ length: r(4) }, word)); return c.join(""); };
   for (let i = 0; i < 3000; i++) { const b = Array.from({ length: r(40) }, word).join(""), m = edit(b), t = edit(b); assert.equal(merge3(b, m, b), m); assert.equal(merge3(b, b, t), t); assert.equal(merge3(b, m, m), m); assert.equal(typeof merge3(b, m, t), "string"); }
 });
+test("the differences are the ones a whole table of common lengths gives", () => {
+  // the table hunks() no longer keeps: too slow with long texts
+  const plain = (a, b) => {
+    const n = a.length, m = b.length, lcs = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0)), out = [];
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    for (let i = 0, j = 0, h = null; i < n || j < m;) {
+      if (i < n && j < m && a[i] === b[j]) { i++; j++; h = null; continue; }
+      if (!h) out.push(h = { s: i, e: i, t: [] });
+      if (j < m && (i === n || lcs[i][j + 1] >= lcs[i + 1][j])) h.t.push(b[j++]); else { i++; h.e++; }
+    }
+    return out;
+  };
+  let seed = 7; const r = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  for (let k = 0; k < 1500; k++) {
+    // different at both ends, so hunks() trims nothing and the two walk the same table
+    const some = (n, c) => Array.from({ length: r(n) }, () => c[r(c.length)]), c = "abcdefgh".slice(0, 1 + r(8)), n = k % 10 ? 40 : 200;
+    const a = ["<", ...some(n, c), "("], b = [">", ...some(n, c), ")"];
+    assert.deepEqual(hunks(a, b), plain(a, b));
+  }
+});
+
+test("long paragraphs two people rewrote are joined without stopping the page", () => {
+  const w = "casa nota time ideia texto plano dado linha ".split(" "), text = (k) => Array.from({ length: 50 }, (_, i) => `same ${i}\n` + Array.from({ length: 300 }, (_, j) => w[(j * k + i + (j * j % 7)) % 8]).join(" ") + "\n").join(""), at = performance.now();
+  merge3(text(3), text(5), text(7));
+  assert.ok(performance.now() - at < 700, `${Math.round(performance.now() - at)} ms`);
+});
+
 test("which file a new one was", () => {
   const data = { "W/a.md": "1", "W/b.md": "2", "W/P/c.md": "3", "W/P/d.png": "4" }, of = (p) => data[p];
   const g = (...p) => p.map((path) => ({ path })), m = (o) => Object.entries(o).map(([path, data]) => ({ path, data }));

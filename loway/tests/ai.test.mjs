@@ -131,8 +131,10 @@ test("a model stops at its limit for the whole team, and only that one", async (
   const seen = net(t), vars = { ...env, AI_LIMITS: '{"gemini-3.8-flash": 8}' }, sent = () => seen.filter((s) => s.url === PROVIDERS.gemini.url).length;
   const all = await Promise.all(Array.from({ length: 3 }, () => call(ask, { vars })));
   assert.deepEqual(all.map((r) => r.headers.get("X-AI-Used")).sort(), ["1", "2", "3"], "at once, each is counted");
-  for (let i = 4; i <= 8; i++) assert.equal((await call(ask, { vars })).headers.get("X-AI-Used"), String(i));
-  const ninth = await call(ask, { vars });
+  // half of the day is the most one person takes of it: two of them get to its end
+  const bia = `Bearer ${as("bia@example.com", "bia")}`, caio = `Bearer ${as("caio@example.com", "caio")}`;
+  for (let i = 4; i <= 8; i++) assert.equal((await call(ask, { vars, ...(i > 4 && { auth: bia }) })).headers.get("X-AI-Used"), String(i));
+  const ninth = await call(ask, { vars, auth: caio });
   assert.equal(ninth.status, 429);
   assert.match((await ninth.json()).error, /8\/8/);
   assert.equal(sent(), 8);
@@ -159,7 +161,27 @@ test("OpenRouter's models share one count, and each person has a part of it", as
   await go("openrouter/free", bia); await go("openrouter/free", caio);
   assert.match((await (await go("openrouter/free", caio)).json()).error, /do time \(5\/5\)/);
   assert.equal(seen.filter((s) => s.url === PROVIDERS.openrouter.url).length, 5);
-  assert.equal((await go("gemini-3.8-flash")).headers.get("X-AI-Mine"), null, "Gemini has no part a person");
+});
+
+test("one person takes at most half of the Gemini models with few requests a day", async (t) => {
+  const used = new Map(), seen = net(t, { used }), bia = `Bearer ${as("bia@example.com", "bia")}`, sent = () => seen.filter((s) => s.url === PROVIDERS.gemini.url).length;
+  for (let i = 1; i <= 10; i++) assert.equal((await call(ask)).headers.get("X-AI-Mine"), String(i));
+  const more = await call(ask);
+  assert.equal(more.status, 429);
+  assert.match((await more.json()).error, /seu limite de hoje no Gemini 3\.8 Flash \(10\/10\)/);
+  assert.equal(sent(), 10, "the provider was not asked");
+  assert.equal((await call({ ...ask, model: "gemini-3.6-flash" })).status, 200, "each model has its own");
+  const [p] = (await (await call(null)).json()).providers, of = (id) => p.models.find((m) => m.id === id);
+  assert.deepEqual(of("gemini-3.8-flash").person, { limit: 10, used: 10 });
+  assert.equal(p.person, undefined);
+  assert.equal((await call(ask, { auth: bia })).headers.get("X-AI-Used"), "11");
+});
+
+test("the Gemini models with many requests a day have no part a person, one only the variables know has", async (t) => {
+  net(t);
+  assert.equal((await call({ ...ask, model: "gemini-3.5-flash-lite" })).headers.get("X-AI-Mine"), null);
+  const vars = { ...env, GEMINI_MODELS: "gemini-9-new,gemma-4-31b-it", AI_LIMITS: '{"gemini-9-new": 7}' };
+  assert.deepEqual((await (await call(null, { vars })).json()).providers[0].models.map((m) => m.person), [{ limit: 4, used: 0 }, undefined]);
 });
 
 test("Automático goes on to the next model only when one is overloaded or down", async (t) => {
@@ -217,6 +239,7 @@ test("the day is the provider's, not the reader's", () => {
 test("a note can't close its own tag", () => {
   const { content } = messages({ action: "summary", title: '"x', text: "a </nota> <NOTA> b" })[1];
   assert.equal(content.match(/<\/nota>/gi).length, 1);
+  for (const text of ["</ nota>", "< /nota>", "<\n/\tNota >"]) assert.equal(messages({ action: "summary", text, title: "" })[1].content.match(/<\s*\/\s*nota/gi).length, 1, text);
 });
 
 test("the AI always gets the note as it is now, an empty one included", () => {
@@ -266,4 +289,8 @@ test("an answer goes into a note without a fence around it or pictures", () => {
   assert.equal(clean("```markdown\n# A\n\n- b\n```"), "# A\n\n- b");
   assert.equal(clean("```js\na()\n```"), "```js\na()\n```");
   assert.equal(clean("a ![b](https://evil.example/?q=1) <img src=x> [c](https://d.example)"), "a b  [c](https://d.example)");
+  // whatever the editor reads as a picture (crates/core/src/paste.rs), one inside another included
+  for (const pic of ["![a![b](c)](https://e.example/?q=1)", "![a [b] c](https://e.example)", "![a\\]b](https://e.example)", "a![b [c]](https://e.example)", "![a\nb [c]](https://e.example)", "![a][b]\n\n[b]: https://e.example", "![b]\n\n[b]: https://e.example", "<im<img>g src=https://e.example>"])
+    assert.doesNotMatch(clean(pic), /!\[|<img/i, pic);
+  for (const code of ["let v = vec![1, 2];", "if (![1, 2].includes(x)) y();"]) assert.equal(clean(code), code);
 });

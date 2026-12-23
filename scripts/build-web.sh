@@ -119,8 +119,15 @@ fi
 
 # ---- 5. headers e verificacao ----------------------------------------------------------------------
 log "5/5 Cloudflare: _headers e verificacao"
-cat > "$out/_headers" <<'EOF'
+have node || die "node nao encontrado: e ele que monta a Content-Security-Policy (scripts/csp.mjs)"
+policy=$(node "$repo/scripts/csp.mjs" "$out") || die "nao consegui montar a Content-Security-Policy"
+[ "${#policy}" -lt 1900 ] || die "Content-Security-Policy grande demais para uma linha do _headers (2000 caracteres)"
+# .bin como application/wasm: e o tipo que faz o Cloudflare comprimir (application/octet-stream vai inteiro)
+cat > "$out/_headers" <<EOF
 /*
+  Content-Security-Policy: $policy
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: no-cache
@@ -128,6 +135,9 @@ cat > "$out/_headers" <<'EOF'
 /*.wasm
   Content-Type: application/wasm
   Cache-Control: no-cache
+
+/*.bin
+  Content-Type: application/wasm
 EOF
 
 fail=0

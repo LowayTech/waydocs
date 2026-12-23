@@ -3,6 +3,7 @@
 // Only what costs nothing goes in: Gemini's free tier and OpenRouter's `:free` models (loway/tests/ai.test.mjs refuses any other).
 //
 // `limit`: requests a day, the whole team's together (a provider counts by project, not by person). `image`: it takes pictures.
+// `half`: so few that one person gets half of them at most (each is counted apart, so the others aren't).
 // `chars`: the longest request it takes. `until`: the day (UTC) the provider takes it away; it is not offered from then on.
 // The first of the list is what a person who never chose gets: the ones with the most requests come first.
 //
@@ -22,10 +23,10 @@ export const PROVIDERS = {
       // 16 thousand tokens a minute: a longer request never goes through
       "gemma-4-31b-it": { name: "Gemma 4 31B", limit: 14400, image: true, chars: 40000 },
       "gemma-4-26b-a4b-it": { name: "Gemma 4 26B", limit: 14400, image: true, chars: 40000 },
-      "gemini-4-hydrogen": { name: "Gemini 4 Hydrogen", limit: 20, image: true },
-      "gemini-helium": { name: "Gemini Helium", limit: 20, image: true },
-      "gemini-3.8-flash": { name: "Gemini 3.8 Flash", limit: 20, image: true },
-      "gemini-3.6-flash": { name: "Gemini 3.6 Flash", limit: 20, image: true },
+      "gemini-4-hydrogen": { name: "Gemini 4 Hydrogen", limit: 20, half: true, image: true },
+      "gemini-helium": { name: "Gemini Helium", limit: 20, half: true, image: true },
+      "gemini-3.8-flash": { name: "Gemini 3.8 Flash", limit: 20, half: true, image: true },
+      "gemini-3.6-flash": { name: "Gemini 3.6 Flash", limit: 20, half: true, image: true },
     } },
   openrouter: { name: "OpenRouter", key: "OPENROUTER_API_KEY", list: "OPENROUTER_MODELS", ids: /^[\w.~-]+\/[\w.-]+:free$|^openrouter\/free$/, zone: "UTC", shared: 50, person: 10,
     url: "https://openrouter.ai/api/v1/chat/completions",
