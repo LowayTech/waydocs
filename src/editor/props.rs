@@ -50,6 +50,9 @@ pub struct PropsUi {
 /// A name as typed, without the `:` (or `：`) a YAML habit puts after it.
 fn key_typed(s: &str) -> &str { s.trim().trim_end_matches([':', '：']).trim_end() }
 
+/// Offered when a tag is being added.
+const READY_TAGS: [&str; 3] = ["resolvido", "em-produção", "aviso-equipe"];
+
 /// A list item's chip colour: the same words, the same colour, on every page.
 pub(crate) fn slot(s: &str) -> usize { s.bytes().fold(7usize, |h, b| h.wrapping_mul(31).wrapping_add(b as usize)) % 9 }
 
@@ -356,6 +359,21 @@ impl Editor {
                 }
                 if let Some((_, f)) = editing.filter(|_| adding) {
                     d = d.child(div().min_w(px(80.)).flex_1().child(field(f)));
+                    // the team's ready-made tags, one press each, while they aren't on the page yet
+                    if matches!(key, "tags" | "tag") {
+                        for t in READY_TAGS.into_iter().filter(|t| !items.iter().any(|i| i.eq_ignore_ascii_case(t))) {
+                            let k = k.clone();
+                            d = d.child(div().id(SharedString::from(format!("prop-ready-{t}"))).cursor_pointer().opacity(0.6).hover(|s| s.opacity(1.))
+                                .child(Badge::chip(format!("+ {t}"), slot(t)))
+                                .on_mouse_down(MouseButton::Left, cx.listener(move |e, _, window, cx| {
+                                    cx.stop_propagation();
+                                    let src = e.props_src();
+                                    let mut items = props::get(&src, &k).map(|p| p.value.items()).unwrap_or_default();
+                                    items.push(t.to_string());
+                                    e.write_props(props::set(&src, &k, &Value::List(items)), window, cx);
+                                })));
+                        }
+                    }
                 } else if items.is_empty() {
                     d = d.child(div().text_color(color::placeholder()).child(crate::l10n::text("空")));
                 }

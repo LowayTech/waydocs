@@ -67,7 +67,7 @@ type Grids = HashMap<crate::model::BlockId, Rc<crate::table::still::Thumb>>;
 /// `tables`: the 数据库 files the page shows (their rows drawn in the card), saved apart from the page.
 /// `listed`: for a preview with a child-page list, the entries' generation and the card's own
 /// stamp it was built against; the same pair needs no new look at the page's siblings.
-pub(crate) struct ThumbContent { pub(crate) blocks: Vec<crate::model::Block>, pub(crate) eqnos: EquationNumbers, pub(crate) grids: Grids, pub(crate) has_subpages: bool, pub(crate) tables: Vec<String>, pub(crate) listed: (u64, u64) }
+pub(crate) struct ThumbContent { pub(crate) blocks: Vec<crate::model::Block>, pub(crate) eqnos: EquationNumbers, pub(crate) grids: Grids, pub(crate) has_subpages: bool, pub(crate) tags: Vec<String>, pub(crate) tables: Vec<String>, pub(crate) listed: (u64, u64) }
 pub(crate) type Thumb = Rc<ThumbContent>;
 
 /// The files of the 数据库 blocks in `blocks`, at any depth.
@@ -685,7 +685,7 @@ impl FolderPage {
                 if q.len() >= 128 { q.remove(0); }
                 q.push((e.clone(), entries.generation()));
             }
-            return self.thumbs.borrow().get(&e.id).map(|(_, t, _)| t.clone()).unwrap_or_else(|| Rc::new(ThumbContent { blocks: vec![], eqnos: HashMap::new(), grids: HashMap::new(), has_subpages: false, tables: vec![], listed: (0, 0) }));
+            return self.thumbs.borrow().get(&e.id).map(|(_, t, _)| t.clone()).unwrap_or_else(|| Rc::new(ThumbContent { blocks: vec![], eqnos: HashMap::new(), grids: HashMap::new(), tags: vec![], has_subpages: false, tables: vec![], listed: (0, 0) }));
         }
         // Building the whole library tree for each new card stalls a grid. Only a child-page
         // list needs it, either to check a cached list or to fill one just read.
@@ -704,7 +704,7 @@ impl FolderPage {
             cached_tables.hash(&mut full_stamp);
             if *m == full_stamp.finish() {
                 *used = web_time::Instant::now();
-                *t = Rc::new(ThumbContent { blocks: t.blocks.clone(), eqnos: t.eqnos.clone(), grids: t.grids.clone(), has_subpages: true, tables: t.tables.clone(), listed });
+                *t = Rc::new(ThumbContent { blocks: t.blocks.clone(), eqnos: t.eqnos.clone(), grids: t.grids.clone(), has_subpages: true, tags: t.tags.clone(), tables: t.tables.clone(), listed });
                 return t.clone();
             }
             list = Some((children, children_stamp));
@@ -756,7 +756,8 @@ impl FolderPage {
             tt.hash(&mut base);
             (entries.generation(), base.finish())
         } else { listed };
-        let t: Thumb = Rc::new(ThumbContent { blocks, eqnos, grids, has_subpages, tables, listed });
+        let tags = doc.as_ref().ok().and_then(|d| d.props.as_deref()).map(fdl_core::props::tags).unwrap_or_default();
+        let t: Thumb = Rc::new(ThumbContent { blocks, eqnos, grids, has_subpages, tags, tables, listed });
         // A failed read (mid-write by another process, still in iCloud) is not
         // remembered: the card would stay blank until the document changes.
         if !read { return t; }
@@ -1373,6 +1374,9 @@ mod thumb_color_tests {
 }
 
 /// `indent`: room before the title for 批量管理's checkbox; `h`: the card's height (a table file's grid is drawn to it).
+/// The most tags a card shows.
+const CARD_TAGS: usize = 3;
+
 pub(crate) fn thumb_page_with(e: &Entry, thumb: &Thumb, pad: f32, indent: f32, h: f32) -> Div {
     if thumb.blocks.is_empty() && e.title.trim().is_empty() {
             div()
@@ -1388,6 +1392,13 @@ pub(crate) fn thumb_page_with(e: &Entry, thumb: &Thumb, pad: f32, indent: f32, h
             p = p.child(div().flex_none().flex().items_start().gap(px(6.)).mb(px(8.)).pl(px(indent))
                 .when_some(e.icon.as_ref(), |d, emoji| d.child(div().flex_none().text_size(px(14.)).line_height(px(20.)).child(emoji.clone())))
                 .child(div().min_w_0().text_size(px(14.)).line_height(px(20.)).font_weight(FontWeight::BOLD).child(e.title.clone())));
+            // 标签: the page's `tags`, as the search results show them; three, then how many more
+            if !thumb.tags.is_empty() {
+                let more = thumb.tags.len().saturating_sub(CARD_TAGS);
+                p = p.child(div().flex_none().flex().flex_wrap().gap(px(4.)).mb(px(8.))
+                    .children(thumb.tags.iter().take(CARD_TAGS).map(|t| crate::design::Badge::chip(t.clone(), crate::editor::props::slot(t)).max_w(px(120.))))
+                    .when(more > 0, |d| d.child(crate::design::Badge::secondary(format!("+{more}")))));
+            }
             // A 画板: its board, drawn to fit the rest of the card.
             if e.meta.kind == crate::doc_kind::DocKind::Board {
                 let board = thumb.blocks.iter().find_map(|b| match &b.kind { BlockKind::Board(bd) => Some(bd.clone()), _ => None }).unwrap_or_default();
