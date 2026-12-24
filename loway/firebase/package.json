@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Scripts de administracao do Waydocs (Firebase). Rode `npm install` aqui antes de usar.",
-  "scripts": { "test": "npx firebase-tools emulators:exec --only firestore --project demo-waydocs \"node --test rules.test.mjs\"" },
+  "scripts": { "test": "npx firebase-tools emulators:exec --only firestore,database --project demo-waydocs \"node --test --test-concurrency=1 rules.test.mjs database.test.mjs\"" },
   "dependencies": { "firebase-admin": "^13.0.0" },
   "devDependencies": { "firebase-tools": "^14.0.0", "@firebase/rules-unit-testing": "^5.0.0", "firebase": "^12.0.0" }
 }
