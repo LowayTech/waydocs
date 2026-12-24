@@ -198,13 +198,25 @@ test("without a key from the server, the Firestore presence is used and the data
 });
 
 // The conditions as written in the rules, read as JavaScript: this checks their logic, not Firebase's own reading of them.
-test("the rules take only the server's rooms, each person's own entry, and list nothing", () => {
+test("the rules take only the team, in the server's rooms, each person's own entry, and list nothing", () => {
   const { rules } = JSON.parse(readFileSync(new URL("../firebase/database.rules.json", import.meta.url), "utf8"));
-  const allowed = (rule, auth, room, $uid) => !!new Function("auth", "$room", "$uid", `return ${rule}`)(auth, { matches: (r) => r.test(room) }, $uid);
-  const name = "0a".repeat(32), ana = { uid: "ana" };
+  const members = { "ana@ex,com": { active: true, role: "editor" }, "ver@ex,com": { active: true, role: "viewer" }, "off@ex,com": { active: false, role: "editor" } };
+  const node = (v) => ({ val: () => v ?? null, exists: () => v != null, child: (k) => node(v?.[k]) });
+  // (Firebase's replace takes every match; JavaScript's needs replaceAll for that)
+  const allowed = (rule, auth, room, $uid, next) => { try { return new Function("auth", "$room", "$uid", "root", "newData", `return ${rule.replaceAll(".replace(", ".replaceAll(")}`)(auth, { matches: (r) => r.test(room) }, $uid, node({ members }), node(next)) === true; } catch { return false; } };
+  const who = (uid, verified = true) => ({ uid, token: { email: `${uid}@ex.com`, email_verified: verified } }), name = "0a".repeat(32), entry = { n: "x" };
+  const ana = who("ana");
   for (const room of [rules.rooms.$room, rules.team.$room]) {
-  assert.deepEqual([[ana, name], [null, name], [ana, "note"], [ana, name + "0"]].map(([a, r]) => allowed(room[".read"], a, r)), [true, false, false, false]);
-  assert.deepEqual([[ana, name, "ana"], [ana, name, "bia"], [null, name, "ana"], [ana, "note", "ana"]].map((x) => allowed(room.$uid[".write"], ...x)), [true, false, false, false]);
+    const write = (auth, $uid = auth?.uid, at = name, next = entry) => allowed(room.$uid[".write"], auth, at, $uid, next);
+    assert.deepEqual([[ana, name], [null, name], [ana, "note"], [ana, name + "0"]].map(([a, r]) => allowed(room[".read"], a, r)), [true, false, false, false]);
+    // the team writes, a reader of it too
+    assert.deepEqual([write(ana), write(who("ver"))], [true, true]);
+    // nobody else does: not signed up only, switched off, e-mail not confirmed, no e-mail, no account
+    assert.deepEqual([who("fora"), who("off"), who("ana", false), { uid: "ana", token: {} }, null].map((a) => write(a, a?.uid ?? "ana")), [false, false, false, false, false]);
+    // never someone else's entry, nor a room of another shape
+    assert.deepEqual([write(ana, "ver"), write(ana, "ana", "note")], [false, false]);
+    // one's own entry is always taken away, or it would stay behind who was just switched off
+    assert.deepEqual([write(who("off"), "off", name, null), write(who("off"), "ana", name, null)], [true, false]);
   }
   assert.ok(rules[".read"] === false && rules[".write"] === false && !rules.rooms[".read"] && !rules.team[".read"] && Object.keys(rules).join() === ".read,.write,members,state,files,rooms,team");
 });

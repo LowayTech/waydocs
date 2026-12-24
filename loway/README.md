@@ -121,12 +121,12 @@ Faça a integração em uma branch criada a partir de `origin/main`. Revise o me
 
 Os cursores, os ponteiros e a lista de quem está online passam pelo Realtime Database do Firebase (`loway/web/loway-live.js`), que não cobra por leitura. Há uma sala por nota, em `rooms/<sala>/{uid}`, e uma do time, em `team/<sala>/{uid}`, com o apelido, a nota aberta e a linha em que a pessoa está. Cada conta grava no próprio registro, que o servidor remove quando a conexão cai e o navegador grava de novo ao reconectar.
 
-Quem entra é decidido no servidor. O navegador pede uma chave em `/api/live` (`loway/api/worker.js`) com o token do Firebase, e a função só responde se a conta estiver ativa em `members`. O nome das salas é um hash dessa chave, que muda a cada 10 minutos. Quem for removido ou desativado não recebe a chave seguinte e fica de fora em até 10 minutos, sem depender do navegador de um administrador. As regras não deixam listar salas. Uma conta autenticada que não seja membro consegue gravar em uma sala inventada por ela, mas não descobre as do time.
+Quem entra é decidido no servidor. O navegador pede uma chave em `/api/live` (`loway/api/worker.js`) com o token do Firebase, e a função só responde se a conta estiver ativa em `members`. O nome das salas é um hash dessa chave, que muda a cada 10 minutos. Quem for removido ou desativado não recebe a chave seguinte e fica de fora em até 10 minutos, sem depender do navegador de um administrador. As regras não deixam listar salas, e só grava nelas quem está ativo em `members` no Realtime Database, com o e-mail confirmado.
 
 Para ligar:
 
 1. Crie o Realtime Database no projeto do Firebase e confira `databaseURL` em `loway/web/loway-config.js`.
-2. Em Realtime Database › Regras, publique `loway/firebase/database.rules.json`. O deploy do site não publica as regras.
+2. Em Realtime Database › Regras, publique `loway/firebase/database.rules.json`. O deploy do site não publica as regras. Antes, confira em Dados que `members` tem o time todo, o que "Mover as notas" faz (abaixo): quem não estiver lá fica na presença do Firestore.
 3. Cadastre `LIVE_SECRET` no projeto `waydocs` do Cloudflare Pages, com 32 caracteres ou mais: `openssl rand -hex 32 | npx wrangler pages secret put LIVE_SECRET --project-name waydocs`. Vale no deploy seguinte. Trocar o segredo troca todas as salas.
 
 Sem o segredo, sem resposta do banco em 6 segundos ou com a leitura ou a gravação recusada a qualquer momento, o navegador usa a presença do Firestore em `presence/{uid}`. Nela, cada gravação conta como uma leitura para cada pessoa com o app aberto, da cota de 50 mil por dia. Por isso a nota aberta é enviada na hora, o cursor a cada 5 segundos, o sinal de online a cada minuto, e os ponteiros do mouse não aparecem. Quem está em um modo não vê quem está no outro. O navegador mostra apenas os cursores das outras pessoas no mesmo documento.

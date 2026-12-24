@@ -26,7 +26,7 @@
       "$room": {
         ".read": "auth != null && $room.matches(/^[0-9a-f]{64}$/)",
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/)",
+          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/) && (!newData.exists() || (auth.token.email != null && auth.token.email_verified === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true))",
           ".validate": "newData.hasChild('n')",
           "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
           "b": { ".validate": "newData.isNumber() && newData.val() >= 0" },
@@ -48,7 +48,7 @@
       "$room": {
         ".read": "auth != null && $room.matches(/^[0-9a-f]{64}$/)",
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/)",
+          ".write": "auth != null && auth.uid === $uid && $room.matches(/^[0-9a-f]{64}$/) && (!newData.exists() || (auth.token.email != null && auth.token.email_verified === true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() === true))",
           ".validate": "newData.hasChild('n')",
           "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48" },
           "i": { ".validate": "newData.isString() && newData.val().length <= 1000" },
